@@ -68,6 +68,8 @@ export async function entrar(usuario, clave) {
 
 export async function salir() { actual = null; guardar(); escuchas.forEach((f) => f('SIGNED_OUT')); }
 
+export async function sesionVigente() { return sesionDe(actual); }
+
 export function debeCambiarClave(sesion) { return Boolean(sesion?.user?.app_metadata?.debe_cambiar_clave); }
 
 export function problemaClave(nueva, repetida, legajo) {

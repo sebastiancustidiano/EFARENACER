@@ -30,7 +30,7 @@ export function pantallaCurso(raiz, { curso, materia, esAdmin }, alVolver) {
         ${filas.length ? `<ul class="alumnos">${filas.map((a) => `
           <li class="${a.activo ? '' : 'inactivo'}">
             <div><strong>${h(a.apellido)}, ${h(a.nombre)}</strong><span>Legajo ${h(a.legajo)}${a.activo ? '' : ' · dado de baja'}</span></div>
-            ${esAdmin && a.activo ? `<button class="btn-chico" data-legajo="${h(a.legajo)}">Nueva clave</button>` : ''}
+            ${esAdmin && a.activo ? `<button class="btn-chico" data-legajo="${h(a.legajo)}">Reiniciar clave</button>` : ''}
           </li>`).join('')}</ul>`
           : '<div class="vacio"><p>Todavía no hay alumnos en este curso.</p></div>'}
         <div id="reseteo"></div>
@@ -45,7 +45,7 @@ export function pantallaCurso(raiz, { curso, materia, esAdmin }, alVolver) {
   // Dos toques para confirmar (sin ventanas emergentes).
   async function pedirReseteo(boton) {
     if (!boton.dataset.seguro) {
-      raiz.querySelectorAll('[data-seguro]').forEach((o) => { delete o.dataset.seguro; o.textContent = 'Nueva clave'; });
+      raiz.querySelectorAll('[data-seguro]').forEach((o) => { delete o.dataset.seguro; o.textContent = 'Reiniciar clave'; });
       boton.dataset.seguro = '1';
       boton.textContent = '¿Seguro? Tocá otra vez';
       return;
@@ -55,7 +55,7 @@ export function pantallaCurso(raiz, { curso, materia, esAdmin }, alVolver) {
     const caja = raiz.querySelector('#reseteo');
     if (r?.error) {
       caja.innerHTML = `<p class="error">${h(r.error)}</p>`;
-      boton.disabled = false; delete boton.dataset.seguro; boton.textContent = 'Nueva clave';
+      boton.disabled = false; delete boton.dataset.seguro; boton.textContent = 'Reiniciar clave';
       return;
     }
     const li = boton.closest('li');
@@ -64,9 +64,12 @@ export function pantallaCurso(raiz, { curso, materia, esAdmin }, alVolver) {
       <div class="resultado">
         <p class="aviso">Clave nueva para ${h(apellido)}, ${h(nombre)}. <b>Se muestra una sola vez:</b> imprimila o anotala ahora.</p>
         ${papelitos([{ legajo: r.legajo, apellido, nombre, clave: r.clave }], curso.nombre)}
+        <p class="nota">Si el alumno tenía el aula abierta, se le cierra la sesión y tiene que entrar con esta clave.</p>
         <button class="btn sec" id="imprimir">Imprimir</button>
+        <button class="btn" id="listo-clave">Listo, ya la anoté</button>
       </div>`;
     caja.querySelector('#imprimir').addEventListener('click', () => window.print());
+    caja.querySelector('#listo-clave').addEventListener('click', lista);
     boton.remove();
     caja.scrollIntoView({ behavior: 'smooth' });
   }
@@ -76,7 +79,7 @@ export function pantallaCurso(raiz, { curso, materia, esAdmin }, alVolver) {
       <section class="tarjeta">
         ${titulo}
         <h2>Dar de alta alumnos</h2>
-        <p class="sub">Uno por línea, como <b>Apellido, Nombre</b>. También podés copiar las dos columnas de Excel y pegarlas acá.</p>
+        <p class="sub">Uno por línea, <b>primero el apellido</b>, coma, y después el nombre: <b>Pérez, Ana María</b>. También podés copiar las dos columnas de Excel y pegarlas acá.</p>
         <label for="texto">Lista de alumnos</label>
         <textarea id="texto" rows="8" placeholder="Pérez, Ana María&#10;Gómez, Juan Ignacio"></textarea>
         <div id="previa"></div>
@@ -97,7 +100,7 @@ export function pantallaCurso(raiz, { curso, materia, esAdmin }, alVolver) {
     previa.innerHTML = `
       <h2>Revisión (${filas.length})</h2>
       <ol class="revision">${filas.map((f) => `<li class="${f.error ? 'mal' : ''}">
-        ${f.error ? `<span>${h(f.linea)}</span><em>${h(f.error)}</em>` : `<span><b>${h(f.apellido)}</b>, ${h(f.nombre)}</span>`}
+        ${f.error ? `<span>${h(f.linea)}</span><em>${h(f.error)}</em>` : `<span>Apellido: <b>${h(f.apellido)}</b> · Nombre: <b>${h(f.nombre)}</b></span>`}
       </li>`).join('')}</ol>
       ${malas.length
         ? `<p class="error">Corregí ${malas.length === 1 ? 'la línea marcada' : `las ${malas.length} líneas marcadas`} y tocá "Revisar lista" de nuevo.</p>`
@@ -117,7 +120,7 @@ export function pantallaCurso(raiz, { curso, materia, esAdmin }, alVolver) {
         ${titulo}
         <h2>Cuentas creadas: ${creados.length}</h2>
         ${errores.length ? `<p class="error">No se pudieron crear ${errores.length}: ${errores.map((e) => `${h(e.apellido)}, ${h(e.nombre)} (${h(e.error)})`).join('; ')}</p>` : ''}
-        ${creados.length ? `<p class="aviso"><b>Las claves se muestran una sola vez.</b> Imprimí los papelitos ahora, recortalos y entregalos en mano. Si se pierde uno, usá "Nueva clave".</p>
+        ${creados.length ? `<p class="aviso"><b>Las claves se muestran una sola vez.</b> Imprimí los papelitos ahora, recortalos y entregalos en mano. Si se pierde uno, usá "Reiniciar clave".</p>
           ${papelitos(creados, curso.nombre)}
           <button class="btn" id="imprimir">Imprimir papelitos</button>` : ''}
         <button class="btn sec" id="listo">Ya los imprimí, volver a la lista</button>

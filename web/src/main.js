@@ -1,5 +1,5 @@
 import './estilos.css';
-import { sb, salir, debeCambiarClave, misDatos } from './sesion.js';
+import { sb, salir, debeCambiarClave, misDatos, sesionVigente } from './sesion.js';
 import { pantallaIngreso } from './pantallas/ingreso.js';
 import { pantallaCambiarClave } from './pantallas/cambiar-clave.js';
 import { pantallaInicio } from './pantallas/inicio.js';
@@ -25,7 +25,7 @@ btnSalir.addEventListener('click', async () => {
 
 async function mostrar() {
   document.body.classList.remove('cargando');
-  const { data: { session } } = await sb.auth.getSession();
+  const session = await sesionVigente();
   btnSalir.hidden = !session;
   if (!session) return pantallaIngreso(raiz, mostrar);
 

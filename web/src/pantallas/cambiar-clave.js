@@ -39,7 +39,11 @@ export function pantallaCambiarClave(raiz, { legajo, obligatorio }, alTerminar) 
     btn.disabled = true; btn.textContent = 'Guardando…';
     const r = await cambiarClave(f.nueva.value);
     btn.disabled = false; btn.textContent = 'Guardar clave';
-    if (r?.error) { err.textContent = r.error; err.hidden = false; return; }
+    if (r?.error) {
+      err.textContent = r.error; err.hidden = false;
+      if (r.salir) setTimeout(() => alTerminar(true), 2500);
+      return;
+    }
     alTerminar(true);
   });
   f.nueva.focus();

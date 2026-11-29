@@ -12,11 +12,12 @@ const servidor = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPor
 await new Promise((r) => setTimeout(r, 2500));
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-const jwt = (sub) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
+const jwt = (sub, ver) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, ver, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
+const verDe = (token) => { try { return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).ver; } catch { return -1; } };
 const USUARIOS = {
-  '203001@alumnos.profeseba.com.ar': { id: 'a-1', clave: 'Inicial23', app_metadata: { rol: 'alumno', debe_cambiar_clave: true } },
-  'sebastiancustidiano@gmail.com': { id: 'd-1', clave: 'ClaveDocente1', app_metadata: {} },
-  'otro@docente.ar': { id: 'd-2', clave: 'ClaveDocente2', app_metadata: {} },
+  '203001@alumnos.profeseba.com.ar': { id: 'a-1', ver: 0, clave: 'Inicial23', app_metadata: { rol: 'alumno', debe_cambiar_clave: true } },
+  'sebastiancustidiano@gmail.com': { id: 'd-1', ver: 0, clave: 'ClaveDocente1', app_metadata: {} },
+  'otro@docente.ar': { id: 'd-2', ver: 0, clave: 'ClaveDocente2', app_metadata: {} },
 };
 // Alumnos por curso que "devuelve la base" al docente
 const POR_CURSO = { '1': [{ estado: 'regular', alumnos: { id: 1, legajo: '203001', activo: true, perfiles: { nombre: 'Ana', apellido: 'Ficticia' } } }] };
@@ -52,8 +53,13 @@ async function nuevaPagina(navegador) {
   const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => erroresPagina.push(e.message));
-  // El 400 de "clave incorrecta" lo provoca la prueba a propósito: no cuenta como error de página.
-  page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('status of 400')) erroresPagina.push(m.text()); });
+  // Los rechazos de Auth (clave incorrecta, sesión revocada) los provocan las pruebas a propósito.
+  // Cualquier otra respuesta con error sí cuenta como error de página.
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) erroresPagina.push(m.text()); });
+  page.on('response', (r) => {
+    const esperado = /\/auth\/v1\/(token|user)/.test(r.url());
+    if (r.status() >= 400 && !esperado) erroresPagina.push(`${r.status()} ${r.url()}`);
+  });
   let actual = null; // usuario con sesión en este contexto
   const pedidos = [];
   await page.route('**/*.supabase.co/**', async (route) => {
@@ -61,26 +67,35 @@ async function nuevaPagina(navegador) {
     const url = new URL(req.url());
     pedidos.push(`${req.method()} ${url.pathname}${url.search}`);
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    // Las sesiones "viven" mientras no cambie la versión del usuario (cambio o reinicio de clave las revoca, como Supabase).
     const sesion = (u) => ({
-      access_token: jwt(u.id), token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
-      refresh_token: 'r-' + u.id,
+      access_token: jwt(u.id, u.ver), token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
+      refresh_token: `r-${u.id}-${u.ver}`,
       user: { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: u.app_metadata, user_metadata: {}, created_at: '2026-11-29T00:00:00Z' },
     });
     if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password') {
       const { email, password } = req.postDataJSON();
       const u = USUARIOS[email];
       if (!u || u.clave !== password) return json(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
-      actual = { ...u, email };
+      actual = u; u.email = email;
       return json(200, sesion(actual));
     }
-    if (url.pathname === '/auth/v1/token') return actual ? json(200, sesion(actual)) : json(400, { msg: 'Invalid Refresh Token' });
-    if (url.pathname === '/auth/v1/user') return actual ? json(200, sesion(actual).user) : json(401, { msg: 'no session' });
+    const token = (req.headers()['authorization'] ?? '').replace('Bearer ', '');
+    if (url.pathname === '/auth/v1/token') {
+      const rt = req.postDataJSON()?.refresh_token ?? '';
+      return actual && rt === `r-${actual.id}-${actual.ver}` ? json(200, sesion(actual)) : json(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' });
+    }
+    if (url.pathname === '/auth/v1/user') {
+      return actual && verDe(token) === actual.ver ? json(200, sesion(actual).user) : json(403, { code: 403, error_code: 'session_not_found', msg: 'Session from session_id claim in JWT does not exist' });
+    }
     if (url.pathname === '/auth/v1/logout') { actual = null; return route.fulfill({ status: 204 }); }
     if (url.pathname === '/functions/v1/cambiar-clave') {
       const { clave_nueva } = req.postDataJSON();
       if (!actual) return json(401, { error: 'Sesión vencida: volvé a entrar' });
+      if (verDe(token) !== actual.ver) return json(401, { error: 'Sesión vencida: volvé a entrar' });
       actual.app_metadata = { ...actual.app_metadata, debe_cambiar_clave: false };
       actual.clave = clave_nueva;
+      actual.ver += 1; // Supabase cierra todas las sesiones al cambiar la clave
       return json(200, { ok: true });
     }
     if (url.pathname === '/functions/v1/admin-usuarios') {
@@ -91,7 +106,11 @@ async function nuevaPagina(navegador) {
         const creados = cuerpo.alumnos.map((a) => ({ ...a, legajo: '2030' + String(++n).padStart(2, '0'), clave: 'abcd' + n + 'xyz' }));
         return json(200, { creados, errores: [] });
       }
-      if (cuerpo.accion === 'resetear_clave') return json(200, { legajo: cuerpo.legajo, clave: 'nueva234' });
+      if (cuerpo.accion === 'resetear_clave') {
+        const al = USUARIOS[`${cuerpo.legajo}@alumnos.profeseba.com.ar`];
+        if (al) { al.clave = 'nueva234'; al.ver += 1; al.app_metadata = { ...al.app_metadata, debe_cambiar_clave: true }; }
+        return json(200, { legajo: cuerpo.legajo, clave: 'nueva234' });
+      }
     }
     const tabla = url.pathname.replace('/rest/v1/', '');
     if (tabla === 'inscripciones' && actual?.id?.startsWith('d-')) {
@@ -210,13 +229,27 @@ try {
   await page.click('#listo');
   await page.waitForSelector('text=Alumnos (1)');
 
-  // 14. Nueva clave con doble toque
+  // 14. Reiniciar clave con doble toque (con la alumna conectada en otro celular)
+  const otro = await nuevaPagina(navegador);
+  await otro.page.goto(BASE); await otro.page.waitForSelector('#f-ingreso');
+  await otro.page.fill('#usuario', '203001'); await otro.page.fill('#clave', 'Mandarina27'); await otro.page.click('text=Entrar');
+  await otro.page.waitForSelector('text=Hola, Ana');
   await page.click('[data-legajo="203001"]');
   ok((await page.textContent('[data-legajo="203001"]')).includes('Seguro'), 'clave nueva: pide confirmar con un segundo toque');
   await page.click('[data-legajo="203001"]');
   await page.waitForSelector('#reseteo .papelito');
   ok((await page.textContent('#reseteo')).includes('nueva234'), 'clave nueva: muestra la clave una vez en un papelito');
   await page.screenshot({ path: CAPTURAS + '10_nueva_clave.png', fullPage: true });
+  await page.click('#listo-clave');
+  await page.waitForSelector('text=Alumnos (1)');
+  ok(true, 'clave nueva: "Listo" vuelve a la lista');
+  await otro.page.reload();
+  await otro.page.waitForSelector('#f-ingreso');
+  ok(true, 'clave nueva: la alumna conectada en otro celular queda afuera');
+  await otro.page.fill('#usuario', '203001'); await otro.page.fill('#clave', 'nueva234'); await otro.page.click('text=Entrar');
+  await otro.page.waitForSelector('text=Es tu primer ingreso');
+  ok(true, 'clave nueva: con la clave reiniciada vuelve a pedir elegir clave');
+  await otro.ctx.close();
   await ctx.close();
 
   // 15. Docente NO admin: ve alumnos pero no da altas

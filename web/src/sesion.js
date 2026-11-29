@@ -47,8 +47,28 @@ export async function cambiarClave(nueva) {
     try { msg = (await error.context.json()).error ?? msg; } catch { /* sin detalle */ }
     return { error: msg };
   }
-  await sb.auth.refreshSession(); // trae la marca debe_cambiar_clave = false
+  // Al cambiar la clave, Supabase cierra todas las sesiones del usuario:
+  // se vuelve a entrar con la clave nueva para obtener una sesión válida (con la marca ya apagada).
+  const { data: { session } } = await sb.auth.getSession();
+  const email = session?.user?.email;
+  await sb.auth.signOut({ scope: 'local' });
+  if (email) {
+    const { error: e2 } = await sb.auth.signInWithPassword({ email, password: nueva });
+    if (e2) return { error: 'La clave se cambió. Volvé a entrar con la clave nueva.', salir: true };
+  }
   return data;
+}
+
+// Comprueba con el servidor que la sesión siga viva (puede haberse cerrado por un reinicio de clave).
+export async function sesionVigente() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return null;
+  const { error } = await sb.auth.getUser();
+  if (error && /session|jwt|token|403|401/i.test(error.message + (error.status ?? ''))) {
+    await sb.auth.signOut({ scope: 'local' });
+    return null;
+  }
+  return session; // sin conexión: se sigue con la sesión guardada
 }
 
 // Datos del usuario logueado. RLS garantiza que solo vuelva lo suyo.
