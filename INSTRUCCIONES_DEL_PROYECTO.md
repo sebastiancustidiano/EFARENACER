@@ -4,7 +4,7 @@ Antes de tocar nada, leé `docs/ARQUITECTURA_Y_OPERACION.md`. Todo lo que hagas 
 
 Reglas innegociables
 1. Todo el contenido (trabajos, preguntas, respuestas, chatbot) vive DENTRO del login. La portada pública solo muestra nombre de la escuela, materia y botón de ingreso.
-2. Los alumnos son menores: datos mínimos (nombre, apellido, curso). Nada de DNI, teléfonos, domicilios, fotos de alumnos ni notas visibles entre compañeros. Cada alumno ve solo sus propias respuestas y devoluciones.
+2. Los alumnos son menores: datos mínimos (legajo, nombre, apellido, curso). Nada de DNI, teléfonos, domicilios ni notas visibles entre compañeros. Cada alumno ve solo sus propias entregas y devoluciones. Única excepción a "sin fotos" (decisión del docente, 29/11/2026): foto de perfil OPTATIVA que sube el propio alumno; la ven solo él, sus docentes y el admin; se borra al dar de baja o egresar; debe informarse a las familias y pedir su conformidad.
 3. Las respuestas correctas / criterios de corrección nunca llegan al navegador del alumno: viven en una tabla que solo lee el docente. El alumno lee preguntas desde la vista `preguntas_alumno`.
 4. Nunca pongas claves, hashes ni listados de usuarios con contraseñas en archivos del proyecto, en el HTML ni en el chat.
 5. No cambies ajustes de seguridad de Supabase, Cloudflare ni GitHub: guiá a Seba paso a paso para que lo haga él.
