@@ -16,7 +16,10 @@ const jwt = (sub) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, role: 'a
 const USUARIOS = {
   '203001@alumnos.profeseba.com.ar': { id: 'a-1', clave: 'Inicial23', app_metadata: { rol: 'alumno', debe_cambiar_clave: true } },
   'sebastiancustidiano@gmail.com': { id: 'd-1', clave: 'ClaveDocente1', app_metadata: {} },
+  'otro@docente.ar': { id: 'd-2', clave: 'ClaveDocente2', app_metadata: {} },
 };
+// Alumnos por curso que "devuelve la base" al docente
+const POR_CURSO = { '1': [{ estado: 'regular', alumnos: { id: 1, legajo: '203001', activo: true, perfiles: { nombre: 'Ana', apellido: 'Ficticia' } } }] };
 const DATOS = {
   'a-1': {
     perfiles: [{ nombre: 'Ana', apellido: 'Ficticia', rol: 'alumno' }],
@@ -31,7 +34,13 @@ const DATOS = {
       ['4.° año 2027', 'Economía'], ['5.° año 2027', 'Derecho del Trabajador y de la Seguridad Social'],
       ['6.° año 2027', 'Comercialización de Productos Agropecuarios'],
       ['7.° año 2027', 'Economía Agropecuaria Solidaria, Sociocomunitaria y Desarrollo Local'],
-    ].map(([c, m]) => ({ cursos: { nombre: c }, materias: { nombre: m } })),
+    ].map(([c, m], i) => ({ cursos: { id: i + 1, nombre: c }, materias: { nombre: m } })),
+    docentes: [{ es_admin: true }],
+  },
+  'd-2': {
+    perfiles: [{ nombre: 'Otra', apellido: 'Docente', rol: 'docente' }],
+    dictados: [{ cursos: { id: 1, nombre: '4.° año 2027' }, materias: { nombre: 'Economía' } }],
+    docentes: [{ es_admin: false }],
   },
 };
 
@@ -74,7 +83,20 @@ async function nuevaPagina(navegador) {
       actual.clave = clave_nueva;
       return json(200, { ok: true });
     }
+    if (url.pathname === '/functions/v1/admin-usuarios') {
+      const cuerpo = req.postDataJSON();
+      if (!actual || actual.id !== 'd-1') return json(403, { error: 'Solo el docente administrador puede hacer esto' });
+      if (cuerpo.accion === 'alta_alumnos') {
+        let n = 1;
+        const creados = cuerpo.alumnos.map((a) => ({ ...a, legajo: '2030' + String(++n).padStart(2, '0'), clave: 'abcd' + n + 'xyz' }));
+        return json(200, { creados, errores: [] });
+      }
+      if (cuerpo.accion === 'resetear_clave') return json(200, { legajo: cuerpo.legajo, clave: 'nueva234' });
+    }
     const tabla = url.pathname.replace('/rest/v1/', '');
+    if (tabla === 'inscripciones' && actual?.id?.startsWith('d-')) {
+      return json(200, POR_CURSO[(url.searchParams.get('curso_id') ?? '').replace('eq.', '')] ?? []);
+    }
     if (actual && DATOS[actual.id]?.[tabla]) return json(200, DATOS[actual.id][tabla]);
     return json(200, []);
   });
@@ -160,6 +182,52 @@ try {
   await page.reload();
   await page.waitForSelector('text=Hola, Sebastián');
   ok(true, 'docente: al recargar sigue logueado');
+
+  // 11. Curso: lista de alumnos
+  await page.click('.curso >> nth=0');
+  await page.waitForSelector('text=Alumnos (1)');
+  ok(await page.isVisible('text=Ficticia, Ana'), 'curso: muestra los alumnos inscriptos');
+  ok(await page.isVisible('#alta'), 'curso: el admin ve "Dar de alta alumnos"');
+  await page.screenshot({ path: CAPTURAS + '7_curso.png', fullPage: true });
+
+  // 12. Alta: revisión marca errores y no deja crear
+  await page.click('#alta');
+  await page.fill('#texto', 'Pérez, Ana María\nGomez Juan\nPérez, Ana María\nRíos\tCarlos');
+  await page.click('#revisar');
+  ok((await page.locator('.revision li.mal').count()) === 2, 'alta: marca línea sin coma y repetida');
+  ok((await page.locator('#crear').count()) === 0, 'alta: con errores no deja crear');
+  await page.screenshot({ path: CAPTURAS + '8_alta_errores.png', fullPage: true });
+
+  // 13. Alta corregida (incluye columnas de Excel con tabulador)
+  await page.fill('#texto', 'Pérez, Ana María\nGómez, Juan Ignacio\nRíos\tCarlos');
+  await page.click('#revisar');
+  ok((await page.textContent('#crear')).includes('Crear 3 cuentas'), 'alta: lista corregida habilita crear 3 cuentas');
+  await page.click('#crear');
+  await page.waitForSelector('text=Cuentas creadas: 3');
+  ok((await page.locator('.papelito').count()) === 3, 'alta: genera un papelito por alumno');
+  ok(await page.isVisible('text=Ríos, Carlos'), 'alta: toma bien las columnas pegadas de Excel');
+  await page.screenshot({ path: CAPTURAS + '9_papelitos.png', fullPage: true });
+  await page.click('#listo');
+  await page.waitForSelector('text=Alumnos (1)');
+
+  // 14. Nueva clave con doble toque
+  await page.click('[data-legajo="203001"]');
+  ok((await page.textContent('[data-legajo="203001"]')).includes('Seguro'), 'clave nueva: pide confirmar con un segundo toque');
+  await page.click('[data-legajo="203001"]');
+  await page.waitForSelector('#reseteo .papelito');
+  ok((await page.textContent('#reseteo')).includes('nueva234'), 'clave nueva: muestra la clave una vez en un papelito');
+  await page.screenshot({ path: CAPTURAS + '10_nueva_clave.png', fullPage: true });
+  await ctx.close();
+
+  // 15. Docente NO admin: ve alumnos pero no da altas
+  ({ page, ctx } = await nuevaPagina(navegador));
+  await page.goto(BASE);
+  await page.waitForSelector('#f-ingreso');
+  await page.fill('#usuario', 'otro@docente.ar'); await page.fill('#clave', 'ClaveDocente2'); await page.click('text=Entrar');
+  await page.waitForSelector('text=Hola, Otra');
+  await page.click('.curso >> nth=0');
+  await page.waitForSelector('text=Alumnos (1)');
+  ok((await page.locator('#alta').count()) === 0 && (await page.locator('[data-legajo]').count()) === 0, 'docente no admin: sin alta ni nueva clave');
   await ctx.close();
 } catch (e) {
   ok(false, 'excepción: ' + e.message.split('\n')[0]);

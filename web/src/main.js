@@ -3,6 +3,7 @@ import { sb, salir, debeCambiarClave, misDatos } from './sesion.js';
 import { pantallaIngreso } from './pantallas/ingreso.js';
 import { pantallaCambiarClave } from './pantallas/cambiar-clave.js';
 import { pantallaInicio } from './pantallas/inicio.js';
+import { pantallaCurso } from './pantallas/curso.js';
 import { h } from './util.js';
 
 const raiz = document.getElementById('app');
@@ -38,6 +39,7 @@ async function mostrar() {
   }
   pantallaInicio(raiz, datos, {
     alCambiarClave: () => pantallaCambiarClave(raiz, { legajo: datos.legajo, obligatorio: false }, mostrar),
+    alAbrirCurso: (d) => pantallaCurso(raiz, { curso: d.cursos, materia: d.materias?.nombre, esAdmin: datos.esAdmin }, mostrar),
   });
 }
 

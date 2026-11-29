@@ -70,7 +70,37 @@ export async function misDatos(userId) {
   }
   const { data: dictados } = await sb
     .from('dictados')
-    .select('cursos(nombre, anio_curso), materias(nombre)')
+    .select('cursos(id, nombre, anio_curso), materias(nombre)')
     .order('id');
-  return { perfil, dictados: dictados ?? [] };
+  const { data: doc } = await sb.from('docentes').select('es_admin').eq('user_id', userId).maybeSingle();
+  return { perfil, esAdmin: Boolean(doc?.es_admin), dictados: dictados ?? [] };
 }
+
+// Alumnos inscriptos en un curso (RLS: el admin ve todos; el docente, los de sus cursos).
+export async function alumnosDelCurso(cursoId) {
+  const { data, error } = await sb
+    .from('inscripciones')
+    .select('estado, alumnos(id, legajo, activo, perfiles(nombre, apellido))')
+    .eq('curso_id', cursoId);
+  if (error) return { error: 'No se pudo leer la lista de alumnos.' };
+  const lista = (data ?? []).map((i) => ({
+    legajo: i.alumnos?.legajo, activo: i.alumnos?.activo, estado: i.estado,
+    nombre: i.alumnos?.perfiles?.nombre, apellido: i.alumnos?.perfiles?.apellido,
+  }));
+  lista.sort((a, b) => (a.apellido + a.nombre).localeCompare(b.apellido + b.nombre, 'es'));
+  return { lista };
+}
+
+async function llamarAdmin(cuerpo) {
+  const { data, error } = await sb.functions.invoke('admin-usuarios', { body: cuerpo });
+  if (error) {
+    let msg = 'No se pudo completar. Probá de nuevo.';
+    try { msg = (await error.context.json()).error ?? msg; } catch { /* sin detalle */ }
+    return { error: msg };
+  }
+  return data;
+}
+
+// Devuelve { creados: [{legajo, apellido, nombre, clave}], errores: [...] }. Las claves se muestran UNA vez.
+export const altaAlumnos = (cursoId, alumnos) => llamarAdmin({ accion: 'alta_alumnos', curso_id: cursoId, alumnos });
+export const resetearClave = (legajo) => llamarAdmin({ accion: 'resetear_clave', legajo });

@@ -20,9 +20,20 @@ const USUARIOS = {
       ['4.° año 2027', 'Economía'], ['5.° año 2027', 'Derecho del Trabajador y de la Seguridad Social'],
       ['6.° año 2027', 'Comercialización de Productos Agropecuarios'],
       ['7.° año 2027', 'Economía Agropecuaria Solidaria, Sociocomunitaria y Desarrollo Local'],
-    ].map(([c, m]) => ({ cursos: { nombre: c }, materias: { nombre: m } })),
+    ].map(([c, m], i) => ({ cursos: { id: i + 1, nombre: c }, materias: { nombre: m } })),
   },
 };
+
+// Alumnos ficticios por curso (id de curso 1 a 4 = 4.° a 7.°)
+const ALUMNOS = {
+  1: [{ legajo: '203001', apellido: 'Ficticia', nombre: 'Ana', activo: true }],
+  2: [],
+  3: [{ legajo: '202801', apellido: 'Ficticio', nombre: 'Bruno', activo: true }],
+  4: [],
+};
+const EGRESO = { 1: 2030, 2: 2029, 3: 2028, 4: 2027 };
+const ALFA = 'abcdefghjkmnpqrstuvwxyz23456789';
+const claveDemo = () => Array.from({ length: 8 }, () => ALFA[Math.floor(Math.random() * ALFA.length)]).join('');
 
 let actual = null;
 const escuchas = [];
@@ -80,5 +91,37 @@ export async function misDatos() {
   if (actual.perfil.rol === 'alumno') {
     return { perfil: actual.perfil, legajo: actual.legajo, curso: actual.curso, materias: actual.materias };
   }
-  return { perfil: actual.perfil, dictados: actual.dictados };
+  return { perfil: actual.perfil, esAdmin: true, dictados: actual.dictados };
+}
+
+export async function alumnosDelCurso(cursoId) {
+  await new Promise((r) => setTimeout(r, 200));
+  const lista = [...(ALUMNOS[cursoId] ?? [])];
+  lista.sort((a, b) => (a.apellido + a.nombre).localeCompare(b.apellido + b.nombre, 'es'));
+  return { lista };
+}
+
+export async function altaAlumnos(cursoId, alumnos) {
+  await new Promise((r) => setTimeout(r, 500));
+  const curso = ALUMNOS[cursoId] ??= [];
+  const egreso = EGRESO[cursoId];
+  const todos = Object.values(ALUMNOS).flat().filter((a) => a.legajo.startsWith(String(egreso)));
+  let n = Math.max(0, ...todos.map((a) => Number(a.legajo.slice(4))));
+  const creados = alumnos.map(({ apellido, nombre }) => {
+    n += 1;
+    const legajo = `${egreso}${String(n).padStart(2, '0')}`;
+    const clave = claveDemo();
+    curso.push({ legajo, apellido, nombre, activo: true });
+    USUARIOS[`${legajo}@${DOMINIO_ALUMNOS}`] = { id: 'a-' + legajo, clave, debe: true, perfil: { nombre, apellido, rol: 'alumno' }, legajo, curso: ['4.° año 2027', '5.° año 2027', '6.° año 2027', '7.° año 2027'][cursoId - 1], materias: [] };
+    return { legajo, apellido, nombre, clave };
+  });
+  return { creados, errores: [] };
+}
+
+export async function resetearClave(legajo) {
+  await new Promise((r) => setTimeout(r, 300));
+  const u = USUARIOS[`${legajo}@${DOMINIO_ALUMNOS}`];
+  const clave = claveDemo();
+  if (u) { u.clave = clave; u.debe = true; }
+  return { legajo, clave };
 }

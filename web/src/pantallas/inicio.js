@@ -1,6 +1,6 @@
 import { h } from '../util.js';
 
-export function pantallaInicio(raiz, datos, { alCambiarClave }) {
+export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso }) {
   const { perfil } = datos;
   const cuerpo = perfil.rol === 'alumno'
     ? `
@@ -16,10 +16,12 @@ export function pantallaInicio(raiz, datos, { alCambiarClave }) {
     : `
       <h2>Mis materias</h2>
       <ul class="lista">
-        ${datos.dictados.map((d) => `<li><strong>${h(d.cursos?.nombre)}</strong><span>${h(d.materias?.nombre)}</span></li>`).join('')
+        ${datos.dictados.map((d, i) => `<li><button class="curso" data-i="${i}">
+            <strong>${h(d.cursos?.nombre)}</strong><span>${h(d.materias?.nombre)}</span><i aria-hidden="true">›</i>
+          </button></li>`).join('')
           || '<li>No tenés materias asignadas.</li>'}
       </ul>
-      <p class="nota">Panel docente: alumnos, clases y correcciones llegan en las próximas etapas.</p>`;
+      <p class="nota">Tocá un curso para ver sus alumnos${datos.esAdmin ? ', darlos de alta o generarles una clave nueva' : ''}. Clases y correcciones llegan en las próximas etapas.</p>`;
 
   raiz.innerHTML = `
     <section class="tarjeta">
@@ -28,4 +30,5 @@ export function pantallaInicio(raiz, datos, { alCambiarClave }) {
       <button class="btn sec" id="cambiar">Cambiar mi clave</button>
     </section>`;
   raiz.querySelector('#cambiar').addEventListener('click', alCambiarClave);
+  raiz.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () => alAbrirCurso(datos.dictados[b.dataset.i])));
 }
