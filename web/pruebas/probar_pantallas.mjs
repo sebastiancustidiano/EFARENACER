@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 
-const BASE = 'http://localhost:4173/EFARENACER/';
+const BASE = 'http://localhost:4173/';
 const CAPTURAS = new URL('./capturas/', import.meta.url).pathname;
 mkdirSync(CAPTURAS, { recursive: true });
 
