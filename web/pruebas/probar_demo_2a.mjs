@@ -111,7 +111,8 @@ try {
   await p.waitForSelector('.titulo-trabajo:text-is("TP de campo")');
   await p.click('.planilla summary >> text=Ficticia, Ana');
   const f = '.editor-nota >> nth=0';
-  await p.fill(`${f} >> [name=completitud]`, '6'); await p.fill(`${f} >> [name=prolijidad]`, '3'); await p.fill(`${f} >> [name=examen]`, '8');
+  await p.click(`${f} >> .estrellas[data-nombre=completitud] label >> nth=4`); await p.click(`${f} >> .estrellas[data-nombre=prolijidad] label >> nth=3`); // 5 + 4 = 9
+  await p.fill(`${f} >> [name=examen]`, '8');
   await p.fill(`${f} >> input[name^=t]`, '7');
   ok(await p.isVisible('text=mejor nota 10'), 'docente: ve la práctica que cuenta dentro de Trabajo');
   await p.screenshot({ path: CAPTURAS + '20_notas_editor.png', fullPage: true });

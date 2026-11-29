@@ -298,10 +298,10 @@ function calcular(d, p) {
       ...practicas.map((a) => ({ titulo: a.titulo, nota: Math.max(...a.intentos.filter((i) => i.legajo === al.legajo).map((i) => i.nota)) })).filter((x) => Number.isFinite(x.nota)),
     ];
     const trabajo = trabajos.length ? Math.round(100 * trabajos.reduce((s, x) => s + x.nota, 0) / trabajos.length) / 100 : null;
-    const carpeta = np.compl != null && np.prol != null ? Math.max(1, np.compl + np.prol) : null;
+    const carpeta = np.compl != null && np.prol != null ? np.compl + np.prol : null;
     const nota = carpeta != null && np.examen != null && trabajo != null ? Math.round(100 * (carpeta + np.examen + trabajo) / 3) / 100 : null;
     return { alumno_id: al.id, legajo: al.legajo, apellido: al.apellido, nombre: al.nombre, foto_ruta: al.foto_ruta ?? null,
-      tareas_total: tareas.length, tareas_visadas: visadas, completitud_sugerida: tareas.length ? Math.round(60 * visadas / tareas.length) / 10 : null,
+      tareas_total: tareas.length, tareas_visadas: visadas, completitud_sugerida: tareas.length ? Math.max(1, Math.round(5 * visadas / tareas.length)) : null,
       carpeta_completitud: np.compl ?? null, carpeta_prolijidad: np.prol ?? null, carpeta, examen: np.examen ?? null, trabajo, trabajos, nota,
       promedio: nota == null ? null : Math.floor(nota + 0.5), observacion: np.obs ?? null };
   });

@@ -20,7 +20,7 @@ U = {k: str(uuid.uuid4()) for k in ["seba", "doc2", "a4a", "a4b", "a5"]}
 with cx.cursor() as c:
     for k, v in U.items(): c.execute("insert into auth.users (id, email) values (%s, %s)", (v, f"{k}@x.invalid"))
     c.execute("select public.alta_docente(%s, 'S', 'C', true)", (U["seba"],))
-for m in ["002_datos_iniciales", "003_etapa2a_clases_tareas", "004_foto_perfil", "005_practica_y_notas", "006_trabajos_editar"]:
+for m in ["002_datos_iniciales", "003_etapa2a_clases_tareas", "004_foto_perfil", "005_practica_y_notas", "006_trabajos_editar", "007_carpeta_estrellas"]:
     correr(RAIZ / f"migraciones/{m}.sql")
 ID = {}
 with cx.cursor() as c:
@@ -135,16 +135,16 @@ def _(c): return falla(c, "insert into public.actividades (clase_id, tipo, titul
 
 # ---------- notas ----------
 @prueba("alumno: no puede cargar notas")
-def _(c): como(c, "a4a"); return falla(c, "select public.guardar_nota_periodo(%s, %s, %s, 6, 4, 10)", (ID["d4"], ID["p1"], ID["a4a"]))
+def _(c): como(c, "a4a"); return falla(c, "select public.guardar_nota_periodo(%s, %s, %s, 5, 5, 10)", (ID["d4"], ID["p1"], ID["a4a"]))
 
 @prueba("alumno: no puede ver la planilla")
 def _(c): como(c, "a4a"); return falla(c, "select * from public.planilla(%s, %s)", (ID["d4"], ID["p1"]))
 
 @prueba("docente: no puede cargar notas en otra materia")
-def _(c): como(c, "doc2"); return falla(c, "select public.guardar_nota_periodo(%s, %s, %s, 6, 4, 10)", (ID["d5"], ID["p1"], ID["a5"]))
+def _(c): como(c, "doc2"); return falla(c, "select public.guardar_nota_periodo(%s, %s, %s, 5, 5, 10)", (ID["d5"], ID["p1"], ID["a5"]))
 
 @prueba("docente: no puede cargar nota a un alumno de otro curso")
-def _(c): como(c, "doc2"); return falla(c, "select public.guardar_nota_periodo(%s, %s, %s, 6, 4, 10)", (ID["d4"], ID["p1"], ID["a5"]))
+def _(c): como(c, "doc2"); return falla(c, "select public.guardar_nota_periodo(%s, %s, %s, 5, 5, 10)", (ID["d4"], ID["p1"], ID["a5"]))
 
 @prueba("docente: carga carpeta, examen y un trabajo", persistir=True)
 def _(c):
@@ -166,11 +166,11 @@ def _(c):
     c.execute("select public.registrar_foto(%s, %s, 1)", (e, f"{U['a4a']}/{e}/f.jpg")); c.execute("select public.entregar(%s)", (e,))
     como(c, "doc2"); c.execute("select public.devolver(%s, 'visada')", (e,))
     c.execute("select tareas_total, tareas_visadas, completitud_sugerida from public.planilla(%s, %s) where alumno_id = %s", (ID["d4"], ID["p1"], ID["a4a"]))
-    return igual(c.fetchone(), (1, 1, D("6.0")))
+    return igual(c.fetchone(), (1, 1, D("5")))
 
 @prueba("planilla: corregir una nota agrega historial y vale la última")
 def _(c):
-    como(c, "doc2"); c.execute("select public.guardar_nota_periodo(%s, %s, %s, 6, 4, 9)", (ID["d4"], ID["p1"], ID["a4a"]))
+    como(c, "doc2"); c.execute("select public.guardar_nota_periodo(%s, %s, %s, 5, 5, 9)", (ID["d4"], ID["p1"], ID["a4a"]))
     c.execute("select examen, carpeta from public.planilla(%s, %s) where alumno_id = %s", (ID["d4"], ID["p1"], ID["a4a"]))
     return igual((c.fetchone(), uno(c, "select count(*) from public.notas_periodo where alumno_id = %s", (ID["a4a"],))), ((D("9.00"), D("10.0")), 2))
 
@@ -259,6 +259,25 @@ def _(c):
     n = uno(c, "select public.crear_trabajo(%s, %s, 'TP de campo')", (ID["d4"], ID["p1"])) is not None
     return igual((a, b, n), (True, True, True))
 
+
+# ── 007: carpeta con estrellas ──
+@prueba("007: completitud y prolijidad solo de 1 a 5 estrellas enteras")
+def _(c):
+    como(c, "doc2"); q = "select public.guardar_nota_periodo(%s, %s, %s, %s, %s, 8)"
+    r = [falla(c, q, (ID["d4"], ID["p1"], ID["a4a"], cc, pp)) for cc, pp in [(6, 3), (0, 3), (3, 6), (2.5, 3)]]
+    return igual([(x[0], 'estrellas' in x[1]) for x in r], [(True, True)] * 4)
+
+@prueba("007: carpeta = suma de estrellas (1+1 = 2, 5+5 = 10)")
+def _(c):
+    como(c, "doc2"); out = []
+    for cc, pp in [(1, 1), (5, 5), (3, 4)]:
+        c.execute("select public.guardar_nota_periodo(%s, %s, %s, %s, %s, 8)", (ID["d4"], ID["p1"], ID["a4b"], cc, pp))
+        out.append(uno(c, "select carpeta from public.planilla(%s, %s) where alumno_id = %s", (ID["d4"], ID["p1"], ID["a4b"])))
+    return igual(out, [D("2"), D("10"), D("7")])
+
+@prueba("007: sugerida sin tareas visadas = 1 estrella")
+def _(c):
+    como(c, "doc2"); return igual(uno(c, "select completitud_sugerida from public.planilla(%s, %s) where alumno_id = %s", (ID["d4"], ID["p1"], ID["a4b"])), D("1"))
 
 f = [r for r in res if not r[0]]
 for ok, n, d in res: print("OK   " if ok else "FALLA", n, "" if ok else f"→ {d}")
