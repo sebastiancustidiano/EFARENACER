@@ -1,5 +1,6 @@
 import { h, fechaCorta, estadoTarea, avatar, num } from '../util.js';
-import { clasesAlumno, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas } from '../sesion.js';
+import { clasesAlumno, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, listaConsultas } from '../sesion.js';
+import { panelConsultas, pendientesDocente } from './consultas.js';
 
 export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAbrirClase }) {
   const { perfil } = datos;
@@ -10,19 +11,23 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
         <div><span>Curso</span><strong>${h(datos.curso ?? 'Sin curso asignado')}</strong></div>
       </div>
       ${datos.materias?.length ? `<p class="materia">${datos.materias.map(h).join(' · ')}</p>` : ''}
+      <div id="proximo"></div>
       <h2>Mis clases</h2>
       <div id="mis-clases"><p class="espera">Cargando clases…</p></div>
+      <h2>Consultas al profe</h2>
+      <div id="consultas"></div>
       <h2>Mi progreso</h2>
       <div id="mi-progreso"><p class="espera">Cargando…</p></div>`
     : `
       <h2>Mis materias</h2>
       <ul class="lista">
         ${datos.dictados.map((d, i) => `<li><button class="curso" data-i="${i}">
-            <strong>${h(d.cursos?.nombre)}</strong><span>${h(d.materias?.nombre)}</span><i aria-hidden="true">›</i>
+            <strong>${h(d.cursos?.nombre)}</strong><span>${h(d.materias?.nombre)} <em class="chip alerta" data-pend="${d.id}" hidden></em></span><i aria-hidden="true">›</i>
           </button></li>`).join('')
           || '<li>No tenés materias asignadas.</li>'}
       </ul>
-      <p class="nota">Tocá un curso para ver sus alumnos${datos.esAdmin ? ', darlos de alta o generarles una clave nueva' : ''}. Clases y correcciones llegan en las próximas etapas.</p>`;
+      <p class="nota">Tocá un curso para ver sus clases, alumnos, notas y consultas.</p>
+      ${datos.esAdmin ? '<h2>Calendario de encuentros</h2><div id="calendario"></div>' : ''}`;
 
   raiz.innerHTML = `
     <section class="tarjeta">
@@ -34,6 +39,11 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
   if (perfil.rol === 'alumno') {
     cargarClases(raiz.querySelector('#mis-clases'), alAbrirClase);
     miFoto(raiz.querySelector('#mi-foto'), perfil);
+    proximoEncuentro(raiz.querySelector('#proximo'));
+    panelConsultas(raiz.querySelector('#consultas'), { rol: 'alumno', dictados: datos.dictados ?? [] });
+  } else {
+    contarConsultas(raiz);
+    if (datos.esAdmin) calendario(raiz.querySelector('#calendario'));
   }
   raiz.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () => alAbrirCurso(datos.dictados[b.dataset.i])));
 }
@@ -111,4 +121,50 @@ async function progreso(caja, clases) {
       ${notas.map((x) => `<tr><th>${h(x.periodo)}</th><td>${num(x.carpeta, 0)}</td><td>${num(x.examen)}</td><td>${num(x.trabajo)}</td><td><b>${x.promedio ?? '—'}</b></td></tr>`).join('')}
       </tbody></table>${pt !== null ? `<p class="${pt >= 7 ? 'ok-texto' : 'error'}">Promedio del año: <b>${num(pt)}</b> ${pt >= 7 ? '· ¡Aprobás!' : '· Todavía no llegás a 7: hablá con el profe.'}</p>` : ''}`
       : '<p class="nota">Tus notas aparecen acá cuando el profe las publique.</p>'}`;
+}
+
+// Alumno: cuándo es el próximo encuentro en la escuela.
+async function proximoEncuentro(caja) {
+  const { lista } = await encuentros();
+  const hoy = new Date().toISOString().slice(0, 10);
+  const prox = lista.find((e) => e.fecha >= hoy);
+  if (!caja.isConnected || !prox) return;
+  caja.innerHTML = `<p class="proximo">📅 Próximo encuentro en la escuela: <b>${h(fechaLarga(prox.fecha))}</b></p>`;
+}
+const fechaLarga = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+// Docente: consultas pendientes por curso.
+async function contarConsultas(raiz) {
+  const { lista } = await listaConsultas();
+  raiz.querySelectorAll('[data-pend]').forEach((chip) => {
+    const n = pendientesDocente(lista.filter((q) => q.dictado_id === Number(chip.dataset.pend)));
+    chip.hidden = !n; chip.textContent = `${n} consulta${n > 1 ? 's' : ''}`;
+  });
+}
+
+// Admin: fechas de encuentro del ciclo (comunes a los 4 cursos).
+async function calendario(caja) {
+  const { lista, error } = await encuentros();
+  if (!caja.isConnected) return;
+  const hoy = new Date().toISOString().slice(0, 10);
+  caja.innerHTML = `
+    <p class="nota">Cargá el primer día de cada encuentro (el lunes, o el martes si vas solo ese día). Sirve para programar clases que se desbloquean solas.</p>
+    ${error ? `<p class="error">${h(error)}</p>` : ''}
+    <ul class="encuentros">${lista.map((e) => `<li class="${e.fecha < hoy ? 'pasado' : ''}"><span>${h(fechaLarga(e.fecha))}</span>
+      <button class="btn-chico" data-enc="${e.id}" aria-label="Quitar encuentro">Quitar</button></li>`).join('') || '<li class="nota">Todavía no hay encuentros cargados.</li>'}</ul>
+    <form class="en-linea" id="nuevo-encuentro"><input type="date" name="fecha" required aria-label="Fecha del encuentro"><button class="btn-chico">Agregar</button></form>
+    <p class="error" hidden></p>`;
+  const err = caja.querySelector('p.error[hidden]');
+  caja.querySelector('#nuevo-encuentro').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const r = await agregarEncuentro(ev.target.fecha.value);
+    if (r.error) { err.textContent = r.error; err.hidden = false; return; }
+    calendario(caja);
+  });
+  caja.querySelectorAll('[data-enc]').forEach((b) => b.addEventListener('click', async () => {
+    if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; return; }
+    const r = await quitarEncuentro(Number(b.dataset.enc));
+    if (r.error) { err.textContent = r.error; err.hidden = false; return; }
+    calendario(caja);
+  }));
 }

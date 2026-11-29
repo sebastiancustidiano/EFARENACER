@@ -248,3 +248,33 @@ textarea:focus { outline: 3px solid var(--celeste); border-color: var(--verde); 
 .estrellas input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .estrellas input:focus-visible + span { outline: 3px solid var(--tinta); border-radius: 4px; }
 .suma-carpeta { margin: 4px 0 0; font-size: 1.05rem; }
+
+/* Encuentros, clases programadas y consultas */
+.chip[hidden], .globo[hidden] { display: none; }
+.globo { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 10px; background: var(--rojo); color: #fff; font-size: .78rem; line-height: 20px; }
+.pestanias { flex-wrap: wrap; }
+.proximo { background: #eef7ee; border-left: 5px solid #2f8a3a; padding: 10px 12px; border-radius: 8px; margin: 10px 0; }
+.estado-clase.prog { background: #e9f3fb; }
+.botones-estado { display: flex; gap: 6px; flex-wrap: wrap; }
+.programar { margin: 8px 0 4px; flex-wrap: wrap; align-items: flex-end; }
+.programar label { display: flex; flex-direction: column; gap: 4px; font-size: .95rem; }
+.programar select { padding: 10px; font-size: 1rem; border: 2px solid #9aa5a0; border-radius: 10px; background: #fff; }
+.vence-botones { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+.encuentros { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.encuentros li { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f3f8f9; border-radius: 8px; padding: 6px 10px; text-transform: capitalize; }
+.encuentros li.pasado { opacity: .55; }
+.consultas .consulta { display: flex; align-items: center; gap: 10px; text-align: left; }
+.consultas .consulta small { display: block; }
+.nueva-consulta label, .responder label { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 4px; font-weight: 600; }
+.nueva-consulta textarea, .responder textarea, .nueva-consulta select { width: 100%; font: inherit; padding: 10px; border: 2px solid #9aa5a0; border-radius: 10px; }
+.hilo h3 { margin: 4px 0 10px; }
+.mensajes { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-direction: column; gap: 8px; }
+.msj { max-width: 88%; padding: 8px 12px; border-radius: 14px; background: #f1f3f2; }
+.msj.mio { align-self: flex-end; background: #e3f1fb; }
+.msj .quien { font-weight: 700; font-size: .85rem; }
+.msj p { margin: 2px 0; white-space: normal; overflow-wrap: anywhere; }
+.msj time { display: block; font-size: .75rem; color: var(--gris); }
+.duda { margin: 16px 0 8px; background: #f6f9fa; border-radius: 10px; padding: 10px 12px; }
+.duda summary { cursor: pointer; font-weight: 700; }
+.estado-clase { flex-wrap: wrap; }
+.estado-clase > span:first-child { flex: 1 1 180px; }

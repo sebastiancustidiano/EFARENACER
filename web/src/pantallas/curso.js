@@ -2,6 +2,8 @@ import { alumnosDelCurso, altaAlumnos, resetearClave, clasesDelDictado, urlsFirm
 import { h, parsearLista, fechaCorta, avatar } from '../util.js';
 import { pantallaClaseDocente } from './clase-docente.js';
 import { pantallaNotas } from './notas.js';
+import { panelConsultas, pendientesDocente } from './consultas.js';
+import { listaConsultas } from '../sesion.js';
 
 const urlAula = () => new URL(import.meta.env.BASE_URL, location.href).href.replace(/[?#].*$/, '');
 
@@ -22,7 +24,8 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
   const pestanias = (activa) => `<div class="pestanias" role="tablist">
       <button role="tab" id="tab-clases" aria-selected="${activa === 'clases'}">Clases</button>
       <button role="tab" id="tab-alumnos" aria-selected="${activa === 'alumnos'}">Alumnos</button>
-      <button role="tab" id="tab-notas" aria-selected="${activa === 'notas'}">Notas</button></div>`;
+      <button role="tab" id="tab-notas" aria-selected="${activa === 'notas'}">Notas</button>
+      <button role="tab" id="tab-consultas" aria-selected="${activa === 'consultas'}">Consultas<b class="globo" data-globo hidden></b></button></div>`;
   const titulo = encabezado;
   // Cada pestaña toma un turno; si el docente cambia de pestaña mientras algo carga, la carga vieja no pisa la nueva.
   let turno = 0;
@@ -30,7 +33,24 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
     raiz.querySelector('#tab-clases')?.addEventListener('click', clases);
     raiz.querySelector('#tab-alumnos')?.addEventListener('click', lista);
     raiz.querySelector('#tab-notas')?.addEventListener('click', notas);
+    raiz.querySelector('#tab-consultas')?.addEventListener('click', consultas);
+    globo();
   };
+  // Cantidad de consultas pendientes en la pestaña
+  async function globo() {
+    const { lista } = await listaConsultas(dictadoId);
+    const b = raiz.querySelector('[data-globo]'); if (!b) return;
+    const n = pendientesDocente(lista); b.hidden = !n; b.textContent = n;
+  }
+
+  function consultas() {
+    ++turno;
+    raiz.innerHTML = `<section class="tarjeta">${encabezado}${pestanias('consultas')}<div id="consultas"></div>
+      <button class="btn sec" id="volver">Volver</button></section>`;
+    activarPestanias();
+    raiz.querySelector('#volver').addEventListener('click', alVolver);
+    panelConsultas(raiz.querySelector('#consultas'), { rol: 'docente', dictadoId, alCambiar: globo });
+  }
 
   function notas() {
     ++turno;
@@ -57,7 +77,7 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
           const porCorregir = ents.filter((e) => e.estado === 'entregada').length;
           return `<li><button class="curso" data-i="${i}">
             <strong>Clase ${h(c.numero)} · ${h(c.titulo)}</strong>
-            <span>${c.fecha ? h(fechaCorta(c.fecha)) + ' · ' : ''}<em class="chip ${c.estado === 'publicada' ? 'ok' : 'neutro'}">${c.estado === 'publicada' ? 'Publicada' : 'Borrador'}</em>
+            <span>${c.fecha ? h(fechaCorta(c.fecha)) + ' · ' : ''}${chipEstado(c)}
             ${porCorregir ? ` <em class="chip info">${porCorregir} para corregir</em>` : ''}</span><i aria-hidden="true">›</i></button></li>`;
         }).join('')}</ul>`
           : '<div class="vacio"><p><strong>Todavía no hay clases cargadas.</strong></p><p>Pasame el material de la clase en el chat y la cargo como borrador para que la revises y la publiques.</p></div>'}
@@ -188,4 +208,15 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
   }
 
   clases();
+}
+
+// Estado de la clase para el docente: publicada, programada (abre sola) o borrador.
+export function chipEstado(c) {
+  if (c.estado === 'publicada') return '<em class="chip ok">Publicada</em>';
+  if (c.estado === 'programada') {
+    const abierta = new Date(c.desbloquear_el) <= new Date();
+    return abierta ? '<em class="chip ok">Abierta (programada)</em>'
+      : `<em class="chip info">Se abre el ${h(new Date(c.desbloquear_el).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }))}</em>`;
+  }
+  return '<em class="chip neutro">Borrador</em>';
 }

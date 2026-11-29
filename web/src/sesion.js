@@ -79,13 +79,14 @@ export async function misDatos(userId) {
     const { data: al } = await sb.from('alumnos').select('legajo').eq('user_id', userId).maybeSingle();
     const { data: ins } = await sb
       .from('inscripciones')
-      .select('estado, cursos(nombre, dictados(materias(nombre)), ciclos_lectivos(anio))')
+      .select('estado, cursos(nombre, dictados(id, materias(nombre)), ciclos_lectivos(anio))')
       .order('fecha_alta', { ascending: false });
     const actual = (ins ?? []).find((i) => i.estado === 'regular') ?? (ins ?? [])[0];
     return {
       perfil, legajo: al?.legajo,
       curso: actual?.cursos?.nombre,
       materias: (actual?.cursos?.dictados ?? []).map((d) => d.materias?.nombre).filter(Boolean),
+      dictados: (actual?.cursos?.dictados ?? []).map((d) => ({ id: d.id, materia: d.materias?.nombre })),
     };
   }
   const { data: dictados } = await sb
@@ -144,7 +145,7 @@ export async function clasesAlumno() {
 // Clase completa (alumno o docente). Las entregas que vuelven dependen de RLS.
 export async function claseCompleta(id) {
   const { data, error } = await sb.from('clases')
-    .select(`id, dictado_id, numero, fecha, titulo, tema, objetivos, contenido, estado,
+    .select(`id, dictado_id, numero, fecha, titulo, tema, objetivos, contenido, estado, desbloquear_el,
       recursos(id, tipo, titulo, ruta, peso, orden),
       actividades(id, tipo, titulo, consigna, vence_en, fotos_max, orden, cuenta_nota, intentos_max, mostrar_correccion,
         entregas(id, estado, entregada_en, fuera_de_termino, comentario_alumno,
@@ -191,7 +192,7 @@ export const entregarTarea = (entregaId, comentario) => rpc('entregar', { p_entr
 // Docente
 export async function clasesDelDictado(dictadoId) {
   const { data, error } = await sb.from('clases')
-    .select('id, numero, fecha, titulo, estado, actividades(id, entregas(estado))')
+    .select('id, numero, fecha, titulo, estado, desbloquear_el, actividades(id, entregas(estado))')
     .eq('dictado_id', dictadoId).order('numero', { ascending: false });
   return error ? { error: 'No se pudieron leer las clases.' } : { clases: data ?? [] };
 }
@@ -303,3 +304,35 @@ export async function misNotas() {
   const { data, error } = await sb.rpc('mis_notas');
   return error ? { error: 'No se pudieron leer tus notas.' } : { notas: data ?? [] };
 }
+
+// =================== Encuentros y desbloqueo programado ===================
+export async function encuentros() {
+  const { data, error } = await sb.from('encuentros').select('id, fecha').order('fecha');
+  return error ? { error: 'No se pudo leer el calendario.', lista: [] } : { lista: data ?? [] };
+}
+export const agregarEncuentro = (fecha) => rpc('agregar_encuentro', { p_fecha: fecha });
+export const quitarEncuentro = (id) => rpc('quitar_encuentro', { p_encuentro: id });
+export const programarClase = (id, fecha) => rpc('programar_clase', { p_clase: id, p_fecha: fecha });
+export async function fijarVencimiento(actividadId, iso) {
+  const { error } = await sb.from('actividades').update({ vence_en: iso }).eq('id', actividadId);
+  return error ? { error: 'No se pudo cambiar el vencimiento.' } : {};
+}
+
+// =================== Consultas al profe ===================
+const CAMPOS_CONSULTA = `id, dictado_id, clase_id, asunto, creada_en, ultima_en, ultimo_autor, leida_alumno, leida_docente,
+  alumnos(legajo, perfiles(nombre, apellido, foto_ruta)), dictados(materias(nombre), cursos(nombre)), clases(numero, titulo)`;
+// Alumno: las suyas. Docente: las de sus materias (o de un dictado). RLS filtra.
+export async function listaConsultas(dictadoId = null) {
+  let q = sb.from('consultas').select(CAMPOS_CONSULTA).order('ultima_en', { ascending: false });
+  if (dictadoId) q = q.eq('dictado_id', dictadoId);
+  const { data, error } = await q;
+  return error ? { error: 'No se pudieron leer las consultas.', lista: [] } : { lista: data ?? [] };
+}
+export async function mensajesConsulta(id) {
+  const { data, error } = await sb.from('mensajes_consulta').select('id, autor, texto, creado_en').eq('consulta_id', id).order('id');
+  return error ? { error: 'No se pudieron leer los mensajes.', lista: [] } : { lista: data ?? [] };
+}
+export const nuevaConsulta = (dictadoId, asunto, texto, claseId = null) =>
+  rpc('nueva_consulta', { p_dictado: dictadoId, p_asunto: asunto, p_texto: texto, p_clase: claseId });
+export const responderConsulta = (id, texto) => rpc('responder_consulta', { p_consulta: id, p_texto: texto });
+export const marcarConsultaLeida = (id) => rpc('marcar_consulta_leida', { p_consulta: id });

@@ -1,4 +1,4 @@
-import { claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso } from '../sesion.js';
+import { encuentros, programarClase, fijarVencimiento, claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso } from '../sesion.js';
 import { h, md, fechaCorta, fechaHora, estadoTarea, avatar } from '../util.js';
 import { bloquePracticaDocente } from './practica.js';
 
@@ -7,21 +7,37 @@ const TIPOS = { apunte: 'Apunte (alumnos)', guia_docente: 'Guía docente (solo v
 export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
   const recargar = () => pantallaClaseDocente(raiz, { claseId, curso }, alVolver);
   raiz.innerHTML = '<section class="tarjeta"><p class="espera">Abriendo la clase…</p></section>';
-  const r = await claseCompleta(claseId);
+  const [r, enc] = await Promise.all([claseCompleta(claseId), encuentros()]);
   if (r.error) { raiz.innerHTML = `<section class="tarjeta"><p class="error">${h(r.error)}</p></section>`; return; }
   const c = r.clase;
   const urlMat = await urlsFirmadas('material', c.recursos.map((x) => x.ruta));
   if (!raiz.querySelector('.espera')) return; // se navegó a otra pantalla mientras cargaba
-  const publicada = c.estado === 'publicada';
+  const hoy = new Date().toISOString().slice(0, 10);
+  const futuros = enc.lista.filter((e) => e.fecha >= hoy);
+  // Próximo encuentro después de esta clase: ahí vence la tarea de la estadía.
+  const proxEnc = enc.lista.find((e) => e.fecha > (c.fecha ?? hoy) && e.fecha >= hoy);
+  const abierta = c.estado === 'publicada' || (c.estado === 'programada' && new Date(c.desbloquear_el) <= new Date());
 
   raiz.innerHTML = `
     <section class="tarjeta clase">
       <p class="volanta">${h(curso.nombre)} · Clase ${h(c.numero)}${c.fecha ? ' · ' + h(fechaCorta(c.fecha)) : ''}</p>
       <h1>${h(c.titulo)}</h1>
-      <div class="estado-clase ${publicada ? 'pub' : ''}">
-        <span>${publicada ? '✓ Publicada: los alumnos la ven' : 'Borrador: los alumnos todavía no la ven'}</span>
-        <button class="btn-chico" id="publicar">${publicada ? 'Volver a borrador' : 'Publicar'}</button>
+      <div class="estado-clase ${abierta ? 'pub' : c.estado === 'programada' ? 'prog' : ''}">
+        <span>${c.estado === 'publicada' ? '✓ Publicada: los alumnos la ven'
+          : abierta ? `✓ Abierta: se abrió sola el ${h(fechaLarga(c.desbloquear_el))}`
+          : c.estado === 'programada' ? `⏰ Programada: se abre sola el <b>${h(fechaLarga(c.desbloquear_el))}</b> a las 6:00`
+          : 'Borrador: los alumnos todavía no la ven'}</span>
+        <span class="botones-estado">
+          ${c.estado !== 'publicada' && !abierta ? '<button class="btn-chico" id="publicar">Publicar ahora</button>' : ''}
+          ${c.estado !== 'borrador' ? '<button class="btn-chico" id="borrador">Volver a borrador</button>' : ''}
+        </span>
       </div>
+      ${c.estado === 'borrador' ? (futuros.length ? `
+        <form class="programar en-linea" id="programar">
+          <label class="crece">Que se abra sola el día del encuentro
+            <select name="fecha">${futuros.map((e) => `<option value="${e.fecha}">${h(fechaLarga(e.fecha))}</option>`).join('')}</select></label>
+          <button class="btn-chico">Programar</button>
+        </form>` : '<p class="nota">Para programar la clase, cargá las fechas de los encuentros en el calendario (pantalla de inicio).</p>') : ''}
       <details class="previa"><summary>Ver el contenido de la clase</summary>
         ${c.objetivos ? `<div class="objetivos"><b>Para qué es esta clase</b>${md(c.objetivos)}</div>` : ''}
         <div class="lectura">${md(c.contenido) || '<p class="nota">Sin texto.</p>'}</div>
@@ -43,7 +59,10 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
   const err = raiz.querySelector('#err');
   const mostrarError = (m) => { err.textContent = m; err.hidden = false; };
   raiz.querySelector('#volver').onclick = alVolver;
-  raiz.querySelector('#publicar').onclick = async () => { const x = await publicarClase(c.id, !publicada); x.error ? mostrarError(x.error) : recargar(); };
+  const cambiar = async (fn) => { const x = await fn(); x.error ? mostrarError(x.error) : recargar(); };
+  raiz.querySelector('#publicar')?.addEventListener('click', () => cambiar(() => publicarClase(c.id, true)));
+  raiz.querySelector('#borrador')?.addEventListener('click', () => cambiar(() => publicarClase(c.id, false)));
+  raiz.querySelector('#programar')?.addEventListener('submit', (ev) => { ev.preventDefault(); cambiar(() => programarClase(c.id, ev.target.fecha.value)); });
   raiz.querySelector('#archivo').onchange = async (ev) => {
     const f = ev.target.files[0]; if (!f) return;
     ev.target.closest('label').firstChild.textContent = 'Subiendo… ';
@@ -75,6 +94,10 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
     bloque.innerHTML = `
       <div class="tarea-cab"><h2>${h(a.titulo)}</h2><span class="chip info">${entregadas}/${alumnos.filter((x) => x.activo).length} entregadas</span></div>
       ${a.vence_en ? `<p class="vence">Vence el ${h(fechaHora(a.vence_en))}</p>` : '<p class="vence">Sin fecha de vencimiento</p>'}
+      <div class="vence-botones">
+        ${proxEnc && a.vence_en?.slice(0, 10) !== proxEnc.fecha ? `<button class="btn-chico" data-vence="${proxEnc.fecha}">Que venza el próximo encuentro (${h(fechaCorta(proxEnc.fecha))})</button>` : ''}
+        ${a.vence_en ? '<button class="btn-chico" data-vence="">Sin vencimiento</button>' : ''}
+      </div>
       <details class="previa"><summary>Ver consigna</summary><div class="consigna">${md(a.consigna)}</div></details>
       <ul class="entregas">${alumnos.filter((x) => x.activo).map((al) => {
         const e = porLegajo[al.legajo]; const [txt, color] = estadoTarea(e, a.vence_en);
@@ -84,6 +107,8 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
           <span class="chip ${color}">${h(txt)}</span></button><div class="detalle" hidden></div></li>`;
       }).join('') || '<li class="nota">No hay alumnos en este curso.</li>'}</ul>`;
     cont.appendChild(bloque);
+    bloque.querySelectorAll('[data-vence]').forEach((b) => b.addEventListener('click', () =>
+      cambiar(() => fijarVencimiento(a.id, b.dataset.vence ? `${b.dataset.vence}T06:00:00-03:00` : null))));
     bloque.querySelectorAll('.fila-entrega').forEach((b) => b.addEventListener('click', () => abrirDetalle(b, porLegajo[b.dataset.legajo], recargar)));
   }
 }
@@ -111,3 +136,5 @@ async function abrirDetalle(boton, e, recargar) {
     recargar();
   }));
 }
+
+const fechaLarga = (f) => new Date(f.length === 10 ? `${f}T12:00:00` : f).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });

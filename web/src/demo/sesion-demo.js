@@ -92,7 +92,8 @@ export async function cambiarClave(nueva) {
 export async function misDatos() {
   if (!actual) return { error: 'Sin sesión' };
   if (actual.perfil.rol === 'alumno') {
-    return { perfil: actual.perfil, legajo: actual.legajo, curso: actual.curso, materias: actual.materias };
+    return { perfil: actual.perfil, legajo: actual.legajo, curso: actual.curso, materias: actual.materias,
+      dictados: [{ id: actual.cursoId, materia: actual.materias[0] }] };
   }
   return { perfil: actual.perfil, esAdmin: true, dictados: actual.dictados };
 }
@@ -159,7 +160,8 @@ const CLASES = [
 const cursoDeDictado = (d) => d; // en la demo, dictado i = curso i
 const actividadPorId = (id) => CLASES.flatMap((c) => c.actividades.map((a) => [c, a])).find(([, a]) => a.id === id);
 const entregaPorId = (id) => { for (const c of CLASES) for (const a of c.actividades) for (const [leg, e] of Object.entries(a.entregas)) if (e.id === id) return [c, a, leg, e]; return []; };
-const visibleAlumno = (c) => c.estado === 'publicada' && cursoDeDictado(c.dictado_id) === actual?.cursoId;
+const abierta = (c) => c.estado === 'publicada' || (c.estado === 'programada' && new Date(c.desbloquear_el) <= new Date());
+const visibleAlumno = (c) => abierta(c) && cursoDeDictado(c.dictado_id) === actual?.cursoId;
 const espera = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 const vista = (c, legajo) => ({
   ...c, recursos: c.recursos.filter((r) => !legajo || r.tipo !== 'guia_docente'),
@@ -211,7 +213,7 @@ export async function clasesDelDictado(dictadoId) {
   await espera();
   return { clases: CLASES.filter((c) => c.dictado_id === dictadoId).map((c) => vista(c, null)).sort((a, b) => b.numero - a.numero) };
 }
-export async function publicarClase(id, publicar) { CLASES.find((c) => c.id === id).estado = publicar ? 'publicada' : 'borrador'; return {}; }
+export async function publicarClase(id, publicar) { Object.assign(CLASES.find((c) => c.id === id), { estado: publicar ? 'publicada' : 'borrador', desbloquear_el: null }); return {}; }
 export async function subirMaterial(clase, archivo, tipo) {
   await espera(400);
   CLASES.find((c) => c.id === clase.id).recursos.push({ id: ++sec, tipo, titulo: archivo.name.replace(/\.[^.]+$/, ''), ruta: URL.createObjectURL(archivo), peso: archivo.size, orden: sec });
@@ -338,4 +340,65 @@ export async function misNotas() {
     const f = calcular(d, p.id).find((x) => x.alumno_id === id) ?? {};
     return { materia: 'Economía', periodo: p.nombre, orden: p.orden, carpeta: f.carpeta, examen: f.examen, trabajo: f.trabajo, trabajos: f.trabajos, nota: f.nota, promedio: f.promedio };
   }) };
+}
+
+// ── Encuentros y desbloqueo programado (demo) ──
+const hoy = new Date(); const iso = (d) => d.toISOString().slice(0, 10);
+const masDias = (n) => { const d = new Date(hoy); d.setDate(d.getDate() + n); return iso(d); };
+const ENC = [-14, -7, 7, 14, 35, 42].map((n, i) => ({ id: i + 1, fecha: masDias(n) }));
+let idEnc = 50;
+export async function encuentros() { await espera(100); return { lista: [...ENC].sort((a, b) => a.fecha.localeCompare(b.fecha)) }; }
+export async function agregarEncuentro(fecha) {
+  if (ENC.some((e) => e.fecha === fecha)) return { error: 'Ese encuentro ya está cargado' };
+  ENC.push({ id: ++idEnc, fecha }); return { data: idEnc };
+}
+export async function quitarEncuentro(id) { ENC.splice(ENC.findIndex((e) => e.id === id), 1); return { data: null }; }
+export async function programarClase(id, fecha) {
+  const c = CLASES.find((x) => x.id === id);
+  if (c.estado === 'publicada') return { error: 'La clase ya está publicada' };
+  Object.assign(c, { estado: 'programada', desbloquear_el: `${fecha}T09:00:00.000Z`, fecha }); return { data: c.desbloquear_el };
+}
+export async function fijarVencimiento(actividadId, valor) { const [, a] = actividadPorId(actividadId); a.vence_en = valor; return {}; }
+
+// ── Consultas (demo) ──
+const CONS = [{ id: 1, dictado_id: 1, alumno: '203001', clase_id: 1, asunto: '¿El precio lo decide la feria?', creada_en: dias(-3), ultima_en: dias(-2),
+  ultimo_autor: 'docente', leida_alumno: false, leida_docente: true,
+  mensajes: [{ id: 1, autor: 'alumno', texto: 'Profe, ¿el precio de la mandarina lo decide la feria o los productores?', creado_en: dias(-3) },
+             { id: 2, autor: 'docente', texto: 'Ninguno solo: sale del cruce entre lo que ofrecen los productores y lo que quieren comprar los compradores. Eso es el equilibrio.', creado_en: dias(-2) }] },
+  { id: 2, dictado_id: 1, alumno: '203002', clase_id: null, asunto: 'No puedo subir la foto', creada_en: dias(-1), ultima_en: dias(-1),
+    ultimo_autor: 'alumno', leida_alumno: true, leida_docente: false,
+    mensajes: [{ id: 3, autor: 'alumno', texto: 'Profe, el celular no me deja subir la foto de la carpeta.', creado_en: dias(-1) }] }];
+let idMsj = 100;
+const verConsulta = (q) => {
+  const al = Object.values(ALUMNOS).flat().find((a) => a.legajo === q.alumno);
+  const cl = CLASES.find((c) => c.id === q.clase_id);
+  const dic = USUARIOS['docente@demo'].dictados.find((d) => d.id === q.dictado_id);
+  return { ...q, alumnos: { legajo: q.alumno, perfiles: { nombre: al?.nombre, apellido: al?.apellido, foto_ruta: null } },
+    dictados: { materias: dic.materias, cursos: dic.cursos }, clases: cl ? { numero: cl.numero, titulo: cl.titulo } : null };
+};
+const mias = () => (actual.perfil.rol === 'alumno' ? CONS.filter((q) => q.alumno === actual.legajo) : CONS);
+export async function listaConsultas(dictadoId = null) {
+  await espera(150);
+  return { lista: mias().filter((q) => !dictadoId || q.dictado_id === dictadoId).sort((a, b) => b.ultima_en.localeCompare(a.ultima_en)).map(verConsulta) };
+}
+export async function mensajesConsulta(id) { await espera(100); return { lista: [...(mias().find((q) => q.id === id)?.mensajes ?? [])] }; }
+export async function nuevaConsulta(dictadoId, asunto, texto, claseId = null) {
+  if (!texto?.trim()) return { error: 'Escribí tu consulta' };
+  const ahora = new Date().toISOString();
+  CONS.push({ id: ++idMsj, dictado_id: dictadoId, alumno: actual.legajo, clase_id: claseId, asunto: (asunto?.trim() || texto.trim()).slice(0, 120),
+    creada_en: ahora, ultima_en: ahora, ultimo_autor: 'alumno', leida_alumno: true, leida_docente: false,
+    mensajes: [{ id: ++idMsj, autor: 'alumno', texto: texto.trim(), creado_en: ahora }] });
+  return { data: idMsj - 1 };
+}
+export async function responderConsulta(id, texto) {
+  if (!texto?.trim()) return { error: 'Escribí un mensaje' };
+  const q = mias().find((x) => x.id === id); const autor = actual.perfil.rol === 'alumno' ? 'alumno' : 'docente';
+  const ahora = new Date().toISOString();
+  q.mensajes.push({ id: ++idMsj, autor, texto: texto.trim(), creado_en: ahora });
+  Object.assign(q, { ultima_en: ahora, ultimo_autor: autor, leida_alumno: autor === 'alumno', leida_docente: autor === 'docente' });
+  return { data: idMsj };
+}
+export async function marcarConsultaLeida(id) {
+  const q = mias().find((x) => x.id === id); if (!q) return {};
+  if (actual.perfil.rol === 'alumno') q.leida_alumno = true; else q.leida_docente = true; return {};
 }

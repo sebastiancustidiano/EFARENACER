@@ -1,6 +1,7 @@
 import { claseCompleta, urlsFirmadas, abrirEntrega, subirFoto, quitarFoto, entregarTarea } from '../sesion.js';
 import { h, md, fechaCorta, fechaHora, estadoTarea } from '../util.js';
 import { bloquePracticaAlumno } from './practica.js';
+import { panelConsultas } from './consultas.js';
 
 const NOMBRE_RECURSO = { apunte: 'Apunte', presentacion: 'Presentación', otro: 'Material' };
 
@@ -24,9 +25,14 @@ export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
           ${x.peso ? `<small>${(x.peso / 1048576).toFixed(1)} MB</small>` : ''}</a></li>`).join('')}</ul>` : ''}
       ${c.contenido ? `<div class="lectura">${md(c.contenido)}</div>` : ''}
       <div id="actividades"></div>
+      <details class="duda"><summary>¿Tenés una duda con esta clase? Consultale al profe</summary><div id="consulta-clase"></div></details>
       <button class="btn sec" id="volver">Volver a mis clases</button>
     </section>`;
   raiz.querySelector('#volver').onclick = alVolver;
+  raiz.querySelector('.duda').addEventListener('toggle', (ev) => {
+    const caja = raiz.querySelector('#consulta-clase');
+    if (ev.target.open && !caja.childElementCount) panelConsultas(caja, { rol: 'alumno', clase: c });
+  });
   const cont = raiz.querySelector('#actividades');
   const recargar = () => pantallaClaseAlumno(raiz, claseId, alVolver);
   c.actividades.forEach((a) => cont.appendChild(a.tipo === 'practica' ? bloquePracticaAlumno(a, recargar) : bloqueTarea(a, urlFot, recargar)));
