@@ -90,7 +90,7 @@ export async function misDatos(userId) {
   }
   const { data: dictados } = await sb
     .from('dictados')
-    .select('cursos(id, nombre, anio_curso), materias(nombre)')
+    .select('id, cursos(id, nombre, anio_curso), materias(nombre)')
     .order('id');
   const { data: doc } = await sb.from('docentes').select('es_admin').eq('user_id', userId).maybeSingle();
   return { perfil, esAdmin: Boolean(doc?.es_admin), dictados: dictados ?? [] };
@@ -124,3 +124,105 @@ async function llamarAdmin(cuerpo) {
 // Devuelve { creados: [{legajo, apellido, nombre, clave}], errores: [...] }. Las claves se muestran UNA vez.
 export const altaAlumnos = (cursoId, alumnos) => llamarAdmin({ accion: 'alta_alumnos', curso_id: cursoId, alumnos });
 export const resetearClave = (legajo) => llamarAdmin({ accion: 'resetear_clave', legajo });
+
+// =================== Etapa 2a: clases y tareas ===================
+const rpc = async (fn, args) => {
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) return { error: limpiarError(error.message) };
+  return { data };
+};
+const limpiarError = (m) => (m ?? 'No se pudo completar.').replace(/^.*?:\s*(?=[A-ZÁÉÍÓÚ])/, '');
+
+// Alumno: clases publicadas de su curso, con el estado de sus tareas (RLS filtra todo).
+export async function clasesAlumno() {
+  const { data, error } = await sb.from('clases')
+    .select('id, numero, fecha, titulo, tema, actividades(id, titulo, vence_en, entregas(estado))')
+    .order('numero', { ascending: false });
+  return error ? { error: 'No se pudieron leer las clases.' } : { clases: data ?? [] };
+}
+
+// Clase completa (alumno o docente). Las entregas que vuelven dependen de RLS.
+export async function claseCompleta(id) {
+  const { data, error } = await sb.from('clases')
+    .select(`id, dictado_id, numero, fecha, titulo, tema, objetivos, contenido, estado,
+      recursos(id, tipo, titulo, ruta, peso, orden),
+      actividades(id, titulo, consigna, vence_en, fotos_max, orden,
+        entregas(id, estado, entregada_en, fuera_de_termino, comentario_alumno,
+          entrega_fotos(id, ruta), devoluciones(resultado, comentario, fecha)))`)
+    .eq('id', id).maybeSingle();
+  if (error || !data) return { error: 'No se pudo abrir la clase.' };
+  data.recursos?.sort((a, b) => a.orden - b.orden);
+  data.actividades?.sort((a, b) => a.orden - b.orden);
+  return { clase: data };
+}
+
+export async function urlsFirmadas(bucket, rutas) {
+  if (!rutas.length) return {};
+  const { data } = await sb.storage.from(bucket).createSignedUrls(rutas, 3600);
+  return Object.fromEntries((data ?? []).filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
+}
+
+export const abrirEntrega = (actividadId) => rpc('mi_entrega', { p_actividad: actividadId });
+
+export async function subirFoto(entregaId, archivo) {
+  const { comprimirImagen } = await import('./util.js');
+  let blob;
+  try { blob = await comprimirImagen(archivo); } catch { return { error: 'No se pudo leer la foto. Probá con otra.' }; }
+  const { data: { session } } = await sb.auth.getSession();
+  const ruta = `${session.user.id}/${entregaId}/${crypto.randomUUID()}.jpg`;
+  const up = await sb.storage.from('carpetas').upload(ruta, blob, { contentType: 'image/jpeg' });
+  if (up.error) return { error: /network|fetch/i.test(up.error.message) ? 'Sin conexión: probá de nuevo cuando tengas señal.' : 'No se pudo subir la foto.' };
+  const r = await rpc('registrar_foto', { p_entrega: entregaId, p_ruta: ruta, p_peso: blob.size });
+  if (r.error) await sb.storage.from('carpetas').remove([ruta]);
+  return r;
+}
+
+export async function quitarFoto(fotoId) {
+  const r = await rpc('quitar_foto', { p_foto: fotoId });
+  if (!r.error && r.data) await sb.storage.from('carpetas').remove([r.data]);
+  return r;
+}
+
+export const entregarTarea = (entregaId, comentario) => rpc('entregar', { p_entrega: entregaId, p_comentario: comentario || null });
+
+// Docente
+export async function clasesDelDictado(dictadoId) {
+  const { data, error } = await sb.from('clases')
+    .select('id, numero, fecha, titulo, estado, actividades(id, entregas(estado))')
+    .eq('dictado_id', dictadoId).order('numero', { ascending: false });
+  return error ? { error: 'No se pudieron leer las clases.' } : { clases: data ?? [] };
+}
+
+export async function publicarClase(id, publicar) {
+  const { error } = await sb.from('clases').update({ estado: publicar ? 'publicada' : 'borrador' }).eq('id', id);
+  return error ? { error: 'No se pudo cambiar el estado de la clase.' } : {};
+}
+
+export async function subirMaterial(clase, archivo, tipo) {
+  if (archivo.size > 20 * 1024 * 1024) return { error: 'El archivo pesa más de 20 MB. Achicalo o dividilo.' };
+  const limpio = archivo.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').slice(-80);
+  const ruta = `${clase.dictado_id}/${clase.id}/${Date.now()}-${limpio}`;
+  const up = await sb.storage.from('material').upload(ruta, archivo, { contentType: archivo.type || 'application/octet-stream' });
+  if (up.error) return { error: 'No se pudo subir el archivo (¿es PDF, imagen o HTML?).' };
+  const titulo = archivo.name.replace(/\.[^.]+$/, '');
+  const { error } = await sb.from('recursos').insert({ clase_id: clase.id, tipo, titulo, ruta, peso: archivo.size });
+  if (error) { await sb.storage.from('material').remove([ruta]); return { error: 'No se pudo registrar el material.' }; }
+  return {};
+}
+
+export async function quitarMaterial(recurso) {
+  const { error } = await sb.from('recursos').delete().eq('id', recurso.id);
+  if (error) return { error: 'No se pudo quitar el material.' };
+  await sb.storage.from('material').remove([recurso.ruta]);
+  return {};
+}
+
+export async function entregasDeActividad(actividadId) {
+  const { data, error } = await sb.from('entregas')
+    .select('id, estado, entregada_en, fuera_de_termino, comentario_alumno, alumnos(legajo), entrega_fotos(id, ruta), devoluciones(resultado, comentario, fecha)')
+    .eq('actividad_id', actividadId);
+  return error ? { error: 'No se pudieron leer las entregas.' } : { entregas: data ?? [] };
+}
+
+export const devolverEntrega = (entregaId, resultado, comentario) =>
+  rpc('devolver', { p_entrega: entregaId, p_resultado: resultado, p_comentario: comentario || null });

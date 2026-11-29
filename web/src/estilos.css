@@ -95,3 +95,60 @@ textarea:focus { outline: 3px solid var(--celeste); border-color: var(--verde); 
   .papelitos { grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .papelito { break-inside: avoid; }
 }
+
+/* ===== Etapa 2a: clases y tareas ===== */
+.pestanias { display: flex; gap: 6px; margin: 6px 0 14px; background: var(--verde-claro); padding: 4px; border-radius: 12px; }
+.pestanias button { flex: 1; padding: 10px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-weight: 700; color: var(--gris); cursor: pointer; }
+.pestanias button[aria-selected="true"] { background: #fff; color: var(--verde); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+.chip { display: inline-block; font-style: normal; font-size: .78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.chip.ok { background: #e3f3df; color: #1b6a12; }
+.chip.info { background: #e2eefa; color: var(--azul); }
+.chip.alerta { background: #fde8e3; color: var(--sol); }
+.chip.neutro { background: #eceeed; color: var(--gris); }
+.curso span .chip { margin-left: 4px; }
+.volanta { margin: 0 0 4px; color: var(--teal); font-weight: 700; font-size: .9rem; }
+.objetivos { background: var(--verde-claro); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
+.objetivos p, .objetivos ul { margin: 6px 0 0; }
+.lectura { line-height: 1.6; margin-top: 10px; }
+.lectura h3, .lectura h4, .lectura h5 { color: var(--verde); margin: 18px 0 6px; font-family: Georgia, "Times New Roman", serif; }
+.material { list-style: none; padding: 0; margin: 0 0 10px; }
+.material li { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.material a { flex: 1; display: flex; flex-direction: column; padding: 12px 14px; border-radius: 10px; border: 2px solid var(--teal); color: var(--texto); text-decoration: none; }
+.material .tipo { font-size: .78rem; font-weight: 700; color: var(--teal); text-transform: none; }
+.material small { color: var(--gris); }
+.tarea { border-top: 3px solid var(--verde-claro); margin-top: 22px; padding-top: 6px; }
+.tarea-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.tarea-cab h2 { margin: 12px 0 6px; }
+.vence { margin: 0 0 8px; color: var(--gris); font-size: .92rem; }
+.consigna { background: #fafbfa; border-left: 4px solid var(--teal); padding: 6px 14px; border-radius: 6px; }
+.paso { background: #fff8e1; border-radius: 10px; padding: 10px 12px; font-size: .95rem; }
+.devolucion { border-radius: 10px; padding: 10px 12px; margin: 12px 0; }
+.devolucion.visada { background: #e3f3df; }
+.devolucion.rehacer { background: #fde8e3; }
+.devolucion p { margin: 6px 0; }
+.devolucion small { color: var(--gris); }
+.fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.fotos figure { position: relative; margin: 0; }
+.fotos img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; border: 1px solid #d5dbd8; display: block; }
+.fotos.grandes { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.quitar { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 1rem; cursor: pointer; }
+.subir { text-align: center; cursor: pointer; }
+.subir.ocupado { opacity: .6; pointer-events: none; }
+.estado-clase { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #eceeed; margin: 10px 0; font-weight: 600; }
+.estado-clase.pub { background: #e3f3df; color: #1b6a12; }
+.previa { margin: 10px 0; }
+.previa summary { cursor: pointer; font-weight: 700; color: var(--teal); padding: 6px 0; }
+.subir-material { display: flex; flex-direction: column; gap: 8px; }
+.subir-material select { font: inherit; padding: 12px; border: 2px solid #9aa5a0; border-radius: 10px; background: #fff; }
+.subir-material .btn { margin-top: 0; text-align: center; cursor: pointer; }
+.entregas { list-style: none; padding: 0; margin: 10px 0 0; }
+.entregas li { border-bottom: 1px solid #e3e8e5; }
+.fila-entrega { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 4px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+.fila-entrega:disabled { cursor: default; opacity: .75; }
+.fila-entrega span:first-child { display: flex; flex-direction: column; }
+.fila-entrega small { color: var(--sol); font-weight: 700; }
+.detalle { padding: 4px 4px 14px; }
+.cita { font-style: italic; background: var(--verde-claro); padding: 8px 12px; border-radius: 8px; }
+.historial { font-size: .88rem; color: var(--gris); margin: 4px 0; }
+.botones-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.botones-dos .btn { margin-top: 12px; }

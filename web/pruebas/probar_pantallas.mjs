@@ -204,6 +204,9 @@ try {
 
   // 11. Curso: lista de alumnos
   await page.click('.curso >> nth=0');
+  await page.waitForSelector('#tab-alumnos');
+  ok(await page.waitForSelector('text=Todavía no hay clases cargadas').then(() => true, () => false), 'curso: abre en la pestaña Clases');
+  await page.click('#tab-alumnos');
   await page.waitForSelector('text=Alumnos (1)');
   ok(await page.isVisible('text=Ficticia, Ana'), 'curso: muestra los alumnos inscriptos');
   ok(await page.isVisible('#alta'), 'curso: el admin ve "Dar de alta alumnos"');
@@ -259,6 +262,9 @@ try {
   await page.fill('#usuario', 'otro@docente.ar'); await page.fill('#clave', 'ClaveDocente2'); await page.click('text=Entrar');
   await page.waitForSelector('text=Hola, Otra');
   await page.click('.curso >> nth=0');
+  await page.waitForSelector('#tab-alumnos');
+  ok(await page.waitForSelector('text=Todavía no hay clases cargadas').then(() => true, () => false), 'curso: abre en la pestaña Clases');
+  await page.click('#tab-alumnos');
   await page.waitForSelector('text=Alumnos (1)');
   ok((await page.locator('#alta').count()) === 0 && (await page.locator('[data-legajo]').count()) === 0, 'docente no admin: sin alta ni nueva clave');
   await ctx.close();

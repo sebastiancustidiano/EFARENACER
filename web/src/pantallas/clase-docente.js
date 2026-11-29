@@ -1,0 +1,104 @@
+import { claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso } from '../sesion.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea } from '../util.js';
+
+const TIPOS = { apunte: 'Apunte (alumnos)', guia_docente: 'Guía docente (solo vos)', presentacion: 'Presentación (alumnos)', otro: 'Otro material (alumnos)' };
+
+export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
+  const recargar = () => pantallaClaseDocente(raiz, { claseId, curso }, alVolver);
+  raiz.innerHTML = '<section class="tarjeta"><p class="espera">Abriendo la clase…</p></section>';
+  const r = await claseCompleta(claseId);
+  if (r.error) { raiz.innerHTML = `<section class="tarjeta"><p class="error">${h(r.error)}</p></section>`; return; }
+  const c = r.clase;
+  const urlMat = await urlsFirmadas('material', c.recursos.map((x) => x.ruta));
+  if (!raiz.querySelector('.espera')) return; // se navegó a otra pantalla mientras cargaba
+  const publicada = c.estado === 'publicada';
+
+  raiz.innerHTML = `
+    <section class="tarjeta clase">
+      <p class="volanta">${h(curso.nombre)} · Clase ${h(c.numero)}${c.fecha ? ' · ' + h(fechaCorta(c.fecha)) : ''}</p>
+      <h1>${h(c.titulo)}</h1>
+      <div class="estado-clase ${publicada ? 'pub' : ''}">
+        <span>${publicada ? '✓ Publicada: los alumnos la ven' : 'Borrador: los alumnos todavía no la ven'}</span>
+        <button class="btn-chico" id="publicar">${publicada ? 'Volver a borrador' : 'Publicar'}</button>
+      </div>
+      <details class="previa"><summary>Ver el contenido de la clase</summary>
+        ${c.objetivos ? `<div class="objetivos"><b>Para qué es esta clase</b>${md(c.objetivos)}</div>` : ''}
+        <div class="lectura">${md(c.contenido) || '<p class="nota">Sin texto.</p>'}</div>
+      </details>
+      <h2>Material</h2>
+      <ul class="material">${c.recursos.map((x) => `
+        <li><a href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener">
+          <span class="tipo">${h(TIPOS[x.tipo]?.replace(/ \(.*/, '') ?? x.tipo)}${x.tipo === 'guia_docente' ? ' · solo vos' : ''}</span><strong>${h(x.titulo)}</strong></a>
+          <button class="btn-chico" data-recurso="${x.id}">Quitar</button></li>`).join('') || '<li class="nota">Sin material todavía.</li>'}</ul>
+      <div class="subir-material">
+        <select id="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+        <label class="btn sec">Subir archivo (PDF, imagen o HTML)<input type="file" id="archivo" accept=".pdf,.html,image/*" hidden></label>
+      </div>
+      <p class="error" id="err" hidden></p>
+      <div id="actividades"></div>
+      <button class="btn sec" id="volver">Volver a las clases</button>
+    </section>`;
+
+  const err = raiz.querySelector('#err');
+  const mostrarError = (m) => { err.textContent = m; err.hidden = false; };
+  raiz.querySelector('#volver').onclick = alVolver;
+  raiz.querySelector('#publicar').onclick = async () => { const x = await publicarClase(c.id, !publicada); x.error ? mostrarError(x.error) : recargar(); };
+  raiz.querySelector('#archivo').onchange = async (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    ev.target.closest('label').firstChild.textContent = 'Subiendo… ';
+    const x = await subirMaterial(c, f, raiz.querySelector('#tipo').value);
+    x.error ? mostrarError(x.error) : recargar();
+  };
+  raiz.querySelectorAll('[data-recurso]').forEach((b) => b.addEventListener('click', async () => {
+    if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; return; }
+    const x = await quitarMaterial(c.recursos.find((y) => y.id === Number(b.dataset.recurso)));
+    x.error ? mostrarError(x.error) : recargar();
+  }));
+
+  const cont = raiz.querySelector('#actividades');
+  const { lista: alumnos = [] } = await alumnosDelCurso(curso.id);
+  for (const a of c.actividades) {
+    const { entregas = [] } = await entregasDeActividad(a.id);
+    if (!cont.isConnected) return; // el docente ya se fue a otra pantalla
+    const porLegajo = Object.fromEntries(entregas.map((e) => [e.alumnos?.legajo, e]));
+    const entregadas = entregas.filter((e) => e.estado !== 'borrador').length;
+    const bloque = document.createElement('div');
+    bloque.className = 'tarea';
+    bloque.innerHTML = `
+      <div class="tarea-cab"><h2>${h(a.titulo)}</h2><span class="chip info">${entregadas}/${alumnos.filter((x) => x.activo).length} entregadas</span></div>
+      ${a.vence_en ? `<p class="vence">Vence el ${h(fechaHora(a.vence_en))}</p>` : '<p class="vence">Sin fecha de vencimiento</p>'}
+      <details class="previa"><summary>Ver consigna</summary><div class="consigna">${md(a.consigna)}</div></details>
+      <ul class="entregas">${alumnos.filter((x) => x.activo).map((al) => {
+        const e = porLegajo[al.legajo]; const [txt, color] = estadoTarea(e, a.vence_en);
+        return `<li><button class="fila-entrega" data-legajo="${h(al.legajo)}" ${e && e.estado !== 'borrador' ? '' : 'disabled'}>
+          <span><strong>${h(al.apellido)}, ${h(al.nombre)}</strong>${e?.fuera_de_termino ? '<small>fuera de término</small>' : ''}</span>
+          <span class="chip ${color}">${h(txt)}</span></button><div class="detalle" hidden></div></li>`;
+      }).join('') || '<li class="nota">No hay alumnos en este curso.</li>'}</ul>`;
+    cont.appendChild(bloque);
+    bloque.querySelectorAll('.fila-entrega').forEach((b) => b.addEventListener('click', () => abrirDetalle(b, porLegajo[b.dataset.legajo], recargar)));
+  }
+}
+
+async function abrirDetalle(boton, e, recargar) {
+  const det = boton.nextElementSibling;
+  if (!det.hidden) { det.hidden = true; return; }
+  det.hidden = false; det.innerHTML = '<p class="espera">Cargando fotos…</p>';
+  const urls = await urlsFirmadas('carpetas', e.entrega_fotos.map((f) => f.ruta));
+  const devs = [...e.devoluciones].sort((x, y) => new Date(y.fecha) - new Date(x.fecha));
+  det.innerHTML = `
+    <p class="nota">Entregada el ${h(fechaHora(e.entregada_en))}${e.fuera_de_termino ? ' · <b>fuera de término</b>' : ''}</p>
+    <div class="fotos grandes">${e.entrega_fotos.map((f) => `<a href="${h(urls[f.ruta] ?? '#')}" target="_blank" rel="noopener"><img src="${h(urls[f.ruta] ?? '')}" alt="Foto de la carpeta"></a>`).join('')}</div>
+    ${e.comentario_alumno ? `<p class="cita">“${h(e.comentario_alumno)}”</p>` : ''}
+    ${devs.map((d) => `<p class="historial">${d.resultado === 'visada' ? '✓ Visada' : '↺ Pediste rehacer'} · ${h(fechaHora(d.fecha))}${d.comentario ? ` · ${h(d.comentario)}` : ''}</p>`).join('')}
+    ${e.estado === 'entregada' ? `
+      <label>Comentario para el alumno (opcional)</label>
+      <textarea rows="2" maxlength="1000"></textarea>
+      <p class="error" hidden></p>
+      <div class="botones-dos"><button class="btn" data-res="visada">Visar ✓</button><button class="btn sec" data-res="rehacer">Pedir que rehaga</button></div>` : ''}`;
+  det.querySelectorAll('[data-res]').forEach((b) => b.addEventListener('click', async () => {
+    det.querySelectorAll('[data-res]').forEach((x) => (x.disabled = true));
+    const r = await devolverEntrega(e.id, b.dataset.res, det.querySelector('textarea').value);
+    if (r.error) { const er = det.querySelector('.error'); er.textContent = r.error; er.hidden = false; det.querySelectorAll('[data-res]').forEach((x) => (x.disabled = false)); return; }
+    recargar();
+  }));
+}

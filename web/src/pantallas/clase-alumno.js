@@ -1,0 +1,87 @@
+import { claseCompleta, urlsFirmadas, abrirEntrega, subirFoto, quitarFoto, entregarTarea } from '../sesion.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea } from '../util.js';
+
+const NOMBRE_RECURSO = { apunte: 'Apunte', presentacion: 'Presentación', otro: 'Material' };
+
+export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
+  raiz.innerHTML = '<section class="tarjeta"><p class="espera">Abriendo la clase…</p></section>';
+  const r = await claseCompleta(claseId);
+  if (r.error) { raiz.innerHTML = `<section class="tarjeta"><p class="error">${h(r.error)}</p><button class="btn sec" id="volver">Volver</button></section>`; raiz.querySelector('#volver').onclick = alVolver; return; }
+  const c = r.clase;
+  const fotos = c.actividades.flatMap((a) => a.entregas?.[0]?.entrega_fotos ?? []).map((f) => f.ruta);
+  const [urlMat, urlFot] = await Promise.all([urlsFirmadas('material', c.recursos.map((x) => x.ruta)), urlsFirmadas('carpetas', fotos)]);
+  if (!raiz.querySelector('.espera')) return; // se navegó a otra pantalla mientras cargaba
+
+  raiz.innerHTML = `
+    <section class="tarjeta clase">
+      <p class="volanta">Clase ${h(c.numero)}${c.fecha ? ' · ' + h(fechaCorta(c.fecha)) : ''}${c.tema ? ' · ' + h(c.tema) : ''}</p>
+      <h1>${h(c.titulo)}</h1>
+      ${c.objetivos ? `<div class="objetivos"><b>Para qué es esta clase</b>${md(c.objetivos)}</div>` : ''}
+      ${c.recursos.length ? `<h2>Material</h2><ul class="material">${c.recursos.map((x) => `
+        <li><a href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener">
+          <span class="tipo">${h(NOMBRE_RECURSO[x.tipo] ?? 'Material')}</span><strong>${h(x.titulo)}</strong>
+          ${x.peso ? `<small>${(x.peso / 1048576).toFixed(1)} MB</small>` : ''}</a></li>`).join('')}</ul>` : ''}
+      ${c.contenido ? `<div class="lectura">${md(c.contenido)}</div>` : ''}
+      <div id="actividades"></div>
+      <button class="btn sec" id="volver">Volver a mis clases</button>
+    </section>`;
+  raiz.querySelector('#volver').onclick = alVolver;
+  const cont = raiz.querySelector('#actividades');
+  c.actividades.forEach((a) => cont.appendChild(bloqueTarea(a, urlFot, () => pantallaClaseAlumno(raiz, claseId, alVolver))));
+}
+
+function bloqueTarea(a, urlFot, recargar) {
+  const ent = a.entregas?.[0];
+  const [txt, color] = estadoTarea(ent, a.vence_en);
+  const editable = !ent || ['borrador', 'rehacer'].includes(ent.estado);
+  const fotos = ent?.entrega_fotos ?? [];
+  const devs = [...(ent?.devoluciones ?? [])].sort((x, y) => new Date(y.fecha) - new Date(x.fecha));
+  const div = document.createElement('div');
+  div.className = 'tarea';
+  div.innerHTML = `
+    <div class="tarea-cab"><h2>${h(a.titulo)}</h2><span class="chip ${color}">${h(txt)}</span></div>
+    ${a.vence_en ? `<p class="vence">Entregar hasta el ${h(fechaHora(a.vence_en))}</p>` : ''}
+    <div class="consigna">${md(a.consigna)}</div>
+    ${devs.length ? `<div class="devolucion ${devs[0].resultado}"><b>${devs[0].resultado === 'visada' ? 'El profe visó tu carpeta' : 'El profe te pide que lo rehagas'}</b>
+      ${devs[0].comentario ? `<p>${h(devs[0].comentario)}</p>` : ''}<small>${h(fechaHora(devs[0].fecha))}</small></div>` : ''}
+    ${editable ? '<p class="paso">1) Resolvé la tarea <b>en tu carpeta</b>. 2) Sacale foto a las hojas (hasta ' + a.fotos_max + '). 3) Tocá <b>Entregar</b>.</p>' : ''}
+    <div class="fotos">${fotos.map((f) => `
+      <figure><a href="${h(urlFot[f.ruta] ?? '#')}" target="_blank" rel="noopener"><img src="${h(urlFot[f.ruta] ?? '')}" alt="Foto de la carpeta" loading="lazy"></a>
+      ${editable ? `<button class="quitar" data-foto="${f.id}" aria-label="Quitar foto">✕</button>` : ''}</figure>`).join('')}</div>
+    ${editable && fotos.length < a.fotos_max ? `
+      <label class="btn sec subir">📷 Sacar o elegir foto (${fotos.length}/${a.fotos_max})
+        <input type="file" accept="image/*" capture="environment" hidden></label>` : ''}
+    ${editable ? `
+      <label for="com-${a.id}">Comentario para el profe (opcional)</label>
+      <textarea id="com-${a.id}" rows="2" maxlength="500">${h(ent?.comentario_alumno ?? '')}</textarea>
+      <p class="error" hidden></p>
+      <button class="btn entregar" ${fotos.length ? '' : 'disabled'}>Entregar</button>
+      ${fotos.length ? '' : '<p class="nota">Para entregar tenés que subir al menos una foto.</p>'}`
+      : `<p class="nota">Entregada el ${h(fechaHora(ent.entregada_en))}${ent.fuera_de_termino ? ' · <b>fuera de término</b>' : ''}.</p>`}`;
+
+  const err = div.querySelector('.error');
+  const mostrarError = (m) => { if (err) { err.textContent = m; err.hidden = false; } };
+  const archivo = div.querySelector('input[type=file]');
+  archivo?.addEventListener('change', async () => {
+    const f = archivo.files[0]; if (!f) return;
+    const etiqueta = div.querySelector('.subir'); etiqueta.classList.add('ocupado'); etiqueta.firstChild.textContent = 'Subiendo foto… ';
+    const e = ent?.id ?? (await abrirEntrega(a.id)).data;
+    if (!e) { mostrarError('No se pudo abrir la entrega.'); return; }
+    const r = await subirFoto(e, f);
+    if (r.error) { mostrarError(r.error); etiqueta.classList.remove('ocupado'); etiqueta.firstChild.textContent = `📷 Sacar o elegir foto (${fotos.length}/${a.fotos_max}) `; return; }
+    recargar();
+  });
+  div.querySelectorAll('[data-foto]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const r = await quitarFoto(Number(b.dataset.foto));
+    if (r.error) { mostrarError(r.error); b.disabled = false; return; }
+    recargar();
+  }));
+  div.querySelector('.entregar')?.addEventListener('click', async (ev) => {
+    const b = ev.currentTarget; b.disabled = true; b.textContent = 'Entregando…';
+    const r = await entregarTarea(ent.id, div.querySelector('textarea').value);
+    if (r.error) { mostrarError(r.error); b.disabled = false; b.textContent = 'Entregar'; return; }
+    recargar();
+  });
+  return div;
+}

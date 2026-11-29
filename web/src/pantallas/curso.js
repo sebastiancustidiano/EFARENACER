@@ -1,5 +1,6 @@
-import { alumnosDelCurso, altaAlumnos, resetearClave } from '../sesion.js';
-import { h, parsearLista } from '../util.js';
+import { alumnosDelCurso, altaAlumnos, resetearClave, clasesDelDictado } from '../sesion.js';
+import { h, parsearLista, fechaCorta } from '../util.js';
+import { pantallaClaseDocente } from './clase-docente.js';
 
 const urlAula = () => new URL(import.meta.env.BASE_URL, location.href).href.replace(/[?#].*$/, '');
 
@@ -15,16 +16,50 @@ function papelitos(creados, curso) {
     </div>`).join('')}</div>`;
 }
 
-export function pantallaCurso(raiz, { curso, materia, esAdmin }, alVolver) {
-  const titulo = `<h1>${h(curso.nombre)}</h1><p class="materia">${h(materia)}</p>`;
+export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVolver) {
+  const encabezado = `<h1>${h(curso.nombre)}</h1><p class="materia">${h(materia)}</p>`;
+  const pestanias = (activa) => `<div class="pestanias" role="tablist">
+      <button role="tab" id="tab-clases" aria-selected="${activa === 'clases'}">Clases</button>
+      <button role="tab" id="tab-alumnos" aria-selected="${activa === 'alumnos'}">Alumnos</button></div>`;
+  const titulo = encabezado;
+  const activarPestanias = () => {
+    raiz.querySelector('#tab-clases')?.addEventListener('click', clases);
+    raiz.querySelector('#tab-alumnos')?.addEventListener('click', lista);
+  };
+
+  async function clases() {
+    raiz.innerHTML = `<section class="tarjeta">${encabezado}${pestanias('clases')}<p class="espera">Cargando clases…</p></section>`;
+    activarPestanias();
+    const r = await clasesDelDictado(dictadoId);
+    const cl = r.clases ?? [];
+    raiz.innerHTML = `
+      <section class="tarjeta">
+        ${encabezado}${pestanias('clases')}
+        ${r.error ? `<p class="error">${h(r.error)}</p>` : ''}
+        ${cl.length ? `<ul class="lista">${cl.map((c, i) => {
+          const ents = c.actividades.flatMap((a) => a.entregas ?? []);
+          const porCorregir = ents.filter((e) => e.estado === 'entregada').length;
+          return `<li><button class="curso" data-i="${i}">
+            <strong>Clase ${h(c.numero)} · ${h(c.titulo)}</strong>
+            <span>${c.fecha ? h(fechaCorta(c.fecha)) + ' · ' : ''}<em class="chip ${c.estado === 'publicada' ? 'ok' : 'neutro'}">${c.estado === 'publicada' ? 'Publicada' : 'Borrador'}</em>
+            ${porCorregir ? ` <em class="chip info">${porCorregir} para corregir</em>` : ''}</span><i aria-hidden="true">›</i></button></li>`;
+        }).join('')}</ul>`
+          : '<div class="vacio"><p><strong>Todavía no hay clases cargadas.</strong></p><p>Pasame el material de la clase en el chat y la cargo como borrador para que la revises y la publiques.</p></div>'}
+        <button class="btn sec" id="volver">Volver</button>
+      </section>`;
+    activarPestanias();
+    raiz.querySelector('#volver').addEventListener('click', alVolver);
+    raiz.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () =>
+      pantallaClaseDocente(raiz, { claseId: cl[b.dataset.i].id, curso }, clases)));
+  }
 
   async function lista() {
-    raiz.innerHTML = `<section class="tarjeta">${titulo}<p class="espera">Cargando alumnos…</p></section>`;
+    raiz.innerHTML = `<section class="tarjeta">${titulo}${pestanias('alumnos')}<p class="espera">Cargando alumnos…</p></section>`;
     const r = await alumnosDelCurso(curso.id);
     const filas = r.lista ?? [];
     raiz.innerHTML = `
       <section class="tarjeta">
-        ${titulo}
+        ${titulo}${pestanias('alumnos')}
         ${r.error ? `<p class="error">${h(r.error)}</p>` : ''}
         <h2>Alumnos (${filas.length})</h2>
         ${filas.length ? `<ul class="alumnos">${filas.map((a) => `
@@ -38,6 +73,7 @@ export function pantallaCurso(raiz, { curso, materia, esAdmin }, alVolver) {
         <button class="btn sec" id="volver">Volver</button>
       </section>`;
     raiz.querySelector('#volver').addEventListener('click', alVolver);
+    activarPestanias();
     raiz.querySelector('#alta')?.addEventListener('click', formularioAlta);
     raiz.querySelectorAll('[data-legajo]').forEach((b) => b.addEventListener('click', () => pedirReseteo(b)));
   }
@@ -129,5 +165,5 @@ export function pantallaCurso(raiz, { curso, materia, esAdmin }, alVolver) {
     raiz.querySelector('#listo').addEventListener('click', lista);
   }
 
-  lista();
+  clases();
 }

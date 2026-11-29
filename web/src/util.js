@@ -21,3 +21,47 @@ export function parsearLista(texto) {
     return { linea, apellido, nombre, error };
   });
 }
+
+// Markdown mínimo y seguro (se escapa todo primero): # títulos, - listas, **negrita**, *itálica*, párrafos.
+export function md(texto) {
+  const lineas = h(texto ?? '').split(/\r?\n/);
+  let html = '', lista = false, parrafo = [];
+  const enlinea = (t) => t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
+  const cerrarP = () => { if (parrafo.length) { html += `<p>${enlinea(parrafo.join(' '))}</p>`; parrafo = []; } };
+  const cerrarL = () => { if (lista) { html += '</ul>'; lista = false; } };
+  for (const l of lineas) {
+    const t = l.trim();
+    if (!t) { cerrarP(); cerrarL(); continue; }
+    const tit = t.match(/^(#{1,3})\s+(.*)$/);
+    if (tit) { cerrarP(); cerrarL(); html += `<h${tit[1].length + 2}>${enlinea(tit[2])}</h${tit[1].length + 2}>`; continue; }
+    const it = t.match(/^[-*]\s+(.*)$/);
+    if (it) { cerrarP(); if (!lista) { html += '<ul>'; lista = true; } html += `<li>${enlinea(it[1])}</li>`; continue; }
+    cerrarL(); parrafo.push(t);
+  }
+  cerrarP(); cerrarL();
+  return html;
+}
+
+// Achica una foto del celular antes de subirla (máx. 1600 px, JPEG ~0,72): ahorra datos y espacio.
+export async function comprimirImagen(archivo, max = 1600, calidad = 0.72) {
+  const bmp = await createImageBitmap(archivo, { imageOrientation: 'from-image' });
+  const escala = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const lienzo = document.createElement('canvas');
+  lienzo.width = Math.round(bmp.width * escala); lienzo.height = Math.round(bmp.height * escala);
+  lienzo.getContext('2d').drawImage(bmp, 0, 0, lienzo.width, lienzo.height);
+  bmp.close?.();
+  return new Promise((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new Error('No se pudo procesar la foto'))), 'image/jpeg', calidad));
+}
+
+export const fechaCorta = (f) => (f ? new Date(f.length === 10 ? f + 'T12:00' : f).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) : '');
+export const fechaHora = (f) => (f ? new Date(f).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+
+// Estado de una tarea para el alumno (texto + clase de color)
+export function estadoTarea(entrega, venceEn) {
+  const e = entrega?.estado;
+  if (e === 'visada') return ['Visada ✓', 'ok'];
+  if (e === 'entregada') return ['Entregada', 'info'];
+  if (e === 'rehacer') return ['Para rehacer', 'alerta'];
+  if (venceEn && new Date(venceEn) < new Date()) return ['Vencida', 'alerta'];
+  return ['Pendiente', 'neutro'];
+}
