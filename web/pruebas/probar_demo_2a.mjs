@@ -108,7 +108,7 @@ try {
   await p.click('#tab-notas');
   await p.waitForSelector('.planilla summary');
   await p.fill('#nuevo-trabajo input', 'TP de campo'); await p.click('#nuevo-trabajo button');
-  await p.waitForSelector('text=Trabajos: TP de campo');
+  await p.waitForSelector('.titulo-trabajo:text-is("TP de campo")');
   await p.click('.planilla summary >> text=Ficticia, Ana');
   const f = '.editor-nota >> nth=0';
   await p.fill(`${f} >> [name=completitud]`, '6'); await p.fill(`${f} >> [name=prolijidad]`, '3'); await p.fill(`${f} >> [name=examen]`, '8');

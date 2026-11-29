@@ -20,7 +20,7 @@ U = {k: str(uuid.uuid4()) for k in ["seba", "doc2", "a4a", "a4b", "a5"]}
 with cx.cursor() as c:
     for k, v in U.items(): c.execute("insert into auth.users (id, email) values (%s, %s)", (v, f"{k}@x.invalid"))
     c.execute("select public.alta_docente(%s, 'S', 'C', true)", (U["seba"],))
-for m in ["002_datos_iniciales", "003_etapa2a_clases_tareas", "004_foto_perfil", "005_practica_y_notas"]:
+for m in ["002_datos_iniciales", "003_etapa2a_clases_tareas", "004_foto_perfil", "005_practica_y_notas", "006_trabajos_editar"]:
     correr(RAIZ / f"migraciones/{m}.sql")
 ID = {}
 with cx.cursor() as c:
@@ -217,6 +217,48 @@ def _(c): return igual(uno(c, "select count(*) > 0 from public.auditoria where t
 
 @prueba("base: RLS en todas las tablas")
 def _(c): return igual(uno(c, "select count(*) from pg_tables where schemaname = 'public' and not rowsecurity"), 0)
+
+# ── 006: renombrar y eliminar trabajos ──
+def tp(c, titulo="TP de campo"): return uno(c, "select id from public.trabajos_calificables where titulo = %s and eliminado_en is null", (titulo,))
+
+@prueba("006: el docente renombra un trabajo y la nota sigue")
+def _(c):
+    t = tp(c); como(c, "doc2"); c.execute("select public.renombrar_trabajo(%s, ' TP de campo: mandioca ')", (t,))
+    c.execute("select trabajo, trabajos from public.planilla(%s, %s) where alumno_id = %s", (ID["d4"], ID["p1"], ID["a4a"])); tr, js = c.fetchone()
+    return igual((tr, sorted(x["titulo"] for x in js)), (D("8.50"), ["Práctica que cuenta", "TP de campo: mandioca"]))
+
+@prueba("006: un docente no puede tocar trabajos de otra materia")
+def _(c):
+    como(c, "seba"); t = uno(c, "select public.crear_trabajo(%s, %s, 'TP de 5.°')", (ID["d5"], ID["p1"])); como(c, "doc2")
+    return igual((falla(c, "select public.renombrar_trabajo(%s, 'x')", (t,))[0], falla(c, "select public.eliminar_trabajo(%s)", (t,))[0]), (True, True))
+
+@prueba("006: el alumno no puede renombrar ni eliminar")
+def _(c):
+    t = tp(c); como(c, "a4a")
+    return igual((falla(c, "select public.renombrar_trabajo(%s, 'x')", (t,))[0], falla(c, "select public.eliminar_trabajo(%s)", (t,))[0]), (True, True))
+
+@prueba("006: nombre repetido o vacío → mensaje claro")
+def _(c):
+    t = tp(c); como(c, "doc2")
+    a = falla(c, "select public.crear_trabajo(%s, %s, 'tp de campo')", (ID["d4"], ID["p1"]))
+    b = falla(c, "select public.renombrar_trabajo(%s, '   ')", (t,))
+    return igual((a[0], 'Ya hay un trabajo' in a[1], b[0], 'Escribí un nombre' in b[1]), (True, True, True, True))
+
+@prueba("006: eliminar saca el trabajo del promedio y conserva sus notas", persistir=True)
+def _(c):
+    t = tp(c); como(c, "doc2"); c.execute("select public.eliminar_trabajo(%s)", (t,))
+    c.execute("select trabajo from public.planilla(%s, %s) where alumno_id = %s", (ID["d4"], ID["p1"], ID["a4a"])); tr = c.fetchone()[0]
+    notas = uno(c, "select count(*) from public.notas_trabajo where trabajo_id = %s", (t,))
+    return igual((tr, notas), (D("10.00"), 1))
+
+@prueba("006: un trabajo eliminado no admite notas ni cambios; el nombre se puede reusar")
+def _(c):
+    t = uno(c, "select id from public.trabajos_calificables where eliminado_en is not null limit 1"); como(c, "doc2")
+    a = falla(c, "select public.guardar_nota_trabajo(%s, %s, 9)", (t, ID["a4a"]))[0]
+    b = falla(c, "select public.renombrar_trabajo(%s, 'otro')", (t,))[0]
+    n = uno(c, "select public.crear_trabajo(%s, %s, 'TP de campo')", (ID["d4"], ID["p1"])) is not None
+    return igual((a, b, n), (True, True, True))
+
 
 f = [r for r in res if not r[0]]
 for ok, n, d in res: print("OK   " if ok else "FALLA", n, "" if ok else f"→ {d}")

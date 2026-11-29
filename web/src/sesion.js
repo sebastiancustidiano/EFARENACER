@@ -280,7 +280,7 @@ export async function planillaAnual(dictadoId) {
   return error ? { error: 'No se pudo leer el resumen anual.' } : { filas: data ?? [] };
 }
 export async function trabajosDelPeriodo(dictadoId, periodoId) {
-  const { data: t } = await sb.from('trabajos_calificables').select('id, titulo').eq('dictado_id', dictadoId).eq('periodo_id', periodoId).order('id');
+  const { data: t } = await sb.from('trabajos_calificables').select('id, titulo').eq('dictado_id', dictadoId).eq('periodo_id', periodoId).is('eliminado_en', null).order('id');
   const ids = (t ?? []).map((x) => x.id);
   const { data: n } = ids.length ? await sb.from('notas_trabajo').select('trabajo_id, alumno_id, nota, fecha').in('trabajo_id', ids).order('fecha', { ascending: false }) : { data: [] };
   const ultima = {};
@@ -294,6 +294,8 @@ export async function estaPublicado(dictadoId, periodoId) {
 export const guardarNotaPeriodo = (d, p, alumno, completitud, prolijidad, examen, observacion) =>
   rpc('guardar_nota_periodo', { p_dictado: d, p_periodo: p, p_alumno: alumno, p_completitud: completitud, p_prolijidad: prolijidad, p_examen: examen, p_observacion: observacion || null });
 export const crearTrabajo = (d, p, titulo) => rpc('crear_trabajo', { p_dictado: d, p_periodo: p, p_titulo: titulo });
+export const renombrarTrabajo = (trabajo, titulo) => rpc('renombrar_trabajo', { p_trabajo: trabajo, p_titulo: titulo });
+export const eliminarTrabajo = (trabajo) => rpc('eliminar_trabajo', { p_trabajo: trabajo });
 export const guardarNotaTrabajo = (trabajo, alumno, nota) => rpc('guardar_nota_trabajo', { p_trabajo: trabajo, p_alumno: alumno, p_nota: nota });
 export const guardarExamenFinal = (d, alumno, instancia, nota) => rpc('guardar_examen_final', { p_dictado: d, p_alumno: alumno, p_instancia: instancia, p_nota: nota });
 export const publicarNotas = (d, p, publicar) => rpc('publicar_notas', { p_dictado: d, p_periodo: p, p_publicar: publicar });

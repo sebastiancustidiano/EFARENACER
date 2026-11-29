@@ -206,6 +206,9 @@ textarea:focus { outline: 3px solid var(--celeste); border-color: var(--verde); 
 .pestanias.chicas { margin-top: 0; }
 .pestanias.chicas button { font-size: .9rem; padding: 8px 4px; }
 .trabajos-bar { display: flex; flex-direction: column; gap: 8px; background: #f3f8f9; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: .95rem; }
+.lista-trabajos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lista-trabajos li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: #fff; border-radius: 8px; padding: 6px 8px; }
+.titulo-trabajo { font-weight: 600; min-width: 120px; }
 .en-linea { display: flex; gap: 8px; align-items: center; }
 .en-linea input { flex: 1; padding: 10px; font-size: 1rem; }
 .planilla { list-style: none; padding: 0; margin: 8px 0; }

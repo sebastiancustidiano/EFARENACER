@@ -294,7 +294,7 @@ function calcular(d, p) {
     const np = NP[`${d}-${p}-${al.id}`] ?? {};
     const visadas = tareas.filter((t) => t.entregas[al.legajo]?.estado === 'visada').length;
     const trabajos = [
-      ...TRAB.filter((t) => t.d === d && t.p === p).map((t) => ({ titulo: t.titulo, nota: NT[`${t.id}-${al.id}`] })).filter((x) => x.nota != null),
+      ...TRAB.filter((t) => t.d === d && t.p === p && !t.baja).map((t) => ({ titulo: t.titulo, nota: NT[`${t.id}-${al.id}`] })).filter((x) => x.nota != null),
       ...practicas.map((a) => ({ titulo: a.titulo, nota: Math.max(...a.intentos.filter((i) => i.legajo === al.legajo).map((i) => i.nota)) })).filter((x) => Number.isFinite(x.nota)),
     ];
     const trabajo = trabajos.length ? Math.round(100 * trabajos.reduce((s, x) => s + x.nota, 0) / trabajos.length) / 100 : null;
@@ -316,12 +316,19 @@ export async function planillaAnual(d) {
       promedio_terminos: pt, llega: pt == null ? null : pt >= 7, diciembre: EXF[`${d}-${x.alumno_id}-diciembre`] ?? null, marzo: EXF[`${d}-${x.alumno_id}-marzo`] ?? null }; }) };
 }
 export async function trabajosDelPeriodo(d, p) {
-  const t = TRAB.filter((x) => x.d === d && x.p === p);
+  const t = TRAB.filter((x) => x.d === d && x.p === p && !x.baja);
   return { trabajos: t.map(({ id, titulo }) => ({ id, titulo })), notas: Object.fromEntries(Object.entries(NT)) };
 }
 export async function estaPublicado(d, p) { return Boolean(PUB[`${d}-${p}`]); }
 export async function guardarNotaPeriodo(d, p, alumno, compl, prol, examen, obs) { NP[`${d}-${p}-${alumno}`] = { compl, prol, examen, obs }; return { data: 1 }; }
-export async function crearTrabajo(d, p, titulo) { TRAB.push({ id: ++idt, d, p, titulo }); return { data: idt }; }
+export async function crearTrabajo(d, p, titulo) { if (TRAB.some((y) => !y.baja && y.d === d && y.p === p && y.titulo.toLowerCase() === titulo.toLowerCase())) return { error: "Ya hay un trabajo con ese nombre en este cuatrimestre" }; TRAB.push({ id: ++idt, d, p, titulo }); return { data: idt }; }
+export async function renombrarTrabajo(t, titulo) {
+  const x = TRAB.find((y) => y.id === t && !y.baja); titulo = (titulo ?? '').trim();
+  if (!titulo) return { error: 'Escribí un nombre para el trabajo' };
+  if (TRAB.some((y) => y !== x && !y.baja && y.d === x.d && y.p === x.p && y.titulo.toLowerCase() === titulo.toLowerCase())) return { error: 'Ya hay un trabajo con ese nombre en este cuatrimestre' };
+  x.titulo = titulo; return { data: null };
+}
+export async function eliminarTrabajo(t) { TRAB.find((y) => y.id === t).baja = true; return { data: null }; }
 export async function guardarNotaTrabajo(t, alumno, nota) { NT[`${t}-${alumno}`] = nota; return { data: 1 }; }
 export async function guardarExamenFinal(d, alumno, inst, nota) { EXF[`${d}-${alumno}-${inst}`] = nota; return { data: 1 }; }
 export async function publicarNotas(d, p, pub) { PUB[`${d}-${p}`] = pub; return { data: null }; }

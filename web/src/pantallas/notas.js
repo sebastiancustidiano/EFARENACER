@@ -1,6 +1,6 @@
 import {
   periodosDelDictado, planillaPeriodo, planillaAnual, trabajosDelPeriodo, estaPublicado, guardarNotaPeriodo,
-  crearTrabajo, guardarNotaTrabajo, guardarExamenFinal, publicarNotas, urlsFirmadas,
+  crearTrabajo, renombrarTrabajo, eliminarTrabajo, guardarNotaTrabajo, guardarExamenFinal, publicarNotas, urlsFirmadas,
 } from '../sesion.js';
 import { h, num, leerNum, avatar, descargarCSV } from '../util.js';
 
@@ -35,7 +35,13 @@ export async function pantallaNotas(caja, { dictadoId, curso, materia }, vista =
     ${noLlegan.length ? `<div class="aviso"><b>No llegan a 7 (${noLlegan.length}):</b> ${noLlegan.map((f) => `${h(f.apellido)}, ${h(f.nombre)} (${f.promedio})`).join(' · ')}</div>` : ''}
     ${sinCompletar ? `<p class="nota">${sinCompletar} alumno${sinCompletar > 1 ? 's' : ''} con notas incompletas.</p>` : ''}
     <div class="trabajos-bar">
-      <span>Trabajos: ${tr.trabajos.length ? tr.trabajos.map((t) => h(t.titulo)).join(' · ') : 'ninguno cargado'}</span>
+      <strong>Trabajos del cuatrimestre</strong>
+      ${tr.trabajos.length ? `<ul class="lista-trabajos">${tr.trabajos.map((t) => `
+        <li data-trabajo="${t.id}">
+          <span class="crece titulo-trabajo">${h(t.titulo)}</span>
+          <button type="button" class="btn-chico" data-accion="renombrar">Renombrar</button>
+          <button type="button" class="btn-chico" data-accion="eliminar">Eliminar</button>
+        </li>`).join('')}</ul>` : '<span class="gris">Ninguno cargado.</span>'}
       <form id="nuevo-trabajo" class="en-linea"><input name="titulo" maxlength="60" placeholder="Nuevo trabajo (ej.: TP de campo)"><button class="btn-chico">Agregar</button></form>
     </div>
     <p class="error" id="err" hidden></p>
@@ -67,6 +73,34 @@ export async function pantallaNotas(caja, { dictadoId, curso, materia }, vista =
     ev.preventDefault();
     const t = ev.target.titulo.value.trim(); if (!t) return;
     const r = await crearTrabajo(dictadoId, vista, t); r.error ? mostrarError(r.error) : recargar();
+  });
+  caja.querySelectorAll('.lista-trabajos li').forEach((li) => {
+    const id = Number(li.dataset.trabajo);
+    const trabajo = tr.trabajos.find((x) => x.id === id);
+    li.querySelector('[data-accion="renombrar"]').addEventListener('click', () => {
+      li.innerHTML = `<form class="en-linea crece"><input name="titulo" maxlength="60" value="${h(trabajo.titulo)}" aria-label="Nuevo nombre">
+        <button class="btn-chico">Guardar</button><button type="button" class="btn-chico" data-cancelar>Cancelar</button></form>`;
+      const f = li.querySelector('form');
+      f.titulo.focus(); f.titulo.select();
+      li.querySelector('[data-cancelar]').onclick = () => recargar();
+      f.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const nuevo = f.titulo.value.trim();
+        if (!nuevo || nuevo === trabajo.titulo) return recargar();
+        const r = await renombrarTrabajo(id, nuevo); r.error ? mostrarError(r.error) : recargar();
+      });
+    });
+    const btnEliminar = li.querySelector('[data-accion="eliminar"]');
+    btnEliminar.addEventListener('click', async () => {
+      if (!btnEliminar.dataset.seguro) { // primer toque: pide confirmación
+        btnEliminar.dataset.seguro = '1';
+        btnEliminar.textContent = '¿Seguro? Tocá de nuevo';
+        setTimeout(() => { if (btnEliminar.isConnected) { delete btnEliminar.dataset.seguro; btnEliminar.textContent = 'Eliminar'; } }, 5000);
+        return;
+      }
+      btnEliminar.disabled = true;
+      const r = await eliminarTrabajo(id); r.error ? (btnEliminar.disabled = false, mostrarError(r.error)) : recargar();
+    });
   });
   caja.querySelectorAll('.editor-nota').forEach((form) => form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
