@@ -3,9 +3,16 @@ import { h } from '../util.js';
 
 export function pantallaIngreso(raiz, alEntrar) {
   raiz.innerHTML = `
+    <section class="portada">
+      <div>
+        <h1 class="grande">¿Y si el conocimiento entra en acción?</h1>
+        <p class="bajada">Aula virtual · E.F.A. Renacer</p>
+        <p class="lema">Aprendiendo en comunidad</p>
+      </div>
+      <img src="${import.meta.env.BASE_URL}silla.webp" width="321" height="287" alt="">
+    </section>
     <section class="tarjeta">
-      <img class="logo" src="${import.meta.env.BASE_URL}logo.webp" width="480" height="292" alt="Logo E.F.A. Renacer IS 47">
-      <h1>Aula virtual</h1>
+      <h2>Ingresar</h2>
       <p class="sub">Entrá con tu legajo y tu clave.</p>
       <form id="f-ingreso" novalidate>
         <label for="usuario">Usuario (legajo)</label>

@@ -1,3 +1,6 @@
+import '@fontsource/rubik-dirt/latin-400.css';
+import '@fontsource/oswald/latin-500.css';
+import '@fontsource/oswald/latin-700.css';
 import './estilos.css';
 import { sb, salir, debeCambiarClave, misDatos, sesionVigente } from './sesion.js';
 import { pantallaIngreso } from './pantallas/ingreso.js';
