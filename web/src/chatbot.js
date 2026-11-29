@@ -6,6 +6,7 @@ import { h, num, fechaHora } from './util.js';
 
 // Irũ (guaraní): compañero, socio; el que acompaña. Nombre elegido por Seba (29/11).
 const NOMBRE = 'Irũ';
+const CARA = `${import.meta.env.BASE_URL}iru.webp`; // rostro del personaje (dibujo elegido por Seba, 29/11)
 let estado = null; // { rol, acciones, datos, pila }
 
 export function iniciarChat(rol, acciones) {
@@ -13,10 +14,10 @@ export function iniciarChat(rol, acciones) {
   estado = { rol, acciones, datos: null, pila: [] };
   const btn = document.createElement('button');
   btn.id = 'chat-boton'; btn.type = 'button'; btn.setAttribute('aria-label', 'Abrir a Irũ, la ayuda del aula');
-  btn.innerHTML = `<span aria-hidden="true">💬</span><b>${NOMBRE} · ¿Te ayudo?</b>`;
+  btn.innerHTML = `<img src="${CARA}" width="60" height="60" alt=""><b>${NOMBRE}</b>`;
   const panel = document.createElement('section');
   panel.id = 'chat-panel'; panel.hidden = true; panel.setAttribute('aria-label', 'Ayuda del aula');
-  panel.innerHTML = `<header><strong>${NOMBRE}</strong><small>tu compañero del aula</small><button type="button" class="chat-cerrar" aria-label="Cerrar">✕</button></header>
+  panel.innerHTML = `<header><img src="${CARA}" width="46" height="46" alt=""><strong>${NOMBRE}</strong><small>tu compañero del aula</small><button type="button" class="chat-cerrar" aria-label="Cerrar">✕</button></header>
     <div class="chat-cuerpo" aria-live="polite"></div><nav class="chat-nav"></nav>`;
   document.body.append(btn, panel);
   btn.onclick = abrir;
