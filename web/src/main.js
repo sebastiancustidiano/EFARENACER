@@ -10,6 +10,7 @@ import { pantallaCurso } from './pantallas/curso.js';
 import { pantallaClaseAlumno } from './pantallas/clase-alumno.js';
 import { h } from './util.js';
 import { prepararInstalacion } from './instalar.js';
+import { iniciarChat, quitarChat } from './chatbot.js';
 
 prepararInstalacion();
 
@@ -34,7 +35,7 @@ async function mostrar() {
   document.body.classList.remove('cargando');
   const session = await sesionVigente();
   btnSalir.hidden = !session;
-  if (!session) return pantallaIngreso(raiz, mostrar);
+  if (!session) { quitarChat(); return pantallaIngreso(raiz, mostrar); }
 
   const datos = await misDatos(session.user.id);
   if (datos.error) {
@@ -42,13 +43,31 @@ async function mostrar() {
     return;
   }
   if (debeCambiarClave(session)) {
+    quitarChat();
     return pantallaCambiarClave(raiz, { legajo: datos.legajo, obligatorio: true }, mostrar);
   }
+  // Chatbot (sin IA): abre clases y lleva a secciones del inicio.
+  iniciarChat(datos.perfil.rol === 'alumno' ? 'alumno' : 'docente', {
+    abrirClase: (id) => { pantallaClaseAlumno(raiz, id, mostrar); window.scrollTo(0, 0); },
+    irAInicio: async (selector, despues) => {
+      if (!document.querySelector('#mis-clases, #calendario, .lista')) await mostrar();
+      const el = await esperar(selector);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (despues) { await esperar('#nueva-consulta, #cambiar'); despues(); }
+    },
+  });
   pantallaInicio(raiz, datos, {
     alCambiarClave: () => pantallaCambiarClave(raiz, { legajo: datos.legajo, obligatorio: false }, mostrar),
     alAbrirCurso: (d) => pantallaCurso(raiz, { dictadoId: d.id, curso: d.cursos, materia: d.materias?.nombre, esAdmin: datos.esAdmin }, mostrar),
     alAbrirClase: (id) => pantallaClaseAlumno(raiz, id, mostrar),
   });
+}
+
+// Espera a que aparezca un elemento (las secciones del inicio cargan de a poco).
+async function esperar(selector, ms = 6000) {
+  const fin = Date.now() + ms;
+  while (Date.now() < fin) { const el = document.querySelector(selector); if (el) return el; await new Promise((r) => setTimeout(r, 100)); }
+  return null;
 }
 
 sb.auth.onAuthStateChange((evento) => { if (evento === 'SIGNED_OUT') mostrar(); });
