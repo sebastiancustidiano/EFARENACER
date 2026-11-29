@@ -55,9 +55,11 @@ try {
   await p.click('#btn-salir');
   // Alumna: ve la nota en la tarea y en Mis notas de trabajo
   await entrar('203001', 'Mandarina27');
-  await p.waitForSelector('#mi-progreso .mis-trabajos');
-  ok(await p.isVisible('.mis-trabajos >> text=Tarea de carpeta'), 'alumna: en Mi progreso ve la tarea con nota');
-  ok(await p.isVisible('text=Promedio hasta ahora: 8,5'), 'alumna: ve su promedio parcial de Trabajo');
+  await p.waitForSelector('#mi-progreso .resumen-notas');
+  ok((await p.locator('.bloque-nota .titulo-nota b').first().textContent()) === '8,5', 'alumna: en Mi progreso ve su Carpeta (8,5) armada con la tarea');
+  ok(await p.isHidden('.resumen-notas .mis-trabajos'), 'alumna: el detalle arranca cerrado (resumen)');
+  await p.click('.resumen-notas .detalle-notas summary');
+  ok(await p.isVisible('.resumen-notas .mis-trabajos >> text=Clase 1'), 'alumna: al desplegar ve cada nota con su clase');
   await p.screenshot({ path: '/tmp/mis_trabajos.png', fullPage: true });
   await p.click('#mis-clases .curso');
   await p.waitForSelector('.nota-trabajo');

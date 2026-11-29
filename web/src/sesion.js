@@ -294,8 +294,9 @@ export async function estaPublicado(dictadoId, periodoId) {
   const { data } = await sb.from('publicaciones_notas').select('publicada').eq('dictado_id', dictadoId).eq('periodo_id', periodoId).maybeSingle();
   return Boolean(data?.publicada);
 }
-export const guardarNotaPeriodo = (d, p, alumno, completitud, prolijidad, examen, observacion) =>
-  rpc('guardar_nota_periodo', { p_dictado: d, p_periodo: p, p_alumno: alumno, p_completitud: completitud, p_prolijidad: prolijidad, p_examen: examen, p_observacion: observacion || null });
+// Carpeta a mano (opcional: reemplaza a la automática), examen y observación del cuatrimestre.
+export const guardarNotaPeriodo = (d, p, alumno, carpeta, examen, observacion) =>
+  rpc('guardar_nota_periodo', { p_dictado: d, p_periodo: p, p_alumno: alumno, p_carpeta: carpeta, p_examen: examen, p_observacion: observacion || null });
 export const crearTrabajo = (d, p, titulo) => rpc('crear_trabajo', { p_dictado: d, p_periodo: p, p_titulo: titulo });
 export const renombrarTrabajo = (trabajo, titulo) => rpc('renombrar_trabajo', { p_trabajo: trabajo, p_titulo: titulo });
 export const eliminarTrabajo = (trabajo) => rpc('eliminar_trabajo', { p_trabajo: trabajo });

@@ -110,19 +110,26 @@ async function progreso(caja, clases) {
   const prom = mejores.length ? mejores.reduce((x, y) => x + y, 0) / mejores.length : null;
   const [n, mt] = await Promise.all([misNotas(), misTrabajos()]);
   if (!caja.isConnected) return;
-  // Notas de cada trabajo, por cuatrimestre, con el promedio parcial (es lo que va a ser la nota "Trabajo").
+  // Resumen por cuatrimestre: Carpeta y Trabajo con su promedio; cada categoría se despliega con sus notas por clase.
   const porPeriodo = [];
   for (const t of mt.lista ?? []) {
     let g = porPeriodo.find((x) => x.periodo === t.periodo);
     if (!g) porPeriodo.push(g = { periodo: t.periodo, items: [] });
     g.items.push(t);
   }
-  const TIPO = { practica: 'Práctica', tarea: 'Tarea de carpeta', trabajo: 'Trabajo' };
+  const promedioDe = (xs) => xs.reduce((x, y) => x + Number(y.nota), 0) / xs.length;
+  const CAT = [['autoevaluacion', 'Autoevaluaciones'], ['practica', 'Prácticas integradoras'], ['trabajo', 'Trabajos']];
+  const desplegable = (nombre, xs) => `<details class="detalle-notas"><summary><span>${nombre} <small>(${xs.length})</small></span><b>${num(promedioDe(xs))}</b></summary>
+    <ul class="mis-trabajos">${xs.map((t) => `<li><span>${h(t.titulo)}<small>${t.clase_numero ? `Clase ${h(t.clase_numero)}` : 'Cargado por el profe'}</small></span><b>${num(t.nota)}</b></li>`).join('')}</ul></details>`;
   const listaTrabajos = porPeriodo.map((g) => {
-    const prom = g.items.reduce((x, y) => x + Number(y.nota), 0) / g.items.length;
-    return `<h3>Mis notas de trabajo · ${h(g.periodo)}</h3>
-      <ul class="mis-trabajos">${g.items.map((t) => `<li><span>${h(t.titulo)}<small>${TIPO[t.tipo] ?? ''}${t.clase_numero ? ` · clase ${h(t.clase_numero)}` : ''}</small></span><b>${num(t.nota)}</b></li>`).join('')}</ul>
-      <p class="nota">Promedio hasta ahora: <b>${num(prom)}</b> (${g.items.length} nota${g.items.length === 1 ? '' : 's'}). Es tu nota de Trabajo del cuatrimestre si no se agregan más.</p>`;
+    const carpeta = g.items.filter((t) => t.tipo === 'carpeta' || t.tipo === 'tarea');
+    const trabajo = g.items.filter((t) => !(t.tipo === 'carpeta' || t.tipo === 'tarea'));
+    return `<div class="resumen-notas"><h3>${h(g.periodo)} · cómo vas</h3>
+      <div class="bloque-nota"><p class="titulo-nota"><span>Carpeta</span><b>${carpeta.length ? num(promedioDe(carpeta)) : '—'}</b></p>
+        ${carpeta.length ? desplegable('Tareas de carpeta', carpeta) : '<p class="nota">Todavía no tenés tareas de carpeta con nota.</p>'}</div>
+      <div class="bloque-nota"><p class="titulo-nota"><span>Trabajo</span><b>${trabajo.length ? num(promedioDe(trabajo)) : '—'}</b></p>
+        ${CAT.map(([tipo, nombre]) => { const xs = trabajo.filter((t) => t.tipo === tipo); return xs.length ? desplegable(nombre, xs) : ''; }).join('') || '<p class="nota">Todavía no tenés prácticas con nota.</p>'}</div>
+      <p class="nota">Son tus promedios hasta ahora: se actualizan con cada nota nueva. La nota final del cuatrimestre la ves cuando el profe la publica.</p></div>`;
   }).join('');
   const notas = n.notas ?? [];
   const pt = notas.length === 2 && notas.every((x) => x.promedio !== null) ? (notas[0].promedio + notas[1].promedio) / 2 : null;
@@ -133,7 +140,7 @@ async function progreso(caja, clases) {
     </div>
     ${listaTrabajos}
     ${notas.length ? `<table class="mis-notas"><thead><tr><th></th><th>Carpeta</th><th>Examen</th><th>Trabajo</th><th>Nota</th></tr></thead><tbody>
-      ${notas.map((x) => `<tr><th>${h(x.periodo)}</th><td>${num(x.carpeta, 0)}</td><td>${num(x.examen)}</td><td>${num(x.trabajo)}</td><td><b>${x.promedio ?? '—'}</b></td></tr>`).join('')}
+      ${notas.map((x) => `<tr><th>${h(x.periodo)}</th><td>${num(x.carpeta)}</td><td>${num(x.examen)}</td><td>${num(x.trabajo)}</td><td><b>${x.promedio ?? '—'}</b></td></tr>`).join('')}
       </tbody></table>${pt !== null ? `<p class="${pt >= 7 ? 'ok-texto' : 'error'}">Promedio del año: <b>${num(pt)}</b> ${pt >= 7 ? '· ¡Aprobás!' : '· Todavía no llegás a 7: hablá con el profe.'}</p>` : ''}`
       : '<p class="nota">Tus notas aparecen acá cuando el profe las publique.</p>'}`;
 }

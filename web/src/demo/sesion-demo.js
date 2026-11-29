@@ -312,23 +312,26 @@ export async function clavesDePractica(ids) { return Object.fromEntries(ids.filt
 const alumnoIdDe = (legajo) => Object.values(ALUMNOS).flat().find((a) => a.legajo === legajo)?.id;
 export async function periodosDelDictado() { return PERIODOS; }
 function calcular(d, p) {
-  const tareas = CLASES.filter((c) => c.dictado_id === d && c.estado === 'publicada').flatMap((c) => c.actividades).filter((a) => a.tipo !== 'practica' && p === 1);
-  const practicas = CLASES.filter((c) => c.dictado_id === d).flatMap((c) => c.actividades).filter((a) => a.tipo === 'practica' && a.cuenta_nota && a.periodo_id === p);
-  const conNota = CLASES.filter((c) => c.dictado_id === d).flatMap((c) => c.actividades).filter((a) => a.tipo !== 'practica' && a.cuenta_nota && a.periodo_id === p);
+  const acts = CLASES.filter((c) => c.dictado_id === d && c.estado === 'publicada').flatMap((c) => c.actividades.map((a) => ({ ...a, clase: c.numero })));
+  const tareas = acts.filter((a) => a.tipo !== 'practica' && p === 1);
+  const practicas = acts.filter((a) => a.tipo === 'practica' && a.cuenta_nota && a.periodo_id === p);
+  const conNota = acts.filter((a) => a.tipo !== 'practica' && a.cuenta_nota && a.periodo_id === p);
   return (ALUMNOS[d] ?? []).filter((a) => a.activo).map((al) => {
     const np = NP[`${d}-${p}-${al.id}`] ?? {};
     const visadas = tareas.filter((t) => t.entregas[al.legajo]?.estado === 'visada').length;
-    const trabajos = [
-      ...TRAB.filter((t) => t.d === d && t.p === p && !t.baja).map((t) => ({ titulo: t.titulo, nota: NT[`${t.id}-${al.id}`] })).filter((x) => x.nota != null),
-      ...practicas.map((a) => ({ titulo: a.titulo, tipo: 'practica', nota: Math.max(...a.intentos.filter((i) => i.legajo === al.legajo).map((i) => i.nota)) })).filter((x) => Number.isFinite(x.nota)),
-      ...conNota.map((a) => { const e = a.entregas[al.legajo]; const dv = e?.estado === 'visada' ? e.devoluciones.at(-1) : null; return { titulo: a.titulo, tipo: 'tarea', nota: dv?.nota ?? null }; }).filter((x) => x.nota != null),
+    const carpetas = conNota.map((a) => { const e = a.entregas[al.legajo]; const dv = e?.estado === 'visada' ? e.devoluciones.at(-1) : null; return { titulo: a.titulo, tipo: 'carpeta', nota: dv?.nota ?? null, clase: a.clase }; }).filter((x) => x.nota != null);
+    const otros = [
+      ...TRAB.filter((t) => t.d === d && t.p === p && !t.baja).map((t) => ({ titulo: t.titulo, tipo: 'trabajo', nota: NT[`${t.id}-${al.id}`], clase: null })).filter((x) => x.nota != null),
+      ...practicas.map((a) => ({ titulo: a.titulo, tipo: a.intentos_max == null ? 'autoevaluacion' : 'practica', clase: a.clase, nota: Math.max(...a.intentos.filter((i) => i.legajo === al.legajo).map((i) => i.nota)) })).filter((x) => Number.isFinite(x.nota)),
     ];
-    const trabajo = trabajos.length ? Math.round(100 * trabajos.reduce((s, x) => s + x.nota, 0) / trabajos.length) / 100 : null;
-    const carpeta = np.compl != null && np.prol != null ? np.compl + np.prol : null;
+    const prom = (xs) => (xs.length ? Math.round(100 * xs.reduce((s, x) => s + Number(x.nota), 0) / xs.length) / 100 : null);
+    const carpeta_auto = prom(carpetas);
+    const carpeta = np.car ?? carpeta_auto;
+    const trabajo = prom(otros);
     const nota = carpeta != null && np.examen != null && trabajo != null ? Math.round(100 * (carpeta + np.examen + trabajo) / 3) / 100 : null;
     return { alumno_id: al.id, legajo: al.legajo, apellido: al.apellido, nombre: al.nombre, foto_ruta: al.foto_ruta ?? null,
-      tareas_total: tareas.length, tareas_visadas: visadas, completitud_sugerida: tareas.length ? Math.max(1, Math.round(5 * visadas / tareas.length)) : null,
-      carpeta_completitud: np.compl ?? null, carpeta_prolijidad: np.prol ?? null, carpeta, examen: np.examen ?? null, trabajo, trabajos, nota,
+      tareas_total: tareas.length, tareas_visadas: visadas, tareas_con_nota: carpetas.length, carpeta_auto, carpeta_manual: np.car ?? null,
+      carpeta, examen: np.examen ?? null, trabajo, trabajos: [...otros, ...carpetas], nota,
       promedio: nota == null ? null : Math.floor(nota + 0.5), observacion: np.obs ?? null };
   });
 }
@@ -346,7 +349,10 @@ export async function trabajosDelPeriodo(d, p) {
   return { trabajos: t.map(({ id, titulo }) => ({ id, titulo })), notas: Object.fromEntries(Object.entries(NT)) };
 }
 export async function estaPublicado(d, p) { return Boolean(PUB[`${d}-${p}`]); }
-export async function guardarNotaPeriodo(d, p, alumno, compl, prol, examen, obs) { NP[`${d}-${p}-${alumno}`] = { compl, prol, examen, obs }; return { data: 1 }; }
+export async function guardarNotaPeriodo(d, p, alumno, car, examen, obs) {
+  if (car != null && (car < 1 || car > 10)) return { error: 'Carpeta: la nota va de 1 a 10' };
+  NP[`${d}-${p}-${alumno}`] = { car, examen, obs }; return { data: 1 };
+}
 export async function crearTrabajo(d, p, titulo) { if (TRAB.some((y) => !y.baja && y.d === d && y.p === p && y.titulo.toLowerCase() === titulo.toLowerCase())) return { error: "Ya hay un trabajo con ese nombre en este cuatrimestre" }; TRAB.push({ id: ++idt, d, p, titulo }); return { data: idt }; }
 export async function renombrarTrabajo(t, titulo) {
   const x = TRAB.find((y) => y.id === t && !y.baja); titulo = (titulo ?? '').trim();
@@ -363,7 +369,7 @@ export async function misTrabajos() {
   const lista = [];
   for (const p of PERIODOS) {
     const f = calcular(d, p.id).find((x) => x.alumno_id === id);
-    for (const t of f?.trabajos ?? []) lista.push({ materia: 'Economía', periodo_id: p.id, periodo: p.nombre, periodo_orden: p.orden, clase_numero: null, titulo: t.titulo, tipo: t.tipo ?? 'trabajo', nota: t.nota });
+    for (const t of f?.trabajos ?? []) lista.push({ materia: 'Economía', periodo_id: p.id, periodo: p.nombre, periodo_orden: p.orden, clase_numero: t.clase ?? null, titulo: t.titulo, tipo: t.tipo ?? 'trabajo', nota: t.nota });
   }
   return { lista };
 }

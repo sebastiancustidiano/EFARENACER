@@ -31,7 +31,7 @@ export async function pantallaNotas(caja, { dictadoId, curso, materia }, vista =
       <span>${publicado ? '✓ Publicado: los alumnos ven estas notas' : 'Sin publicar: los alumnos todavía no ven estas notas'}</span>
       <button class="btn-chico" id="publicar">${publicado ? 'Ocultar' : 'Publicar'}</button>
     </div>
-    <p class="nota">Nota del cuatrimestre = promedio de <b>Carpeta</b> (estrellas de completitud + estrellas de prolijidad, de 1 a 5 cada una), <b>Examen</b> y <b>Trabajo</b> (promedio de trabajos y prácticas que cuentan). El promedio redondea desde ,50.</p>
+    <p class="nota">Nota del cuatrimestre = promedio de <b>Carpeta</b> (se arma sola con las notas que ponés al visar las tareas de carpeta; si cargás una nota a mano, reemplaza a la automática), <b>Examen</b> y <b>Trabajo</b> (prácticas, autoevaluaciones y trabajos cargados a mano). El promedio redondea desde ,50.</p>
     ${noLlegan.length ? `<div class="aviso"><b>No llegan a 7 (${noLlegan.length}):</b> ${noLlegan.map((f) => `${h(f.apellido)}, ${h(f.nombre)} (${f.promedio})`).join(' · ')}</div>` : ''}
     ${sinCompletar ? `<p class="nota">${sinCompletar} alumno${sinCompletar > 1 ? 's' : ''} con notas incompletas.</p>` : ''}
     <div class="trabajos-bar">
@@ -48,20 +48,20 @@ export async function pantallaNotas(caja, { dictadoId, curso, materia }, vista =
     <ul class="planilla">${pl.filas.map((f) => `
       <li><details>
         <summary>${avatar(fotos[f.foto_ruta], f.nombre, f.apellido)}
-          <span class="crece"><strong>${h(f.apellido)}, ${h(f.nombre)}</strong><small class="gris">C ${num(f.carpeta, 0)} · E ${num(f.examen)} · T ${num(f.trabajo)}</small></span>
+          <span class="crece"><strong>${h(f.apellido)}, ${h(f.nombre)}</strong><small class="gris">C ${num(f.carpeta)}${f.carpeta_manual != null ? ' (a mano)' : ''} · E ${num(f.examen)} · T ${num(f.trabajo)}</small></span>
           <span class="chip ${f.promedio === null ? 'neutro' : f.promedio >= 7 ? 'ok' : 'alerta'}">${f.nota === null ? 'Incompleta' : `${num(f.nota)} → ${f.promedio}`}</span></summary>
         <form class="editor-nota" data-alumno="${f.alumno_id}">
           <div class="grilla-notas">
-            <div class="carpeta-estrellas">
-              ${estrellas('completitud', 'Completitud', f.carpeta_completitud, f.alumno_id)}
-              <small class="gris">${f.tareas_total ? `Sugerida: ${'★'.repeat(f.completitud_sugerida)} (${f.tareas_visadas}/${f.tareas_total} tareas visadas)` : 'Sin tareas en el cuatrimestre'}</small>
-              ${estrellas('prolijidad', 'Prolijidad', f.carpeta_prolijidad, f.alumno_id)}
-              <p class="suma-carpeta">Carpeta: <b data-suma>${f.carpeta_completitud != null && f.carpeta_prolijidad != null ? Number(f.carpeta_completitud) + Number(f.carpeta_prolijidad) : '—'}</b> <small>(de 10)</small></p>
+            <div class="carpeta-auto">
+              <p>Carpeta automática: <b>${num(f.carpeta_auto)}</b>
+                <small class="gris">${f.tareas_total ? `promedio de ${f.tareas_con_nota} tarea${f.tareas_con_nota === 1 ? '' : 's'} con nota · ${f.tareas_visadas}/${f.tareas_total} visadas` : 'sin tareas en el cuatrimestre'}</small></p>
+              <label>Carpeta a mano <small>(1–10, opcional: reemplaza a la automática; dejala vacía para usar la automática)</small>
+                <input name="carpeta" inputmode="decimal" value="${h(f.carpeta_manual ?? '')}"></label>
             </div>
             <label>Examen <small>(1–10)</small><input name="examen" inputmode="decimal" value="${h(f.examen ?? '')}"></label>
             ${tr.trabajos.map((t) => `<label>${h(t.titulo)} <small>(1–10)</small><input name="t${t.id}" inputmode="decimal" value="${h(tr.notas[`${t.id}-${f.alumno_id}`] ?? '')}"></label>`).join('')}
           </div>
-          ${f.trabajos.filter((x) => x.tipo ? x.tipo !== 'trabajo' : !manuales.has(x.titulo)).map((x) => `<p class="nota">${x.tipo === 'tarea' ? 'Tarea' : 'Práctica'} «${h(x.titulo)}»: ${x.tipo === 'tarea' ? 'nota al visar' : 'mejor nota'} <b>${num(x.nota)}</b> (cuenta en Trabajo)</p>`).join('')}
+          ${detalleNotas(f.trabajos.filter((x) => x.tipo ? x.tipo !== 'trabajo' : !manuales.has(x.titulo)))}
           <label>Observación <small>(opcional)</small><input name="observacion" maxlength="500" value="${h(f.observacion ?? '')}"></label>
           <button class="btn">Guardar notas de ${h(f.nombre)}</button>
         </form>
@@ -70,7 +70,6 @@ export async function pantallaNotas(caja, { dictadoId, curso, materia }, vista =
 
   const err = caja.querySelector('#err');
   const mostrarError = (m) => { err.textContent = m; err.hidden = false; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
-  activarEstrellas(caja);
   caja.querySelectorAll('[data-vista]').forEach((b) => b.addEventListener('click', () => recargar(b.dataset.vista === 'anual' ? 'anual' : Number(b.dataset.vista))));
   caja.querySelector('#publicar').onclick = async () => { const r = await publicarNotas(dictadoId, vista, !publicado); r.error ? mostrarError(r.error) : recargar(); };
   caja.querySelector('#nuevo-trabajo').addEventListener('submit', async (ev) => {
@@ -110,16 +109,16 @@ export async function pantallaNotas(caja, { dictadoId, curso, materia }, vista =
     ev.preventDefault();
     const alumno = Number(form.dataset.alumno);
     const f = pl.filas.find((x) => x.alumno_id === alumno);
-    const comp = leerNum(form.completitud.value), prol = leerNum(form.prolijidad.value), ex = leerNum(form.examen.value);
-    const rangos = [[comp, 1, 5, 'Completitud'], [prol, 1, 5, 'Prolijidad'], [ex, 1, 10, 'Examen']];
+    const car = leerNum(form.carpeta.value), ex = leerNum(form.examen.value);
+    const rangos = [[car, 1, 10, 'Carpeta a mano'], [ex, 1, 10, 'Examen']];
     for (const t of tr.trabajos) rangos.push([leerNum(form[`t${t.id}`].value), 1, 10, t.titulo]);
     const malo = rangos.find(([v, a, b]) => v !== null && (Number.isNaN(v) || v < a || v > b));
     if (malo) return mostrarError(`${malo[3]}: tiene que ser un número entre ${malo[1]} y ${malo[2]}.`);
     const b = form.querySelector('button'); b.disabled = true; b.textContent = 'Guardando…';
     const obs = form.observacion.value.trim();
-    const cambioPeriodo = comp !== (f.carpeta_completitud === null ? null : Number(f.carpeta_completitud)) || prol !== (f.carpeta_prolijidad === null ? null : Number(f.carpeta_prolijidad))
-      || ex !== (f.examen === null ? null : Number(f.examen)) || obs !== (f.observacion ?? '');
-    if (cambioPeriodo) { const r = await guardarNotaPeriodo(dictadoId, vista, alumno, comp, prol, ex, obs); if (r.error) { b.disabled = false; return mostrarError(r.error); } }
+    const cambioPeriodo = car !== (f.carpeta_manual == null ? null : Number(f.carpeta_manual))
+      || ex !== (f.examen == null ? null : Number(f.examen)) || obs !== (f.observacion ?? '');
+    if (cambioPeriodo) { const r = await guardarNotaPeriodo(dictadoId, vista, alumno, car, ex, obs); if (r.error) { b.disabled = false; return mostrarError(r.error); } }
     for (const t of tr.trabajos) {
       const v = leerNum(form[`t${t.id}`].value), antes = tr.notas[`${t.id}-${alumno}`];
       if (v !== (antes === undefined || antes === null ? null : Number(antes))) { const r = await guardarNotaTrabajo(t.id, alumno, v); if (r.error) { b.disabled = false; return mostrarError(r.error); } }
@@ -127,8 +126,8 @@ export async function pantallaNotas(caja, { dictadoId, curso, materia }, vista =
     recargar();
   }));
   caja.querySelector('#csv').onclick = () => descargarCSV(`Planilla ${materia} ${curso.nombre} ${periodo.nombre}.csv`, [
-    ['Legajo', 'Apellido', 'Nombre', 'Completitud', 'Prolijidad', 'Carpeta', 'Examen', ...tr.trabajos.map((t) => t.titulo), 'Trabajo', 'Nota', 'Promedio', 'Observación'],
-    ...pl.filas.map((f) => [f.legajo, f.apellido, f.nombre, num(f.carpeta_completitud, 0), num(f.carpeta_prolijidad, 0), num(f.carpeta, 0), num(f.examen),
+    ['Legajo', 'Apellido', 'Nombre', 'Carpeta automática', 'Carpeta a mano', 'Carpeta', 'Examen', ...tr.trabajos.map((t) => t.titulo), 'Trabajo', 'Nota', 'Promedio', 'Observación'],
+    ...pl.filas.map((f) => [f.legajo, f.apellido, f.nombre, num(f.carpeta_auto), num(f.carpeta_manual), num(f.carpeta), num(f.examen),
       ...tr.trabajos.map((t) => num(tr.notas[`${t.id}-${f.alumno_id}`])), num(f.trabajo), num(f.nota), f.promedio ?? '', f.observacion ?? ''].map((v) => (v === '—' ? '' : v))),
   ]);
 }
@@ -176,26 +175,19 @@ async function vistaAnual(caja, { dictadoId, curso, materia, periodos, selector,
 }
 
 // Estrellas de 1 a 5 (radios accesibles). Tocar la estrella marcada la desmarca.
-function estrellas(nombre, etiqueta, valor, alumno) {
-  const v = valor == null ? 0 : Number(valor);
-  return `<fieldset class="estrellas" data-nombre="${nombre}"><legend>${etiqueta}</legend>
-    ${[1, 2, 3, 4, 5].map((n) => `<label class="${n <= v ? 'on' : ''}" title="${n} estrella${n > 1 ? 's' : ''}">
-      <input type="radio" name="${nombre}" value="${n}" ${n === v ? 'checked' : ''} aria-label="${etiqueta}: ${n} de 5"><span aria-hidden="true">★</span></label>`).join('')}
-  </fieldset>`;
-}
-function activarEstrellas(caja) {
-  caja.querySelectorAll('.editor-nota').forEach((form) => {
-    const pintar = () => {
-      for (const fs of form.querySelectorAll('.estrellas')) {
-        const v = Number(form[fs.dataset.nombre].value || 0);
-        fs.querySelectorAll('label').forEach((l, i) => l.classList.toggle('on', i < v));
-      }
-      const c = Number(form.completitud.value || 0), p = Number(form.prolijidad.value || 0);
-      form.querySelector('[data-suma]').textContent = c && p ? String(c + p) : '—';
-    };
-    form.querySelectorAll('.estrellas input').forEach((r) => {
-      r.closest('label').addEventListener('pointerdown', () => { r.dataset.estaba = r.checked ? '1' : ''; });
-      r.addEventListener('click', () => { if (r.dataset.estaba) { r.checked = false; r.dataset.estaba = ''; } pintar(); });
-    });
-  });
+
+// Detalle de notas de un alumno, agrupado por categoría y desplegable (la lista crece clase a clase).
+const CATEGORIAS = [
+  ['carpeta', 'Tareas de carpeta', 'cuentan en Carpeta'],
+  ['autoevaluacion', 'Autoevaluaciones', 'cuentan en Trabajo'],
+  ['practica', 'Prácticas', 'cuentan en Trabajo'],
+];
+function detalleNotas(lista) {
+  return CATEGORIAS.map(([tipo, nombre, donde]) => {
+    const xs = lista.filter((x) => (x.tipo === 'tarea' ? 'carpeta' : x.tipo) === tipo);
+    if (!xs.length) return '';
+    const prom = xs.reduce((s, x) => s + Number(x.nota), 0) / xs.length;
+    return `<details class="detalle-notas"><summary><span>${nombre} <small>(${xs.length} · ${donde})</small></span><b>${num(prom)}</b></summary>
+      <ul class="mis-trabajos">${xs.map((x) => `<li><span>${h(x.titulo)}</span><b>${num(x.nota)}</b></li>`).join('')}</ul></details>`;
+  }).join('');
 }
