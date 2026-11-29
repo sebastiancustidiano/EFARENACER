@@ -1,0 +1,176 @@
+// Prueba de pantallas con Playwright y Supabase SIMULADO (no toca la base real).
+// Uso: npm run build && node pruebas/probar_pantallas.mjs   → debe terminar en "TODO OK" y "Errores de pagina: ninguno".
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+
+const BASE = 'http://localhost:4173/EFARENACER/';
+const CAPTURAS = new URL('./capturas/', import.meta.url).pathname;
+mkdirSync(CAPTURAS, { recursive: true });
+
+const servidor = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPort'], { stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 2500));
+
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const jwt = (sub) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
+const USUARIOS = {
+  '203001@alumnos.profeseba.com.ar': { id: 'a-1', clave: 'Inicial23', app_metadata: { rol: 'alumno', debe_cambiar_clave: true } },
+  'sebastiancustidiano@gmail.com': { id: 'd-1', clave: 'ClaveDocente1', app_metadata: {} },
+};
+const DATOS = {
+  'a-1': {
+    perfiles: [{ nombre: 'Ana', apellido: 'Ficticia', rol: 'alumno' }],
+    alumnos: [{ legajo: '203001' }],
+    inscripciones: [{ estado: 'regular', cursos: { nombre: '4.° año 2027', dictados: [{ materias: { nombre: 'Economía' } }], ciclos_lectivos: { anio: 2027 } } }],
+    dictados: [{ cursos: { nombre: '4.° año 2027', anio_curso: 4 }, materias: { nombre: 'Economía' } }],
+  },
+  'd-1': {
+    perfiles: [{ nombre: 'Sebastián', apellido: 'Custidiano', rol: 'docente' }],
+    alumnos: [], inscripciones: [],
+    dictados: [
+      ['4.° año 2027', 'Economía'], ['5.° año 2027', 'Derecho del Trabajador y de la Seguridad Social'],
+      ['6.° año 2027', 'Comercialización de Productos Agropecuarios'],
+      ['7.° año 2027', 'Economía Agropecuaria Solidaria, Sociocomunitaria y Desarrollo Local'],
+    ].map(([c, m]) => ({ cursos: { nombre: c }, materias: { nombre: m } })),
+  },
+};
+
+const resultados = [];
+const erroresPagina = [];
+const ok = (cond, nombre) => resultados.push([Boolean(cond), nombre]);
+
+async function nuevaPagina(navegador) {
+  const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erroresPagina.push(e.message));
+  // El 400 de "clave incorrecta" lo provoca la prueba a propósito: no cuenta como error de página.
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('status of 400')) erroresPagina.push(m.text()); });
+  let actual = null; // usuario con sesión en este contexto
+  const pedidos = [];
+  await page.route('**/*.supabase.co/**', async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    pedidos.push(`${req.method()} ${url.pathname}${url.search}`);
+    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    const sesion = (u) => ({
+      access_token: jwt(u.id), token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
+      refresh_token: 'r-' + u.id,
+      user: { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: u.app_metadata, user_metadata: {}, created_at: '2026-11-29T00:00:00Z' },
+    });
+    if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password') {
+      const { email, password } = req.postDataJSON();
+      const u = USUARIOS[email];
+      if (!u || u.clave !== password) return json(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+      actual = { ...u, email };
+      return json(200, sesion(actual));
+    }
+    if (url.pathname === '/auth/v1/token') return actual ? json(200, sesion(actual)) : json(400, { msg: 'Invalid Refresh Token' });
+    if (url.pathname === '/auth/v1/user') return actual ? json(200, sesion(actual).user) : json(401, { msg: 'no session' });
+    if (url.pathname === '/auth/v1/logout') { actual = null; return route.fulfill({ status: 204 }); }
+    if (url.pathname === '/functions/v1/cambiar-clave') {
+      const { clave_nueva } = req.postDataJSON();
+      if (!actual) return json(401, { error: 'Sesión vencida: volvé a entrar' });
+      actual.app_metadata = { ...actual.app_metadata, debe_cambiar_clave: false };
+      actual.clave = clave_nueva;
+      return json(200, { ok: true });
+    }
+    const tabla = url.pathname.replace('/rest/v1/', '');
+    if (actual && DATOS[actual.id]?.[tabla]) return json(200, DATOS[actual.id][tabla]);
+    return json(200, []);
+  });
+  return { page, ctx, pedidos };
+}
+
+const navegador = await chromium.launch();
+try {
+  // 1. Portada / ingreso
+  let { page, ctx } = await nuevaPagina(navegador);
+  await page.goto(BASE);
+  await page.waitForSelector('#f-ingreso');
+  ok(await page.isVisible('text=Aula virtual'), 'ingreso: muestra la pantalla de ingreso');
+  ok(await page.isHidden('#btn-salir'), 'ingreso: sin sesión no se ve "Salir"');
+  ok(await page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0)), 'ingreso: logo y emblema cargan');
+  await page.screenshot({ path: CAPTURAS + '1_ingreso.png' });
+
+  // 2. Usuario con formato inválido
+  await page.fill('#usuario', '123'); await page.fill('#clave', 'x'); await page.click('text=Entrar');
+  ok((await page.textContent('#err')).includes('6 números'), 'ingreso: avisa si el legajo no tiene 6 números');
+
+  // 3. Clave incorrecta
+  await page.fill('#usuario', '203001'); await page.fill('#clave', 'mal'); await page.click('text=Entrar');
+  await page.waitForSelector('#err:not([hidden])');
+  ok((await page.textContent('#err')).includes('Usuario o clave incorrectos'), 'ingreso: clave incorrecta da mensaje claro');
+  await page.screenshot({ path: CAPTURAS + '2_ingreso_error.png' });
+
+  // 4. Mostrar/ocultar clave
+  await page.click('.ojo');
+  ok((await page.getAttribute('#clave', 'type')) === 'text', 'ingreso: botón Ver muestra la clave');
+  await page.click('.ojo');
+
+  // 5. Primer ingreso del alumno → cambio de clave obligatorio
+  await page.fill('#clave', 'Inicial23'); await page.click('text=Entrar');
+  await page.waitForSelector('#f-clave');
+  ok(await page.isVisible('text=Es tu primer ingreso'), 'alumno: primer ingreso obliga a cambiar la clave');
+  ok((await page.locator('#cancelar').count()) === 0, 'alumno: en el primer ingreso no se puede saltear');
+  await page.screenshot({ path: CAPTURAS + '3_primer_ingreso.png' });
+
+  const probar = async (n, r, esperado, nombre) => {
+    await page.fill('#nueva', n); await page.fill('#repetida', r); await page.click('text=Guardar clave');
+    ok((await page.textContent('#err')).includes(esperado), nombre);
+  };
+  await probar('corta', 'corta', '8 caracteres', 'clave: rechaza menos de 8 caracteres');
+  await probar('12345678', '12345678', 'solo números', 'clave: rechaza solo números');
+  await probar('ana203001', 'ana203001', 'legajo', 'clave: rechaza si contiene el legajo');
+  await probar('Mandarina27', 'Mandarina28', 'no coinciden', 'clave: rechaza si no coinciden');
+  await page.screenshot({ path: CAPTURAS + '4_clave_error.png' });
+  await page.fill('#nueva', 'Mandarina27'); await page.fill('#repetida', 'Mandarina27'); await page.click('text=Guardar clave');
+
+  // 6. Inicio del alumno
+  await page.waitForSelector('text=Hola, Ana');
+  ok(await page.isVisible('text=203001'), 'alumno: inicio muestra su legajo');
+  ok(await page.isVisible('text=4.° año 2027'), 'alumno: inicio muestra su curso');
+  ok(await page.isVisible('text=Economía'), 'alumno: inicio muestra su materia');
+  ok(await page.isVisible('#btn-salir'), 'alumno: con sesión se ve "Salir"');
+  await page.screenshot({ path: CAPTURAS + '5_inicio_alumno.png' });
+
+  // 7. Cambiar clave voluntario (se puede volver)
+  await page.click('text=Cambiar mi clave');
+  await page.waitForSelector('#f-clave');
+  ok(await page.isVisible('#cancelar'), 'alumno: cambio voluntario tiene "Volver"');
+  await page.click('#cancelar');
+  await page.waitForSelector('text=Hola, Ana');
+
+  // 8. Salir borra la sesión del celular
+  await page.click('#btn-salir');
+  await page.waitForSelector('#f-ingreso');
+  ok((await page.evaluate(() => localStorage.getItem('aula-efa-sesion'))) === null, 'salir: no queda sesión guardada en el celular');
+  await ctx.close();
+
+  // 9. Docente
+  ({ page, ctx } = await nuevaPagina(navegador));
+  await page.goto(BASE);
+  await page.waitForSelector('#f-ingreso');
+  await page.fill('#usuario', 'SebastianCustidiano@gmail.com '); await page.fill('#clave', 'ClaveDocente1'); await page.click('text=Entrar');
+  await page.waitForSelector('text=Hola, Sebastián');
+  ok((await page.locator('.lista li').count()) === 4, 'docente: ve sus 4 materias');
+  ok(await page.isHidden('text=Es tu primer ingreso'), 'docente: no se le pide cambio de clave');
+  await page.screenshot({ path: CAPTURAS + '6_inicio_docente.png', fullPage: true });
+
+  // 10. Recargar mantiene la sesión
+  await page.reload();
+  await page.waitForSelector('text=Hola, Sebastián');
+  ok(true, 'docente: al recargar sigue logueado');
+  await ctx.close();
+} catch (e) {
+  ok(false, 'excepción: ' + e.message.split('\n')[0]);
+} finally {
+  await navegador.close();
+  servidor.kill();
+}
+
+for (const [b, n] of resultados) console.log(b ? 'OK   ' : 'FALLA', n);
+const fallas = resultados.filter(([b]) => !b).length;
+console.log(`\n${resultados.length - fallas}/${resultados.length} pruebas OK`);
+console.log(fallas ? 'HAY FALLAS' : 'TODO OK');
+console.log('Errores de pagina:', erroresPagina.length ? '\n  ' + erroresPagina.join('\n  ') : 'ninguno');
+process.exit(fallas || erroresPagina.length ? 1 : 0);

@@ -1,0 +1,7 @@
+node_modules/
+web/dist/
+web/dist-demo/
+web/pruebas/capturas/
+__pycache__/
+.env
+*.local

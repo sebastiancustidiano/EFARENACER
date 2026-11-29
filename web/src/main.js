@@ -1,0 +1,45 @@
+import './estilos.css';
+import { sb, salir, debeCambiarClave, misDatos } from './sesion.js';
+import { pantallaIngreso } from './pantallas/ingreso.js';
+import { pantallaCambiarClave } from './pantallas/cambiar-clave.js';
+import { pantallaInicio } from './pantallas/inicio.js';
+import { h } from './util.js';
+
+const raiz = document.getElementById('app');
+
+if (import.meta.env.MODE === 'demo') {
+  const aviso = document.createElement('div');
+  aviso.className = 'demo';
+  aviso.innerHTML = '<strong>Vista previa con datos ficticios.</strong> Probá: alumno <b>203001</b> / <b>Inicial23</b> (primer ingreso) · '
+    + 'alumno <b>202801</b> / <b>Mandioca28</b> · docente <b>docente@demo</b> / <b>Docente2027</b>';
+  document.body.insertBefore(aviso, document.querySelector('main'));
+}
+const btnSalir = document.getElementById('btn-salir');
+
+btnSalir.addEventListener('click', async () => {
+  await salir();
+  try { localStorage.removeItem('aula-efa-sesion'); } catch { /* sin almacenamiento */ } // celular compartido
+  mostrar();
+});
+
+async function mostrar() {
+  document.body.classList.remove('cargando');
+  const { data: { session } } = await sb.auth.getSession();
+  btnSalir.hidden = !session;
+  if (!session) return pantallaIngreso(raiz, mostrar);
+
+  const datos = await misDatos(session.user.id);
+  if (datos.error) {
+    raiz.innerHTML = `<section class="tarjeta"><p class="error">${h(datos.error)}</p></section>`;
+    return;
+  }
+  if (debeCambiarClave(session)) {
+    return pantallaCambiarClave(raiz, { legajo: datos.legajo, obligatorio: true }, mostrar);
+  }
+  pantallaInicio(raiz, datos, {
+    alCambiarClave: () => pantallaCambiarClave(raiz, { legajo: datos.legajo, obligatorio: false }, mostrar),
+  });
+}
+
+sb.auth.onAuthStateChange((evento) => { if (evento === 'SIGNED_OUT') mostrar(); });
+mostrar();
