@@ -181,6 +181,43 @@ def _(c):
 @prueba("consultas: auditoría registra los mensajes")
 def _(c): return igual(uno(c, "select count(*) > 0 from public.auditoria where tabla = 'mensajes_consulta'"), True)
 
+# ── corregir fechas ──
+@prueba("mover encuentro: arrastra clases programadas y vencimientos", persistir=True)
+def _(c):
+    como(c, "seba"); e = uno(c, "select public.agregar_encuentro('2027-06-07')"); ID["enc_mov"] = e
+    como(c, "doc2"); c.execute("update public.clases set estado = 'borrador' where id = %s", (ID["c2"],))
+    c.execute("select public.programar_clase(%s, '2027-06-07')", (ID["c2"],))
+    c.execute("reset role")
+    c.execute("""insert into public.actividades (clase_id, titulo, consigna, orden, vence_en)
+                 values (%s, 'Estadía', 'x', 5, ('2027-06-07'::date + time '06:00') at time zone 'America/Argentina/Buenos_Aires') returning id""", (ID["c2"],)); ID["act_mov"] = c.fetchone()[0]
+    como(c, "seba"); n = uno(c, "select public.mover_encuentro(%s, '2027-06-14')", (e,))
+    c.execute("reset role")
+    c.execute("select fecha::text, to_char(desbloquear_el at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD HH24:MI') from public.clases where id = %s", (ID["c2"],)); cl = c.fetchone()
+    v = uno(c, "select to_char(vence_en at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD HH24:MI') from public.actividades where id = %s", (ID["act_mov"],))
+    return igual((n, cl, v), (1, ("2027-06-14", "2027-06-14 06:00"), "2027-06-14 06:00"))
+
+@prueba("mover encuentro: no deja pisar otra fecha cargada ni salir del ciclo")
+def _(c):
+    como(c, "seba"); a = falla(c, "select public.mover_encuentro(%s, '2027-03-08')", (ID["enc_mov"],)); b = falla(c, "select public.mover_encuentro(%s, '2031-01-01')", (ID["enc_mov"],))
+    return igual(('Ya hay un encuentro' in a[1], 'ningún ciclo' in b[1]), (True, True))
+
+@prueba("mover encuentro: solo el admin")
+def _(c): como(c, "doc2"); return igual(falla(c, "select public.mover_encuentro(%s, '2027-06-21')", (ID["enc_mov"],))[0], True)
+
+@prueba("quitar encuentro con clases programadas: avisa en vez de borrar")
+def _(c): como(c, "seba"); r = falla(c, "select public.quitar_encuentro(%s)", (ID["enc_mov"],)); return igual((r[0], 'cambiá la fecha' in r[1]), (True, True))
+
+@prueba("reprogramar: una clase programada se puede pasar a otro encuentro")
+def _(c):
+    como(c, "doc2"); c.execute("select public.programar_clase(%s, '2027-04-05')", (ID["c2"],))
+    return igual(uno(c, "select fecha::text from public.clases where id = %s", (ID["c2"],)), "2027-04-05")
+
+@prueba("fecha de clase publicada: el docente la corrige; el alumno no")
+def _(c):
+    como(c, "doc2"); c.execute("update public.clases set fecha = '2027-03-16' where id = %s", (ID["c1"],)); n = c.rowcount
+    como(c, "a4a"); c.execute("update public.clases set fecha = '2027-01-01' where id = %s", (ID["c1"],)); m = c.rowcount
+    return igual((n, m), (1, 0))
+
 @prueba("base: RLS en todas las tablas")
 def _(c): return igual(uno(c, "select count(*) from pg_tables where schemaname = 'public' and not rowsecurity"), 0)
 

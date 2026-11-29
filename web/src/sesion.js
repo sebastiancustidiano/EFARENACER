@@ -313,6 +313,11 @@ export async function encuentros() {
 export const agregarEncuentro = (fecha) => rpc('agregar_encuentro', { p_fecha: fecha });
 export const quitarEncuentro = (id) => rpc('quitar_encuentro', { p_encuentro: id });
 export const programarClase = (id, fecha) => rpc('programar_clase', { p_clase: id, p_fecha: fecha });
+export const moverEncuentro = (id, fecha) => rpc('mover_encuentro', { p_encuentro: id, p_fecha: fecha });
+export async function fijarFechaClase(id, fecha) {
+  const { error } = await sb.from('clases').update({ fecha: fecha || null }).eq('id', id);
+  return error ? { error: 'No se pudo cambiar la fecha de la clase.' } : {};
+}
 export async function fijarVencimiento(actividadId, iso) {
   const { error } = await sb.from('actividades').update({ vence_en: iso }).eq('id', actividadId);
   return error ? { error: 'No se pudo cambiar el vencimiento.' } : {};

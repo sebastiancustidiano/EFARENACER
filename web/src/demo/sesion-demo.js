@@ -352,6 +352,15 @@ export async function agregarEncuentro(fecha) {
   if (ENC.some((e) => e.fecha === fecha)) return { error: 'Ese encuentro ya está cargado' };
   ENC.push({ id: ++idEnc, fecha }); return { data: idEnc };
 }
+export async function moverEncuentro(id, fecha) {
+  const e = ENC.find((x) => x.id === id); if (e.fecha === fecha) return { data: 0 };
+  if (ENC.some((x) => x.fecha === fecha)) return { error: 'Ya hay un encuentro cargado en esa fecha' };
+  let n = 0;
+  for (const c of CLASES) if (c.estado === 'programada' && c.fecha === e.fecha) { Object.assign(c, { fecha, desbloquear_el: `${fecha}T09:00:00.000Z` }); n++; }
+  for (const c of CLASES) for (const a of c.actividades) if (a.vence_en?.startsWith(e.fecha)) a.vence_en = `${fecha}T06:00:00-03:00`;
+  e.fecha = fecha; return { data: n };
+}
+export async function fijarFechaClase(id, fecha) { CLASES.find((c) => c.id === id).fecha = fecha || null; return {}; }
 export async function quitarEncuentro(id) { ENC.splice(ENC.findIndex((e) => e.id === id), 1); return { data: null }; }
 export async function programarClase(id, fecha) {
   const c = CLASES.find((x) => x.id === id);

@@ -261,7 +261,7 @@ textarea:focus { outline: 3px solid var(--celeste); border-color: var(--verde); 
 .programar select { padding: 10px; font-size: 1rem; border: 2px solid #9aa5a0; border-radius: 10px; background: #fff; }
 .vence-botones { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
 .encuentros { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
-.encuentros li { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f3f8f9; border-radius: 8px; padding: 6px 10px; text-transform: capitalize; }
+.encuentros li { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f3f8f9; border-radius: 8px; padding: 6px 10px; }
 .encuentros li.pasado { opacity: .55; }
 .consultas .consulta { display: flex; align-items: center; gap: 10px; text-align: left; }
 .consultas .consulta small { display: block; }
@@ -278,3 +278,5 @@ textarea:focus { outline: 3px solid var(--celeste); border-color: var(--verde); 
 .duda summary { cursor: pointer; font-weight: 700; }
 .estado-clase { flex-wrap: wrap; }
 .estado-clase > span:first-child { flex: 1 1 180px; }
+.programar input[type=date], .encuentros input[type=date] { padding: 8px; font-size: 1rem; border: 2px solid #9aa5a0; border-radius: 10px; }
+.encuentros li form { flex: 1; }

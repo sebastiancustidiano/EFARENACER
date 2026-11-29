@@ -61,9 +61,42 @@ end $$;
 
 create or replace function public.quitar_encuentro(p_encuentro bigint) returns void
 language plpgsql security definer set search_path = '' as $$
+declare v_fecha date; v_n int;
 begin
   if not priv.es_admin() then raise exception 'Solo el administrador carga el calendario'; end if;
+  select fecha into v_fecha from public.encuentros where id = p_encuentro;
+  select count(*) into v_n from public.clases
+   where estado = 'programada' and desbloquear_el > now()
+     and desbloquear_el = (v_fecha + time '06:00') at time zone 'America/Argentina/Buenos_Aires';
+  if v_n > 0 then
+    raise exception 'Hay % clase(s) programada(s) para ese encuentro: cambiá la fecha del encuentro en vez de quitarlo', v_n;
+  end if;
   delete from public.encuentros where id = p_encuentro;
+end $$;
+
+-- Admin: corrige la fecha de un encuentro. Arrastra lo que todavía no pasó:
+--   · clases programadas para ese encuentro (se abren el día nuevo a las 6:00)
+--   · tareas que vencían ese día a las 6:00 (vencen el día nuevo a las 6:00)
+-- Devuelve cuántas clases se movieron.
+create or replace function public.mover_encuentro(p_encuentro bigint, p_fecha date) returns int
+language plpgsql security definer set search_path = '' as $$
+declare v_vieja date; v_ciclo bigint; v_desde timestamptz; v_hasta timestamptz; v_n int;
+begin
+  if not priv.es_admin() then raise exception 'Solo el administrador carga el calendario'; end if;
+  select fecha into v_vieja from public.encuentros where id = p_encuentro;
+  if v_vieja is null then raise exception 'Encuentro no encontrado'; end if;
+  if v_vieja = p_fecha then return 0; end if;
+  select id into v_ciclo from public.ciclos_lectivos where p_fecha between fecha_inicio and fecha_fin order by fecha_inicio limit 1;
+  if v_ciclo is null then raise exception 'Esa fecha no está dentro de ningún ciclo lectivo'; end if;
+  v_desde := (v_vieja + time '06:00') at time zone 'America/Argentina/Buenos_Aires';
+  v_hasta := (p_fecha + time '06:00') at time zone 'America/Argentina/Buenos_Aires';
+  update public.encuentros set fecha = p_fecha, ciclo_id = v_ciclo where id = p_encuentro;
+  update public.clases set fecha = p_fecha, desbloquear_el = v_hasta
+   where estado = 'programada' and desbloquear_el = v_desde and v_desde > now();
+  get diagnostics v_n = row_count;
+  update public.actividades set vence_en = v_hasta where vence_en = v_desde and v_desde > now();
+  return v_n;
+exception when unique_violation then raise exception 'Ya hay un encuentro cargado en esa fecha';
 end $$;
 
 -- Docente: programa la clase para que se abra sola el día del encuentro a las 6:00 (hora argentina).
@@ -141,8 +174,8 @@ revoke insert, update, delete, truncate, references, trigger on public.encuentro
 alter table public.encuentros enable row level security;
 create policy encuentros_leer on public.encuentros for select to authenticated using (true);
 
-revoke all on function public.agregar_encuentro(date), public.quitar_encuentro(bigint), public.programar_clase(bigint, date) from public, anon;
-grant execute on function public.agregar_encuentro(date), public.quitar_encuentro(bigint), public.programar_clase(bigint, date) to authenticated;
+revoke all on function public.agregar_encuentro(date), public.quitar_encuentro(bigint), public.mover_encuentro(bigint, date), public.programar_clase(bigint, date) from public, anon;
+grant execute on function public.agregar_encuentro(date), public.quitar_encuentro(bigint), public.mover_encuentro(bigint, date), public.programar_clase(bigint, date) to authenticated;
 revoke all on function priv.calcular_planilla(bigint, bigint) from public, anon, authenticated;
 revoke all on function priv.clase_abierta(text, timestamptz) from public, anon;
 grant execute on function priv.clase_abierta(text, timestamptz) to authenticated, service_role;

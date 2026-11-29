@@ -1,5 +1,5 @@
 import { h, fechaCorta, estadoTarea, avatar, num } from '../util.js';
-import { clasesAlumno, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, listaConsultas } from '../sesion.js';
+import { clasesAlumno, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, moverEncuentro, listaConsultas } from '../sesion.js';
 import { panelConsultas, pendientesDocente } from './consultas.js';
 
 export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAbrirClase }) {
@@ -131,6 +131,8 @@ async function proximoEncuentro(caja) {
   if (!caja.isConnected || !prox) return;
   caja.innerHTML = `<p class="proximo">📅 Próximo encuentro en la escuela: <b>${h(fechaLarga(prox.fecha))}</b></p>`;
 }
+const fechaEnc = (f) => { const t = new Date(`${f}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).replace(',', '');
+  return t.charAt(0).toUpperCase() + t.slice(1); };
 const fechaLarga = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
 
 // Docente: consultas pendientes por curso.
@@ -143,14 +145,16 @@ async function contarConsultas(raiz) {
 }
 
 // Admin: fechas de encuentro del ciclo (comunes a los 4 cursos).
-async function calendario(caja) {
+async function calendario(caja, aviso = '') {
   const { lista, error } = await encuentros();
   if (!caja.isConnected) return;
   const hoy = new Date().toISOString().slice(0, 10);
   caja.innerHTML = `
-    <p class="nota">Cargá el primer día de cada encuentro (el lunes, o el martes si vas solo ese día). Sirve para programar clases que se desbloquean solas.</p>
+    <p class="nota">Cargá el primer día de cada encuentro (el lunes, o el martes si vas solo ese día). Si una fecha cambia, tocá <b>Cambiar fecha</b>: las clases programadas para ese día se mueven solas.</p>
     ${error ? `<p class="error">${h(error)}</p>` : ''}
-    <ul class="encuentros">${lista.map((e) => `<li class="${e.fecha < hoy ? 'pasado' : ''}"><span>${h(fechaLarga(e.fecha))}</span>
+    ${aviso ? `<p class="ok-texto">${h(aviso)}</p>` : ''}
+    <ul class="encuentros">${lista.map((e) => `<li class="${e.fecha < hoy ? 'pasado' : ''}" data-id="${e.id}" data-fecha="${e.fecha}"><span class="crece">${h(fechaEnc(e.fecha))}</span>
+      <button class="btn-chico" data-mover="${e.id}">Cambiar fecha</button>
       <button class="btn-chico" data-enc="${e.id}" aria-label="Quitar encuentro">Quitar</button></li>`).join('') || '<li class="nota">Todavía no hay encuentros cargados.</li>'}</ul>
     <form class="en-linea" id="nuevo-encuentro"><input type="date" name="fecha" required aria-label="Fecha del encuentro"><button class="btn-chico">Agregar</button></form>
     <p class="error" hidden></p>`;
@@ -161,6 +165,18 @@ async function calendario(caja) {
     if (r.error) { err.textContent = r.error; err.hidden = false; return; }
     calendario(caja);
   });
+  caja.querySelectorAll('[data-mover]').forEach((b) => b.addEventListener('click', () => {
+    const li = b.closest('li');
+    li.innerHTML = `<form class="en-linea crece"><input type="date" name="fecha" value="${li.dataset.fecha}" required aria-label="Nueva fecha">
+      <button class="btn-chico">Guardar</button><button type="button" class="btn-chico" data-cancelar>Cancelar</button></form>`;
+    li.querySelector('[data-cancelar]').onclick = () => calendario(caja);
+    li.querySelector('form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const r = await moverEncuentro(Number(li.dataset.id), ev.target.fecha.value);
+      if (r.error) { err.textContent = r.error; err.hidden = false; return; }
+      calendario(caja, r.data ? `Listo. Se movi${r.data > 1 ? 'eron' : 'ó'} ${r.data} clase${r.data > 1 ? 's' : ''} programada${r.data > 1 ? 's' : ''} y sus vencimientos a la fecha nueva.` : 'Listo, fecha cambiada.');
+    });
+  }));
   caja.querySelectorAll('[data-enc]').forEach((b) => b.addEventListener('click', async () => {
     if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; return; }
     const r = await quitarEncuentro(Number(b.dataset.enc));

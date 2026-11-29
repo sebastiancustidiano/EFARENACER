@@ -80,6 +80,28 @@ try {
   await p.screenshot({ path: '/tmp/c5_programada.png', fullPage: true });
   await p.click('#volver'); await p.waitForSelector('text=Clase 2 · Controles de precios');
   ok(await p.isVisible('.chip.info >> text=Se abre el'), 'docente: la lista muestra cuándo se abre');
+  // reprogramar a otro encuentro
+  await p.click('text=Clase 2 · Controles de precios'); await p.waitForSelector('#programar');
+  ok((await p.textContent('#programar')).includes('Pasarla a otro encuentro'), 'docente: una clase programada se puede pasar a otro encuentro');
+  const opciones = await p.locator('#programar option').evaluateAll((os) => os.map((o) => o.value));
+  await p.selectOption('#programar select', opciones[1]); await p.click('#programar button');
+  await p.waitForFunction((f) => document.querySelector('.volanta')?.textContent && document.querySelector('#programar select')?.value === f, opciones[1]);
+  ok(true, 'docente: la reprograma');
+  // corregir la fecha de una clase publicada
+  await p.click('#volver'); await p.waitForSelector('text=Clase 1 · Oferta y demanda de la mandarina');
+  await p.click('text=Clase 1 · Oferta y demanda de la mandarina'); await p.waitForSelector('#fecha-clase');
+  await p.fill('#fecha-clase input', '2027-03-16'); await p.click('#fecha-clase button');
+  await p.waitForSelector('.volanta >> text=16 mar');
+  ok(true, 'docente: corrige la fecha de una clase publicada');
+  // mover el encuentro donde quedó programada la clase 2
+  await p.click('#volver'); await p.waitForSelector('#tab-clases'); await p.click('#volver');
+  await p.waitForSelector('#calendario .encuentros li');
+  const li = p.locator(`#calendario li[data-fecha="${opciones[1]}"]`);
+  await li.locator('[data-mover]').click();
+  await p.fill(`#calendario li form input`, '2027-11-15'); await p.click('#calendario li form >> text=Guardar');
+  await p.waitForSelector('#calendario .ok-texto');
+  ok((await p.textContent('#calendario .ok-texto')).includes('1 clase programada'), 'docente: cambiar la fecha del encuentro arrastra la clase programada');
+  await p.screenshot({ path: '/tmp/c6_calendario.png', fullPage: true });
 } catch (e) { res.push([false, 'excepción: ' + e.message.split('\n')[0]]); await p.screenshot({ path: '/tmp/c_error.png', fullPage: true }); }
 await b.close(); srv.kill();
 for (const [c, n] of res) console.log(c ? 'OK   ' : 'FALLA', n);

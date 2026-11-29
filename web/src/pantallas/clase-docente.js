@@ -1,4 +1,4 @@
-import { encuentros, programarClase, fijarVencimiento, claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso } from '../sesion.js';
+import { encuentros, programarClase, fijarVencimiento, fijarFechaClase, claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso } from '../sesion.js';
 import { h, md, fechaCorta, fechaHora, estadoTarea, avatar } from '../util.js';
 import { bloquePracticaDocente } from './practica.js';
 
@@ -38,6 +38,17 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
             <select name="fecha">${futuros.map((e) => `<option value="${e.fecha}">${h(fechaLarga(e.fecha))}</option>`).join('')}</select></label>
           <button class="btn-chico">Programar</button>
         </form>` : '<p class="nota">Para programar la clase, cargá las fechas de los encuentros en el calendario (pantalla de inicio).</p>') : ''}
+      ${c.estado === 'programada' && !abierta && futuros.length ? `
+        <form class="programar en-linea" id="programar">
+          <label class="crece">Pasarla a otro encuentro
+            <select name="fecha">${futuros.map((e) => `<option value="${e.fecha}" ${e.fecha === c.fecha ? 'selected' : ''}>${h(fechaLarga(e.fecha))}</option>`).join('')}</select></label>
+          <button class="btn-chico">Cambiar</button>
+        </form>` : ''}
+      ${c.estado !== 'programada' || abierta ? `
+        <form class="programar en-linea" id="fecha-clase">
+          <label class="crece">Fecha de la clase<input type="date" name="fecha" value="${h(c.fecha ?? '')}"></label>
+          <button class="btn-chico">Guardar fecha</button>
+        </form>` : ''}
       <details class="previa"><summary>Ver el contenido de la clase</summary>
         ${c.objetivos ? `<div class="objetivos"><b>Para qué es esta clase</b>${md(c.objetivos)}</div>` : ''}
         <div class="lectura">${md(c.contenido) || '<p class="nota">Sin texto.</p>'}</div>
@@ -63,6 +74,7 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
   raiz.querySelector('#publicar')?.addEventListener('click', () => cambiar(() => publicarClase(c.id, true)));
   raiz.querySelector('#borrador')?.addEventListener('click', () => cambiar(() => publicarClase(c.id, false)));
   raiz.querySelector('#programar')?.addEventListener('submit', (ev) => { ev.preventDefault(); cambiar(() => programarClase(c.id, ev.target.fecha.value)); });
+  raiz.querySelector('#fecha-clase')?.addEventListener('submit', (ev) => { ev.preventDefault(); cambiar(() => fijarFechaClase(c.id, ev.target.fecha.value)); });
   raiz.querySelector('#archivo').onchange = async (ev) => {
     const f = ev.target.files[0]; if (!f) return;
     ev.target.closest('label').firstChild.textContent = 'Subiendo… ';
