@@ -151,7 +151,7 @@ export async function claseCompleta(id) {
       recursos(id, tipo, titulo, ruta, peso, orden),
       actividades(id, tipo, titulo, consigna, vence_en, fotos_max, orden, cuenta_nota, intentos_max, mostrar_correccion,
         entregas(id, estado, entregada_en, fuera_de_termino, comentario_alumno,
-          entrega_fotos(id, ruta), devoluciones(resultado, comentario, fecha)),
+          entrega_fotos(id, ruta), devoluciones(resultado, comentario, fecha, nota)),
         items(id, orden, tipo, enunciado, opciones, puntaje),
         intentos(id, numero, nota, entregado_en, alumno_id))`)
     .eq('id', id).maybeSingle();
@@ -225,13 +225,13 @@ export async function quitarMaterial(recurso) {
 
 export async function entregasDeActividad(actividadId) {
   const { data, error } = await sb.from('entregas')
-    .select('id, estado, entregada_en, fuera_de_termino, comentario_alumno, alumnos(legajo), entrega_fotos(id, ruta), devoluciones(resultado, comentario, fecha)')
+    .select('id, estado, entregada_en, fuera_de_termino, comentario_alumno, alumnos(legajo), entrega_fotos(id, ruta), devoluciones(resultado, comentario, fecha, nota)')
     .eq('actividad_id', actividadId);
   return error ? { error: 'No se pudieron leer las entregas.' } : { entregas: data ?? [] };
 }
 
-export const devolverEntrega = (entregaId, resultado, comentario) =>
-  rpc('devolver', { p_entrega: entregaId, p_resultado: resultado, p_comentario: comentario || null });
+export const devolverEntrega = (entregaId, resultado, comentario, nota = null) =>
+  rpc('devolver', { p_entrega: entregaId, p_resultado: resultado, p_comentario: comentario || null, p_nota: nota });
 
 // =================== Foto de perfil ===================
 export async function subirFotoPerfil(archivo) {
@@ -302,6 +302,12 @@ export const eliminarTrabajo = (trabajo) => rpc('eliminar_trabajo', { p_trabajo:
 export const guardarNotaTrabajo = (trabajo, alumno, nota) => rpc('guardar_nota_trabajo', { p_trabajo: trabajo, p_alumno: alumno, p_nota: nota });
 export const guardarExamenFinal = (d, alumno, instancia, nota) => rpc('guardar_examen_final', { p_dictado: d, p_alumno: alumno, p_instancia: instancia, p_nota: nota });
 export const publicarNotas = (d, p, publicar) => rpc('publicar_notas', { p_dictado: d, p_periodo: p, p_publicar: publicar });
+// Cada nota de trabajo del alumno (prácticas, tareas visadas con nota y trabajos cargados a mano), apenas existe.
+export async function misTrabajos() {
+  const { data, error } = await sb.rpc('mis_trabajos');
+  return error ? { error: 'No se pudieron leer tus trabajos.' } : { lista: data ?? [] };
+}
+
 export async function misNotas() {
   const { data, error } = await sb.rpc('mis_notas');
   return error ? { error: 'No se pudieron leer tus notas.' } : { notas: data ?? [] };

@@ -157,8 +157,9 @@ const CLASES = [
     contenido: '## Lectura compartida\nCuando en junio llega la cosecha de mandarina, en la feria hay **muchos cajones** y el precio baja. En diciembre casi no hay fruta y el que tiene cobra más.\n\n## Para pensar\n- ¿Quién decide el precio?\n- ¿Qué pasa si llueve una semana seguida?',
     estado: 'publicada',
     recursos: [{ id: 1, tipo: 'apunte', titulo: 'Apunte · Oferta y demanda', ruta: 'demo-apunte', peso: 820000, orden: 1 },
-               { id: 2, tipo: 'guia_docente', titulo: 'Guía docente · Clase 1', ruta: 'demo-guia', peso: 640000, orden: 2 }],
-    actividades: [{ id: 11, tipo: 'tarea_carpeta', titulo: 'Tarea para la carpeta', consigna: 'Copiá en tu carpeta el cuadro de precios de la feria y **dibujá** la curva de oferta y la de demanda. Marcá el punto de equilibrio.', vence_en: dias(5), fotos_max: 3, orden: 1, entregas: {} },
+               { id: 2, tipo: 'guia_docente', titulo: 'Guía docente · Clase 1', ruta: 'demo-guia', peso: 640000, orden: 2 },
+               { id: 3, tipo: 'presentacion', titulo: 'Presentación · La feria', ruta: 'demo-presentacion.html', peso: 30000, orden: 3 }],
+    actividades: [{ id: 11, tipo: 'tarea_carpeta', titulo: 'Tarea para la carpeta', consigna: 'Copiá en tu carpeta el cuadro de precios de la feria y **dibujá** la curva de oferta y la de demanda. Marcá el punto de equilibrio.', vence_en: dias(5), fotos_max: 3, orden: 1, entregas: {}, cuenta_nota: true, periodo_id: 1 },
       { id: 21, tipo: 'practica', titulo: '¿Entendiste oferta y demanda?', consigna: 'Respondé estas preguntas. Vale el mejor de tus intentos.', vence_en: dias(10), orden: 2, entregas: {},
         cuenta_nota: true, intentos_max: 3, mostrar_correccion: true, periodo_id: 1, intentos: [],
         items: [
@@ -196,7 +197,11 @@ export async function claseCompleta(id) {
   if (actual.perfil.rol === 'alumno') return visibleAlumno(c) ? { clase: vista(c, actual.legajo) } : { error: 'No se pudo abrir la clase.' };
   return { clase: vista(c, null) };
 }
-export async function urlsFirmadas(_bucket, rutas) { return Object.fromEntries(rutas.map((r) => [r, r.startsWith('blob:') ? r : '#'])); }
+// Como Supabase Storage, la presentación .html llega como texto plano.
+const DEMO_HTML = '<!DOCTYPE html><html><body><h1 id="t">Presentación de prueba</h1><button onclick="document.getElementById(\'t\').textContent=\'Funciona\'">Tocá</button></body></html>';
+export async function urlsFirmadas(_bucket, rutas) {
+  return Object.fromEntries(rutas.map((r) => [r, r.startsWith('blob:') ? r : r.endsWith('.html') ? 'data:text/plain;charset=utf-8,' + encodeURIComponent(DEMO_HTML) : '#']));
+}
 export async function abrirEntrega(actividadId) {
   const [, a] = actividadPorId(actividadId);
   a.entregas[actual.legajo] ??= { id: ++sec, estado: 'borrador', entregada_en: null, fuera_de_termino: false, comentario_alumno: null, entrega_fotos: [], devoluciones: [] };
@@ -243,11 +248,12 @@ export async function entregasDeActividad(actividadId) {
   const [, a] = actividadPorId(actividadId);
   return { entregas: Object.entries(a.entregas).map(([legajo, e]) => ({ ...e, alumnos: { legajo } })) };
 }
-export async function devolverEntrega(entregaId, resultado, comentario) {
+export async function devolverEntrega(entregaId, resultado, comentario, nota = null) {
   await espera();
-  const [, , , e] = entregaPorId(entregaId);
+  const [, a, , e] = entregaPorId(entregaId);
   if (e.estado !== 'entregada') return { error: 'Solo se corrigen entregas que el alumno ya entregó' };
-  e.devoluciones.push({ resultado, comentario: comentario || null, fecha: new Date().toISOString() });
+  if (resultado === 'visada' && a?.cuenta_nota && nota == null) return { error: 'Este trabajo cuenta para la nota: poné una nota de 1 a 10 para visarlo' };
+  e.devoluciones.push({ resultado, comentario: comentario || null, fecha: new Date().toISOString(), nota: resultado === 'visada' ? nota : null });
   e.estado = resultado;
   return { data: 1 };
 }
@@ -308,12 +314,14 @@ export async function periodosDelDictado() { return PERIODOS; }
 function calcular(d, p) {
   const tareas = CLASES.filter((c) => c.dictado_id === d && c.estado === 'publicada').flatMap((c) => c.actividades).filter((a) => a.tipo !== 'practica' && p === 1);
   const practicas = CLASES.filter((c) => c.dictado_id === d).flatMap((c) => c.actividades).filter((a) => a.tipo === 'practica' && a.cuenta_nota && a.periodo_id === p);
+  const conNota = CLASES.filter((c) => c.dictado_id === d).flatMap((c) => c.actividades).filter((a) => a.tipo !== 'practica' && a.cuenta_nota && a.periodo_id === p);
   return (ALUMNOS[d] ?? []).filter((a) => a.activo).map((al) => {
     const np = NP[`${d}-${p}-${al.id}`] ?? {};
     const visadas = tareas.filter((t) => t.entregas[al.legajo]?.estado === 'visada').length;
     const trabajos = [
       ...TRAB.filter((t) => t.d === d && t.p === p && !t.baja).map((t) => ({ titulo: t.titulo, nota: NT[`${t.id}-${al.id}`] })).filter((x) => x.nota != null),
-      ...practicas.map((a) => ({ titulo: a.titulo, nota: Math.max(...a.intentos.filter((i) => i.legajo === al.legajo).map((i) => i.nota)) })).filter((x) => Number.isFinite(x.nota)),
+      ...practicas.map((a) => ({ titulo: a.titulo, tipo: 'practica', nota: Math.max(...a.intentos.filter((i) => i.legajo === al.legajo).map((i) => i.nota)) })).filter((x) => Number.isFinite(x.nota)),
+      ...conNota.map((a) => { const e = a.entregas[al.legajo]; const dv = e?.estado === 'visada' ? e.devoluciones.at(-1) : null; return { titulo: a.titulo, tipo: 'tarea', nota: dv?.nota ?? null }; }).filter((x) => x.nota != null),
     ];
     const trabajo = trabajos.length ? Math.round(100 * trabajos.reduce((s, x) => s + x.nota, 0) / trabajos.length) / 100 : null;
     const carpeta = np.compl != null && np.prol != null ? np.compl + np.prol : null;
@@ -350,6 +358,15 @@ export async function eliminarTrabajo(t) { TRAB.find((y) => y.id === t).baja = t
 export async function guardarNotaTrabajo(t, alumno, nota) { NT[`${t}-${alumno}`] = nota; return { data: 1 }; }
 export async function guardarExamenFinal(d, alumno, inst, nota) { EXF[`${d}-${alumno}-${inst}`] = nota; return { data: 1 }; }
 export async function publicarNotas(d, p, pub) { PUB[`${d}-${p}`] = pub; return { data: null }; }
+export async function misTrabajos() {
+  const d = actual.cursoId; const id = alumnoIdDe(actual.legajo);
+  const lista = [];
+  for (const p of PERIODOS) {
+    const f = calcular(d, p.id).find((x) => x.alumno_id === id);
+    for (const t of f?.trabajos ?? []) lista.push({ materia: 'Economía', periodo_id: p.id, periodo: p.nombre, periodo_orden: p.orden, clase_numero: null, titulo: t.titulo, tipo: t.tipo ?? 'trabajo', nota: t.nota });
+  }
+  return { lista };
+}
 export async function misNotas() {
   const d = actual.cursoId; const id = alumnoIdDe(actual.legajo);
   return { notas: PERIODOS.filter((p) => PUB[`${d}-${p.id}`]).map((p) => {

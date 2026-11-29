@@ -1,5 +1,5 @@
 import { h, fechaCorta, estadoTarea, avatar, num } from '../util.js';
-import { clasesAlumno, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, moverEncuentro, listaConsultas } from '../sesion.js';
+import { clasesAlumno, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, moverEncuentro, listaConsultas, misTrabajos } from '../sesion.js';
 import { panelConsultas, pendientesDocente } from './consultas.js';
 
 export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAbrirClase }) {
@@ -108,8 +108,22 @@ async function progreso(caja, clases) {
   const hechas = practicas.filter((a) => a.intentos?.length);
   const mejores = hechas.map((a) => Math.max(...a.intentos.map((i) => Number(i.nota))));
   const prom = mejores.length ? mejores.reduce((x, y) => x + y, 0) / mejores.length : null;
-  const n = await misNotas();
+  const [n, mt] = await Promise.all([misNotas(), misTrabajos()]);
   if (!caja.isConnected) return;
+  // Notas de cada trabajo, por cuatrimestre, con el promedio parcial (es lo que va a ser la nota "Trabajo").
+  const porPeriodo = [];
+  for (const t of mt.lista ?? []) {
+    let g = porPeriodo.find((x) => x.periodo === t.periodo);
+    if (!g) porPeriodo.push(g = { periodo: t.periodo, items: [] });
+    g.items.push(t);
+  }
+  const TIPO = { practica: 'Práctica', tarea: 'Tarea de carpeta', trabajo: 'Trabajo' };
+  const listaTrabajos = porPeriodo.map((g) => {
+    const prom = g.items.reduce((x, y) => x + Number(y.nota), 0) / g.items.length;
+    return `<h3>Mis notas de trabajo · ${h(g.periodo)}</h3>
+      <ul class="mis-trabajos">${g.items.map((t) => `<li><span>${h(t.titulo)}<small>${TIPO[t.tipo] ?? ''}${t.clase_numero ? ` · clase ${h(t.clase_numero)}` : ''}</small></span><b>${num(t.nota)}</b></li>`).join('')}</ul>
+      <p class="nota">Promedio hasta ahora: <b>${num(prom)}</b> (${g.items.length} nota${g.items.length === 1 ? '' : 's'}). Es tu nota de Trabajo del cuatrimestre si no se agregan más.</p>`;
+  }).join('');
   const notas = n.notas ?? [];
   const pt = notas.length === 2 && notas.every((x) => x.promedio !== null) ? (notas[0].promedio + notas[1].promedio) / 2 : null;
   caja.innerHTML = `
@@ -117,6 +131,7 @@ async function progreso(caja, clases) {
       <div><span>Tareas visadas</span><b>${visadas}/${tareas.length}</b>${tareas.length ? `<i style="--p:${Math.round(100 * visadas / tareas.length)}%"></i>` : ''}<small>${entregadas} entregada${entregadas === 1 ? '' : 's'}</small></div>
       <div><span>Prácticas hechas</span><b>${hechas.length}/${practicas.length}</b>${practicas.length ? `<i style="--p:${Math.round(100 * hechas.length / practicas.length)}%"></i>` : ''}<small>${prom === null ? 'Sin prácticas hechas' : `Promedio de tus mejores: ${num(prom)}`}</small></div>
     </div>
+    ${listaTrabajos}
     ${notas.length ? `<table class="mis-notas"><thead><tr><th></th><th>Carpeta</th><th>Examen</th><th>Trabajo</th><th>Nota</th></tr></thead><tbody>
       ${notas.map((x) => `<tr><th>${h(x.periodo)}</th><td>${num(x.carpeta, 0)}</td><td>${num(x.examen)}</td><td>${num(x.trabajo)}</td><td><b>${x.promedio ?? '—'}</b></td></tr>`).join('')}
       </tbody></table>${pt !== null ? `<p class="${pt >= 7 ? 'ok-texto' : 'error'}">Promedio del año: <b>${num(pt)}</b> ${pt >= 7 ? '· ¡Aprobás!' : '· Todavía no llegás a 7: hablá con el profe.'}</p>` : ''}`

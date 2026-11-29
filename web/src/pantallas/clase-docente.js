@@ -1,5 +1,5 @@
 import { encuentros, programarClase, fijarVencimiento, fijarFechaClase, claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso } from '../sesion.js';
-import { h, md, fechaCorta, fechaHora, estadoTarea, avatar } from '../util.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea, avatar, num, leerNum, esHtml, verHtml } from '../util.js';
 import { bloquePracticaDocente } from './practica.js';
 
 const TIPOS = { apunte: 'Apunte (alumnos)', guia_docente: 'Guía docente (solo vos)', presentacion: 'Presentación (alumnos)', otro: 'Otro material (alumnos)' };
@@ -55,7 +55,7 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
       </details>
       <h2>Material</h2>
       <ul class="material">${c.recursos.map((x) => `
-        <li><a href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener">
+        <li><a href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : ''}>
           <span class="tipo">${h(TIPOS[x.tipo]?.replace(/ \(.*/, '') ?? x.tipo)}${x.tipo === 'guia_docente' ? ' · solo vos' : ''}</span><strong>${h(x.titulo)}</strong></a>
           <button class="btn-chico" data-recurso="${x.id}">Quitar</button></li>`).join('') || '<li class="nota">Sin material todavía.</li>'}</ul>
       <div class="subir-material">
@@ -70,6 +70,10 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
   const err = raiz.querySelector('#err');
   const mostrarError = (m) => { err.textContent = m; err.hidden = false; };
   raiz.querySelector('#volver').onclick = alVolver;
+  raiz.querySelectorAll('[data-html]').forEach((a) => a.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    verHtml(urlMat[a.dataset.html], c.recursos.find((x) => x.ruta === a.dataset.html)?.titulo ?? 'Presentación');
+  }));
   const cambiar = async (fn) => { const x = await fn(); x.error ? mostrarError(x.error) : recargar(); };
   raiz.querySelector('#publicar')?.addEventListener('click', () => cambiar(() => publicarClase(c.id, true)));
   raiz.querySelector('#borrador')?.addEventListener('click', () => cambiar(() => publicarClase(c.id, false)));
@@ -105,6 +109,7 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
     bloque.className = 'tarea';
     bloque.innerHTML = `
       <div class="tarea-cab"><h2>${h(a.titulo)}</h2><span class="chip info">${entregadas}/${alumnos.filter((x) => x.activo).length} entregadas</span></div>
+      ${a.cuenta_nota ? '<p class="nota">Lleva nota: al visar ponés una nota de 1 a 10 que suma a Trabajo.</p>' : ''}
       ${a.vence_en ? `<p class="vence">Vence el ${h(fechaHora(a.vence_en))}</p>` : '<p class="vence">Sin fecha de vencimiento</p>'}
       <div class="vence-botones">
         ${proxEnc && a.vence_en?.slice(0, 10) !== proxEnc.fecha ? `<button class="btn-chico" data-vence="${proxEnc.fecha}">Que venza el próximo encuentro (${h(fechaCorta(proxEnc.fecha))})</button>` : ''}
@@ -121,11 +126,11 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
     cont.appendChild(bloque);
     bloque.querySelectorAll('[data-vence]').forEach((b) => b.addEventListener('click', () =>
       cambiar(() => fijarVencimiento(a.id, b.dataset.vence ? `${b.dataset.vence}T06:00:00-03:00` : null))));
-    bloque.querySelectorAll('.fila-entrega').forEach((b) => b.addEventListener('click', () => abrirDetalle(b, porLegajo[b.dataset.legajo], recargar)));
+    bloque.querySelectorAll('.fila-entrega').forEach((b) => b.addEventListener('click', () => abrirDetalle(b, porLegajo[b.dataset.legajo], recargar, a)));
   }
 }
 
-async function abrirDetalle(boton, e, recargar) {
+async function abrirDetalle(boton, e, recargar, a) {
   const det = boton.nextElementSibling;
   if (!det.hidden) { det.hidden = true; return; }
   det.hidden = false; det.innerHTML = '<p class="espera">Cargando fotos…</p>';
@@ -135,16 +140,23 @@ async function abrirDetalle(boton, e, recargar) {
     <p class="nota">Entregada el ${h(fechaHora(e.entregada_en))}${e.fuera_de_termino ? ' · <b>fuera de término</b>' : ''}</p>
     <div class="fotos grandes">${e.entrega_fotos.map((f) => `<a href="${h(urls[f.ruta] ?? '#')}" target="_blank" rel="noopener"><img src="${h(urls[f.ruta] ?? '')}" alt="Foto de la carpeta"></a>`).join('')}</div>
     ${e.comentario_alumno ? `<p class="cita">“${h(e.comentario_alumno)}”</p>` : ''}
-    ${devs.map((d) => `<p class="historial">${d.resultado === 'visada' ? '✓ Visada' : '↺ Pediste rehacer'} · ${h(fechaHora(d.fecha))}${d.comentario ? ` · ${h(d.comentario)}` : ''}</p>`).join('')}
+    ${devs.map((d) => `<p class="historial">${d.resultado === 'visada' ? '✓ Visada' : '↺ Pediste rehacer'}${d.nota != null ? ` · nota <b>${num(d.nota)}</b>` : ''} · ${h(fechaHora(d.fecha))}${d.comentario ? ` · ${h(d.comentario)}` : ''}</p>`).join('')}
     ${e.estado === 'entregada' ? `
+      ${a.cuenta_nota ? '<label>Nota (1 a 10) <small>· obligatoria para visar</small></label><input class="nota-visar" inputmode="decimal" placeholder="Ej.: 8">' : ''}
       <label>Comentario para el alumno (opcional)</label>
       <textarea rows="2" maxlength="1000"></textarea>
       <p class="error" hidden></p>
       <div class="botones-dos"><button class="btn" data-res="visada">Visar ✓</button><button class="btn sec" data-res="rehacer">Pedir que rehaga</button></div>` : ''}`;
   det.querySelectorAll('[data-res]').forEach((b) => b.addEventListener('click', async () => {
+    const er = det.querySelector('.error');
+    let nota = null;
+    if (a.cuenta_nota && b.dataset.res === 'visada') {
+      nota = leerNum(det.querySelector('.nota-visar').value);
+      if (nota === null || Number.isNaN(nota) || nota < 1 || nota > 10) { er.textContent = 'Poné una nota de 1 a 10 para visar.'; er.hidden = false; return; }
+    }
     det.querySelectorAll('[data-res]').forEach((x) => (x.disabled = true));
-    const r = await devolverEntrega(e.id, b.dataset.res, det.querySelector('textarea').value);
-    if (r.error) { const er = det.querySelector('.error'); er.textContent = r.error; er.hidden = false; det.querySelectorAll('[data-res]').forEach((x) => (x.disabled = false)); return; }
+    const r = await devolverEntrega(e.id, b.dataset.res, det.querySelector('textarea').value, nota);
+    if (r.error) { er.textContent = r.error; er.hidden = false; det.querySelectorAll('[data-res]').forEach((x) => (x.disabled = false)); return; }
     recargar();
   }));
 }

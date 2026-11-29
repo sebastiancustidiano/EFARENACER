@@ -98,3 +98,33 @@ export function descargarCSV(nombre, filas) {
   a.href = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }));
   a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
 }
+
+// Presentaciones HTML: Supabase Storage entrega los .html como texto plano (por seguridad), así que no se pueden
+// abrir directo. Se descargan y se muestran en un marco aislado (sandbox sin acceso a la sesión del aula).
+export const esHtml = (ruta) => /\.html?$/i.test(ruta ?? '');
+export async function verHtml(url, titulo) {
+  const capa = document.createElement('div');
+  capa.className = 'visor-html';
+  capa.innerHTML = `<div class="visor-barra"><strong>${h(titulo)}</strong><button class="btn-chico" type="button">✕ Cerrar</button></div>
+    <p class="espera">Abriendo la presentación…</p>`;
+  document.body.appendChild(capa);
+  document.body.classList.add('con-visor');
+  const cerrar = () => { capa.remove(); document.body.classList.remove('con-visor'); document.removeEventListener('keydown', esc); };
+  const esc = (ev) => { if (ev.key === 'Escape') cerrar(); };
+  capa.querySelector('button').onclick = cerrar;
+  document.addEventListener('keydown', esc);
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(String(r.status));
+    const texto = await r.text();
+    if (!capa.isConnected) return;
+    const marco = document.createElement('iframe');
+    marco.setAttribute('sandbox', 'allow-scripts');
+    marco.setAttribute('title', titulo);
+    marco.srcdoc = texto;
+    capa.querySelector('.espera').replaceWith(marco);
+    marco.focus();
+  } catch {
+    if (capa.isConnected) capa.querySelector('.espera').outerHTML = '<p class="error">No se pudo abrir la presentación. Probá de nuevo con buena señal.</p>';
+  }
+}

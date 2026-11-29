@@ -1,5 +1,5 @@
 import { claseCompleta, urlsFirmadas, abrirEntrega, subirFoto, quitarFoto, entregarTarea } from '../sesion.js';
-import { h, md, fechaCorta, fechaHora, estadoTarea } from '../util.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea, num, esHtml, verHtml } from '../util.js';
 import { bloquePracticaAlumno } from './practica.js';
 import { panelConsultas } from './consultas.js';
 
@@ -20,8 +20,8 @@ export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
       <h1>${h(c.titulo)}</h1>
       ${c.objetivos ? `<div class="objetivos"><b>Para qué es esta clase</b>${md(c.objetivos)}</div>` : ''}
       ${c.recursos.length ? `<h2>Material</h2><ul class="material">${c.recursos.map((x) => `
-        <li><a href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener">
-          <span class="tipo">${h(NOMBRE_RECURSO[x.tipo] ?? 'Material')}</span><strong>${h(x.titulo)}</strong>
+        <li><a href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : ''}>
+          <span class="tipo">${h(NOMBRE_RECURSO[x.tipo] ?? 'Material')}${esHtml(x.ruta) ? ' · interactiva' : ''}</span><strong>${h(x.titulo)}</strong>
           ${x.peso ? `<small>${(x.peso / 1048576).toFixed(1)} MB</small>` : ''}</a></li>`).join('')}</ul>` : ''}
       ${c.contenido ? `<div class="lectura">${md(c.contenido)}</div>` : ''}
       <div id="actividades"></div>
@@ -29,6 +29,10 @@ export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
       <button class="btn sec" id="volver">Volver a mis clases</button>
     </section>`;
   raiz.querySelector('#volver').onclick = alVolver;
+  raiz.querySelectorAll('[data-html]').forEach((a) => a.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    verHtml(urlMat[a.dataset.html], c.recursos.find((x) => x.ruta === a.dataset.html)?.titulo ?? 'Presentación');
+  }));
   raiz.querySelector('.duda').addEventListener('toggle', (ev) => {
     const caja = raiz.querySelector('#consulta-clase');
     if (ev.target.open && !caja.childElementCount) panelConsultas(caja, { rol: 'alumno', clase: c });
@@ -50,7 +54,9 @@ function bloqueTarea(a, urlFot, recargar) {
     <div class="tarea-cab"><h2>${h(a.titulo)}</h2><span class="chip ${color}">${h(txt)}</span></div>
     ${a.vence_en ? `<p class="vence">Entregar hasta el ${h(fechaHora(a.vence_en))}</p>` : ''}
     <div class="consigna">${md(a.consigna)}</div>
+    ${a.cuenta_nota ? '<p class="nota">Este trabajo <b>lleva nota</b>: suma a tu nota de Trabajo del cuatrimestre.</p>' : ''}
     ${devs.length ? `<div class="devolucion ${devs[0].resultado}"><b>${devs[0].resultado === 'visada' ? 'El profe visó tu carpeta' : 'El profe te pide que lo rehagas'}</b>
+      ${devs[0].resultado === 'visada' && devs[0].nota != null ? `<p class="nota-trabajo">Nota: <b>${num(devs[0].nota)}</b></p>` : ''}
       ${devs[0].comentario ? `<p>${h(devs[0].comentario)}</p>` : ''}<small>${h(fechaHora(devs[0].fecha))}</small></div>` : ''}
     ${editable ? '<p class="paso">1) Resolvé la tarea <b>en tu carpeta</b>. 2) Sacale foto a las hojas (hasta ' + a.fotos_max + '). 3) Tocá <b>Entregar</b>.</p>' : ''}
     <div class="fotos">${fotos.map((f) => `

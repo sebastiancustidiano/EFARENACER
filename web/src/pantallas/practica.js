@@ -26,10 +26,10 @@ export function bloquePracticaAlumno(a, recargar) {
 
   const resumen = () => {
     div.innerHTML = `
-      <div class="tarea-cab"><h2>${h(a.titulo)}</h2><span class="chip ${a.cuenta_nota ? 'alerta' : 'info'}">${a.cuenta_nota ? 'Cuenta para la nota' : 'Repaso'}</span></div>
+      <div class="tarea-cab"><h2>${h(a.titulo)}</h2><span class="chip ${a.cuenta_nota ? 'alerta' : 'info'}">${a.cuenta_nota ? 'Lleva nota' : 'Repaso'}</span></div>
       ${a.vence_en ? `<p class="vence">${a.cuenta_nota ? 'Hasta' : 'Sugerido hasta'} el ${h(fechaHora(a.vence_en))}</p>` : ''}
       <div class="consigna">${md(a.consigna)}</div>
-      <p class="nota">${a.items.length} pregunta${a.items.length === 1 ? '' : 's'} · ${max == null ? 'intentos ilimitados' : `${intentos.length} de ${max} intentos usados`}${a.cuenta_nota ? ' · vale el mejor intento' : ''}</p>
+      <p class="nota">${a.items.length} pregunta${a.items.length === 1 ? '' : 's'} · ${max == null ? 'intentos ilimitados' : `${intentos.length} de ${max} intentos usados`}${a.cuenta_nota ? ' · vale el mejor intento y suma a tu nota de Trabajo' : ''}</p>
       ${mejor !== null ? `<div class="marcador"><span>Tu mejor nota</span><b>${h(num(mejor))}</b></div>` : ''}
       ${intentos.length ? `<ul class="intentos">${intentos.map((i) => `<li><button class="btn-chico" data-intento="${i.id}">Intento ${i.numero}: ${h(num(i.nota))} · ver</button></li>`).join('')}</ul><div class="detalle-intento"></div>` : ''}
       ${puede ? `<button class="btn empezar">${intentos.length ? 'Volver a intentar' : 'Empezar'}</button>` : `<p class="nota">${vencida ? 'La práctica ya venció.' : 'Ya usaste todos los intentos.'}</p>`}`;
@@ -102,7 +102,7 @@ export async function bloquePracticaDocente(a, alumnos, fotos) {
   const activos = alumnos.filter((x) => x.activo);
   const hicieron = activos.filter((x) => porAlumno[x.id]?.length).length;
   div.innerHTML = `
-    <div class="tarea-cab"><h2>${h(a.titulo)}</h2><span class="chip ${a.cuenta_nota ? 'alerta' : 'info'}">${a.cuenta_nota ? 'Cuenta para la nota' : 'Repaso'}</span></div>
+    <div class="tarea-cab"><h2>${h(a.titulo)}</h2><span class="chip ${a.cuenta_nota ? 'alerta' : 'info'}">${a.cuenta_nota ? 'Lleva nota' : 'Repaso'}</span></div>
     <p class="vence">${hicieron}/${activos.length} la hicieron · ${a.intentos_max == null ? 'intentos ilimitados' : `máx. ${a.intentos_max} intentos`}${a.cuenta_nota ? ' · vale el mejor' : ''}</p>
     <details class="previa"><summary>Ver preguntas y respuestas correctas</summary>
       <ol class="correccion">${a.items.map((it) => { const k = claves[it.id]; return `<li class="bien"><b>${h(it.enunciado)}</b>

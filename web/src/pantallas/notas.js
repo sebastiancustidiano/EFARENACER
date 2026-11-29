@@ -61,7 +61,7 @@ export async function pantallaNotas(caja, { dictadoId, curso, materia }, vista =
             <label>Examen <small>(1–10)</small><input name="examen" inputmode="decimal" value="${h(f.examen ?? '')}"></label>
             ${tr.trabajos.map((t) => `<label>${h(t.titulo)} <small>(1–10)</small><input name="t${t.id}" inputmode="decimal" value="${h(tr.notas[`${t.id}-${f.alumno_id}`] ?? '')}"></label>`).join('')}
           </div>
-          ${f.trabajos.filter((x) => !manuales.has(x.titulo)).map((x) => `<p class="nota">Práctica «${h(x.titulo)}»: mejor nota <b>${num(x.nota)}</b> (cuenta en Trabajo)</p>`).join('')}
+          ${f.trabajos.filter((x) => x.tipo ? x.tipo !== 'trabajo' : !manuales.has(x.titulo)).map((x) => `<p class="nota">${x.tipo === 'tarea' ? 'Tarea' : 'Práctica'} «${h(x.titulo)}»: ${x.tipo === 'tarea' ? 'nota al visar' : 'mejor nota'} <b>${num(x.nota)}</b> (cuenta en Trabajo)</p>`).join('')}
           <label>Observación <small>(opcional)</small><input name="observacion" maxlength="500" value="${h(f.observacion ?? '')}"></label>
           <button class="btn">Guardar notas de ${h(f.nombre)}</button>
         </form>
