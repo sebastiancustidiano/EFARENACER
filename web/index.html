@@ -6,6 +6,12 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#03390a">
   <link rel="icon" href="/icono-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icono-apple-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Aula EFA">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Aula · E.F.A. Renacer</title>
 </head>
 <body class="cargando">
@@ -17,7 +23,10 @@
         <small>IS 47 · Pago Alegre, Saladas</small>
       </div>
     </div>
-    <button id="btn-salir" class="btn-salir" hidden>Salir</button>
+    <div class="acciones-barra">
+      <button id="btn-instalar" class="btn-salir btn-instalar" hidden>Instalar app</button>
+      <button id="btn-salir" class="btn-salir" hidden>Salir</button>
+    </div>
   </header>
   <main id="app" aria-live="polite"><p class="espera">Cargando…</p></main>
   <script type="module" src="/src/main.js"></script>

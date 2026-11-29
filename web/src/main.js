@@ -9,6 +9,9 @@ import { pantallaInicio } from './pantallas/inicio.js';
 import { pantallaCurso } from './pantallas/curso.js';
 import { pantallaClaseAlumno } from './pantallas/clase-alumno.js';
 import { h } from './util.js';
+import { prepararInstalacion } from './instalar.js';
+
+prepararInstalacion();
 
 const raiz = document.getElementById('app');
 
