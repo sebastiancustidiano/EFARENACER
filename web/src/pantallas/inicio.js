@@ -1,5 +1,5 @@
-import { h, fechaCorta, estadoTarea } from '../util.js';
-import { clasesAlumno } from '../sesion.js';
+import { h, fechaCorta, estadoTarea, avatar } from '../util.js';
+import { clasesAlumno, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil } from '../sesion.js';
 
 export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAbrirClase }) {
   const { perfil } = datos;
@@ -24,12 +24,15 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
 
   raiz.innerHTML = `
     <section class="tarjeta">
-      <h1>Hola, ${h(perfil.nombre)}</h1>
+      <div class="saludo">${perfil.rol === 'alumno' ? '<div id="mi-foto"></div>' : ''}<h1>Hola, ${h(perfil.nombre)}</h1></div>
       ${cuerpo}
       <button class="btn sec" id="cambiar">Cambiar mi clave</button>
     </section>`;
   raiz.querySelector('#cambiar').addEventListener('click', alCambiarClave);
-  if (perfil.rol === 'alumno') cargarClases(raiz.querySelector('#mis-clases'), alAbrirClase);
+  if (perfil.rol === 'alumno') {
+    cargarClases(raiz.querySelector('#mis-clases'), alAbrirClase);
+    miFoto(raiz.querySelector('#mi-foto'), perfil);
+  }
   raiz.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () => alAbrirCurso(datos.dictados[b.dataset.i])));
 }
 
@@ -49,4 +52,34 @@ async function cargarClases(caja, alAbrirClase) {
     </button></li>`;
   }).join('')}</ul>`;
   caja.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () => alAbrirClase(r.clases[b.dataset.i].id)));
+}
+
+// Foto de perfil optativa: la ven solo el alumno y sus profes.
+async function miFoto(caja, perfil) {
+  const url = perfil.foto_ruta ? (await urlsFirmadas('perfiles', [perfil.foto_ruta]))[perfil.foto_ruta] : null;
+  caja.innerHTML = `
+    <div class="mi-foto">
+      ${avatar(url, perfil.nombre, perfil.apellido, 'grande')}
+      <div>
+        <label class="btn-chico">${url ? 'Cambiar foto' : 'Subir mi foto'}<input type="file" accept="image/*" capture="user" hidden></label>
+        ${url ? '<button class="btn-chico" id="quitar-foto">Quitar</button>' : ''}
+        <small>La ven solo vos y tus profes.</small>
+        <p class="error" hidden></p>
+      </div>
+    </div>`;
+  const err = caja.querySelector('.error');
+  caja.querySelector('input').addEventListener('change', async (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    ev.target.closest('label').firstChild.textContent = 'Subiendo… ';
+    const r = await subirFotoPerfil(f);
+    if (r.error) { err.textContent = r.error; err.hidden = false; return; }
+    perfil.foto_ruta = r.ruta; miFoto(caja, perfil);
+  });
+  caja.querySelector('#quitar-foto')?.addEventListener('click', async (ev) => {
+    const b = ev.currentTarget;
+    if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; return; }
+    const r = await quitarFotoPerfil();
+    if (r.error) { err.textContent = r.error; err.hidden = false; return; }
+    perfil.foto_ruta = null; miFoto(caja, perfil);
+  });
 }

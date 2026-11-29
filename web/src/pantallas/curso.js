@@ -1,5 +1,5 @@
-import { alumnosDelCurso, altaAlumnos, resetearClave, clasesDelDictado } from '../sesion.js';
-import { h, parsearLista, fechaCorta } from '../util.js';
+import { alumnosDelCurso, altaAlumnos, resetearClave, clasesDelDictado, urlsFirmadas, limpiarFotosBajas } from '../sesion.js';
+import { h, parsearLista, fechaCorta, avatar } from '../util.js';
 import { pantallaClaseDocente } from './clase-docente.js';
 
 const urlAula = () => new URL(import.meta.env.BASE_URL, location.href).href.replace(/[?#].*$/, '');
@@ -57,6 +57,8 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
     raiz.innerHTML = `<section class="tarjeta">${titulo}${pestanias('alumnos')}<p class="espera">Cargando alumnos…</p></section>`;
     const r = await alumnosDelCurso(curso.id);
     const filas = r.lista ?? [];
+    const fotos = await urlsFirmadas('perfiles', filas.map((a) => a.foto_ruta).filter(Boolean));
+    if (esAdmin) limpiarFotosBajas();
     raiz.innerHTML = `
       <section class="tarjeta">
         ${titulo}${pestanias('alumnos')}
@@ -64,7 +66,8 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
         <h2>Alumnos (${filas.length})</h2>
         ${filas.length ? `<ul class="alumnos">${filas.map((a) => `
           <li class="${a.activo ? '' : 'inactivo'}">
-            <div><strong>${h(a.apellido)}, ${h(a.nombre)}</strong><span>Legajo ${h(a.legajo)}${a.activo ? '' : ' · dado de baja'}</span></div>
+            ${avatar(fotos[a.foto_ruta], a.nombre, a.apellido)}
+            <div class="crece"><strong>${h(a.apellido)}, ${h(a.nombre)}</strong><span>Legajo ${h(a.legajo)}${a.activo ? '' : ' · dado de baja'}</span></div>
             ${esAdmin && a.activo ? `<button class="btn-chico" data-legajo="${h(a.legajo)}">Reiniciar clave</button>` : ''}
           </li>`).join('')}</ul>`
           : '<div class="vacio"><p>Todavía no hay alumnos en este curso.</p></div>'}

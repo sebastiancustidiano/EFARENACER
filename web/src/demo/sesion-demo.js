@@ -224,3 +224,19 @@ export async function devolverEntrega(entregaId, resultado, comentario) {
   e.estado = resultado;
   return { data: 1 };
 }
+
+// =================== Foto de perfil (demo) ===================
+export async function subirFotoPerfil(archivo) {
+  const { miniaturaCuadrada } = await import('../util.js');
+  let blob; try { blob = await miniaturaCuadrada(archivo); } catch { return { error: 'No se pudo leer la foto. Probá con otra.' }; }
+  const url = URL.createObjectURL(blob);
+  actual.perfil.foto_ruta = url;
+  Object.values(ALUMNOS).flat().filter((a) => a.legajo === actual.legajo).forEach((a) => (a.foto_ruta = url));
+  return { ruta: url };
+}
+export async function quitarFotoPerfil() {
+  actual.perfil.foto_ruta = null;
+  Object.values(ALUMNOS).flat().filter((a) => a.legajo === actual.legajo).forEach((a) => (a.foto_ruta = null));
+  return { data: null };
+}
+export function limpiarFotosBajas() {}

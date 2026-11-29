@@ -73,7 +73,7 @@ export async function sesionVigente() {
 
 // Datos del usuario logueado. RLS garantiza que solo vuelva lo suyo.
 export async function misDatos(userId) {
-  const { data: perfil, error } = await sb.from('perfiles').select('nombre, apellido, rol').eq('user_id', userId).maybeSingle();
+  const { data: perfil, error } = await sb.from('perfiles').select('nombre, apellido, rol, foto_ruta').eq('user_id', userId).maybeSingle();
   if (error || !perfil) return { error: 'No encontramos tu perfil. Avisale al profe.' };
   if (perfil.rol === 'alumno') {
     const { data: al } = await sb.from('alumnos').select('legajo').eq('user_id', userId).maybeSingle();
@@ -100,12 +100,12 @@ export async function misDatos(userId) {
 export async function alumnosDelCurso(cursoId) {
   const { data, error } = await sb
     .from('inscripciones')
-    .select('estado, alumnos(id, legajo, activo, perfiles(nombre, apellido))')
+    .select('estado, alumnos(id, legajo, activo, perfiles(nombre, apellido, foto_ruta))')
     .eq('curso_id', cursoId);
   if (error) return { error: 'No se pudo leer la lista de alumnos.' };
   const lista = (data ?? []).map((i) => ({
     legajo: i.alumnos?.legajo, activo: i.alumnos?.activo, estado: i.estado,
-    nombre: i.alumnos?.perfiles?.nombre, apellido: i.alumnos?.perfiles?.apellido,
+    nombre: i.alumnos?.perfiles?.nombre, apellido: i.alumnos?.perfiles?.apellido, foto_ruta: i.alumnos?.perfiles?.foto_ruta,
   }));
   lista.sort((a, b) => (a.apellido + a.nombre).localeCompare(b.apellido + b.nombre, 'es'));
   return { lista };
@@ -226,3 +226,28 @@ export async function entregasDeActividad(actividadId) {
 
 export const devolverEntrega = (entregaId, resultado, comentario) =>
   rpc('devolver', { p_entrega: entregaId, p_resultado: resultado, p_comentario: comentario || null });
+
+// =================== Foto de perfil ===================
+export async function subirFotoPerfil(archivo) {
+  const { miniaturaCuadrada } = await import('./util.js');
+  let blob; try { blob = await miniaturaCuadrada(archivo); } catch { return { error: 'No se pudo leer la foto. Probá con otra.' }; }
+  const { data: { session } } = await sb.auth.getSession();
+  const ruta = `${session.user.id}/${crypto.randomUUID()}.jpg`;
+  const up = await sb.storage.from('perfiles').upload(ruta, blob, { contentType: 'image/jpeg' });
+  if (up.error) return { error: 'No se pudo subir la foto.' };
+  const r = await rpc('registrar_foto_perfil', { p_ruta: ruta });
+  if (r.error) { await sb.storage.from('perfiles').remove([ruta]); return r; }
+  if (r.data) await sb.storage.from('perfiles').remove([r.data]); // borra la foto anterior
+  return { ruta };
+}
+
+export async function quitarFotoPerfil() {
+  const r = await rpc('quitar_foto_perfil', {});
+  if (!r.error && r.data) await sb.storage.from('perfiles').remove([r.data]);
+  return r;
+}
+
+// Limpieza de fotos de alumnos dados de baja o egresados (solo admin; no bloquea la pantalla).
+export function limpiarFotosBajas() {
+  sb.functions.invoke('admin-usuarios', { body: { accion: 'limpiar_fotos' } }).catch(() => {});
+}

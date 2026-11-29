@@ -1,5 +1,5 @@
 import { claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso } from '../sesion.js';
-import { h, md, fechaCorta, fechaHora, estadoTarea } from '../util.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea, avatar } from '../util.js';
 
 const TIPOS = { apunte: 'Apunte (alumnos)', guia_docente: 'Guía docente (solo vos)', presentacion: 'Presentación (alumnos)', otro: 'Otro material (alumnos)' };
 
@@ -57,6 +57,7 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
 
   const cont = raiz.querySelector('#actividades');
   const { lista: alumnos = [] } = await alumnosDelCurso(curso.id);
+  const fotos = await urlsFirmadas('perfiles', alumnos.map((a) => a.foto_ruta).filter(Boolean));
   for (const a of c.actividades) {
     const { entregas = [] } = await entregasDeActividad(a.id);
     if (!cont.isConnected) return; // el docente ya se fue a otra pantalla
@@ -71,7 +72,8 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
       <ul class="entregas">${alumnos.filter((x) => x.activo).map((al) => {
         const e = porLegajo[al.legajo]; const [txt, color] = estadoTarea(e, a.vence_en);
         return `<li><button class="fila-entrega" data-legajo="${h(al.legajo)}" ${e && e.estado !== 'borrador' ? '' : 'disabled'}>
-          <span><strong>${h(al.apellido)}, ${h(al.nombre)}</strong>${e?.fuera_de_termino ? '<small>fuera de término</small>' : ''}</span>
+          ${avatar(fotos[al.foto_ruta], al.nombre, al.apellido)}
+          <span class="crece"><strong>${h(al.apellido)}, ${h(al.nombre)}</strong>${e?.fuera_de_termino ? '<small>fuera de término</small>' : ''}</span>
           <span class="chip ${color}">${h(txt)}</span></button><div class="detalle" hidden></div></li>`;
       }).join('') || '<li class="nota">No hay alumnos en este curso.</li>'}</ul>`;
     cont.appendChild(bloque);

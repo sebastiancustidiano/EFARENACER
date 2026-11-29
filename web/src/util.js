@@ -65,3 +65,21 @@ export function estadoTarea(entrega, venceEn) {
   if (venceEn && new Date(venceEn) < new Date()) return ['Vencida', 'alerta'];
   return ['Pendiente', 'neutro'];
 }
+
+// Miniatura cuadrada para la foto de perfil (centro de la imagen, 400 px, ~30 KB).
+export async function miniaturaCuadrada(archivo, lado = 400, calidad = 0.8) {
+  const bmp = await createImageBitmap(archivo, { imageOrientation: 'from-image' });
+  const m = Math.min(bmp.width, bmp.height);
+  const lienzo = document.createElement('canvas'); lienzo.width = lado; lienzo.height = lado;
+  lienzo.getContext('2d').drawImage(bmp, (bmp.width - m) / 2, (bmp.height - m) / 2, m, m, 0, 0, lado, lado);
+  bmp.close?.();
+  return new Promise((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new Error('No se pudo procesar la foto'))), 'image/jpeg', calidad));
+}
+
+// Foto de perfil o iniciales si no hay foto.
+export function avatar(url, nombre, apellido, clase = '') {
+  const ini = `${(nombre ?? '?')[0] ?? ''}${(apellido ?? '')[0] ?? ''}`.toUpperCase();
+  return url
+    ? `<img class="avatar ${clase}" src="${h(url)}" alt="Foto de ${h(nombre)} ${h(apellido)}" loading="lazy">`
+    : `<span class="avatar ini ${clase}" aria-hidden="true">${h(ini)}</span>`;
+}

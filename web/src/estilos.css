@@ -153,10 +153,23 @@ textarea:focus { outline: 3px solid var(--celeste); border-color: var(--verde); 
 .entregas li { border-bottom: 1px solid #e3e8e5; }
 .fila-entrega { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 4px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; }
 .fila-entrega:disabled { cursor: default; opacity: .75; }
-.fila-entrega span:first-child { display: flex; flex-direction: column; }
+.fila-entrega span.crece { display: flex; flex-direction: column; flex: 1; }
 .fila-entrega small { color: var(--sol); font-weight: 700; }
 .detalle { padding: 4px 4px 14px; }
 .cita { font-style: italic; background: var(--verde-claro); padding: 8px 12px; border-radius: 8px; }
 .historial { font-size: .88rem; color: var(--gris); margin: 4px 0; }
 .botones-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .botones-dos .btn { margin-top: 12px; }
+
+/* ===== Foto de perfil ===== */
+.avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 0 0 1px #c9d2d0; }
+.avatar.ini { display: grid; place-items: center; background: #e8eef0; color: var(--tinta); font-family: Oswald, sans-serif; font-weight: 700; font-size: .95rem; }
+.avatar.grande { width: 84px; height: 84px; font-size: 1.6rem; }
+.saludo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.mi-foto { display: flex; align-items: center; gap: 12px; }
+.mi-foto > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.mi-foto small { color: var(--gris); font-size: .8rem; }
+.mi-foto label.btn-chico { cursor: pointer; }
+.alumnos li { gap: 10px; }
+.alumnos li .crece { flex: 1; }
+.fila-entrega { gap: 10px; }

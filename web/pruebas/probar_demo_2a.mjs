@@ -21,6 +21,10 @@ try {
   await p.waitForSelector('#f-clave'); await p.fill('#nueva', 'Mandarina27'); await p.fill('#repetida', 'Mandarina27'); await p.click('text=Guardar clave');
   await p.waitForSelector('text=Clase 1 · Oferta y demanda de la mandarina');
   ok((await p.locator('#mis-clases .curso').count()) === 1, 'alumna: ve solo la clase publicada');
+  ok(await p.isVisible('.mi-foto .avatar.ini'), 'alumna: sin foto muestra sus iniciales');
+  await p.setInputFiles('.mi-foto input[type=file]', FOTO);
+  await p.waitForSelector('.mi-foto img.avatar');
+  ok(await p.isVisible('text=Quitar'), 'alumna: sube su foto de perfil');
   ok(await p.isVisible('#mis-clases >> text=Pendiente'), 'alumna: la tarea figura Pendiente');
   await p.screenshot({ path: CAPTURAS + '11_alumna_clases.png', fullPage: true });
   await p.click('#mis-clases .curso');
@@ -47,8 +51,14 @@ try {
   ok(await p.isVisible('text=1 para corregir'), 'docente: ve que hay 1 entrega para corregir');
   ok(await p.isVisible('text=Borrador'), 'docente: ve la clase 2 en borrador');
   await p.screenshot({ path: CAPTURAS + '14_docente_clases.png', fullPage: true });
+  await p.click('#tab-alumnos');
+  await p.waitForSelector('.alumnos li');
+  ok((await p.locator('.alumnos img.avatar').count()) === 1, 'docente: ve la foto de la alumna en la lista');
+  await p.screenshot({ path: CAPTURAS + '17_docente_fotos.png', fullPage: true });
+  await p.click('#tab-clases');
   await p.click('text=Clase 1 · Oferta y demanda de la mandarina');
   await p.waitForSelector('.fila-entrega');
+  ok((await p.locator('.fila-entrega img.avatar').count()) === 1, 'docente: ve la foto en las entregas');
   ok(await p.isVisible('text=Guía docente · Clase 1'), 'docente: ve la guía docente');
   await p.click('.fila-entrega:not([disabled])');
   await p.waitForSelector('.detalle .fotos img');

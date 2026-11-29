@@ -9,6 +9,7 @@
 // Pedidos (POST, con la sesión del docente en Authorization: Bearer <token>):
 //   { "accion": "alta_alumnos", "curso_id": 1, "alumnos": [{ "apellido": "Pérez", "nombre": "Ana" }] }
 //   { "accion": "resetear_clave", "legajo": "203001" }
+//   { "accion": "limpiar_fotos" }   (borra fotos de perfil de alumnos dados de baja o egresados)
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = {
@@ -106,6 +107,18 @@ Deno.serve(async (req) => {
     if (error) return json({ error: error.message }, 500);
     await admin.from("auditoria").insert({ actor_id: actor, accion: "RESETEO_CLAVE", tabla: "auth.users", registro_id: legajo });
     return json({ legajo, clave });
+  }
+
+  // Borra del almacenamiento las fotos de perfil de alumnos dados de baja o egresados.
+  if (pedido.accion === "limpiar_fotos") {
+    const { data: cola } = await admin.from("fotos_por_borrar").select("ruta").limit(500);
+    const rutas = (cola ?? []).map((f) => f.ruta);
+    if (rutas.length) {
+      const { error } = await admin.storage.from("perfiles").remove(rutas);
+      if (error) return json({ error: error.message }, 500);
+      await admin.from("fotos_por_borrar").delete().in("ruta", rutas);
+    }
+    return json({ borradas: rutas.length });
   }
 
   return json({ error: "Acción desconocida" }, 400);
