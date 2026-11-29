@@ -1,5 +1,5 @@
-import { h, fechaCorta, estadoTarea, avatar } from '../util.js';
-import { clasesAlumno, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil } from '../sesion.js';
+import { h, fechaCorta, estadoTarea, avatar, num } from '../util.js';
+import { clasesAlumno, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas } from '../sesion.js';
 
 export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAbrirClase }) {
   const { perfil } = datos;
@@ -11,7 +11,9 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
       </div>
       ${datos.materias?.length ? `<p class="materia">${datos.materias.map(h).join(' · ')}</p>` : ''}
       <h2>Mis clases</h2>
-      <div id="mis-clases"><p class="espera">Cargando clases…</p></div>`
+      <div id="mis-clases"><p class="espera">Cargando clases…</p></div>
+      <h2>Mi progreso</h2>
+      <div id="mi-progreso"><p class="espera">Cargando…</p></div>`
     : `
       <h2>Mis materias</h2>
       <ul class="lista">
@@ -38,13 +40,14 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
 
 async function cargarClases(caja, alAbrirClase) {
   const r = await clasesAlumno();
+  progreso(caja.parentElement.querySelector('#mi-progreso'), r.clases ?? []);
   if (r.error) { caja.innerHTML = `<p class="error">${h(r.error)}</p>`; return; }
   if (!r.clases.length) {
     caja.innerHTML = '<div class="vacio"><p><strong>Tus clases y tareas van a aparecer acá.</strong></p><p>Por ahora no hay nada publicado.</p></div>';
     return;
   }
   caja.innerHTML = `<ul class="lista">${r.clases.map((c, i) => {
-    const pend = c.actividades.map((a) => estadoTarea(a.entregas?.[0], a.vence_en));
+    const pend = c.actividades.filter((a) => a.tipo !== 'practica').map((a) => estadoTarea(a.entregas?.[0], a.vence_en));
     const peor = pend.find(([, k]) => k === 'alerta') ?? pend.find(([, k]) => k === 'neutro') ?? pend[0];
     return `<li><button class="curso" data-i="${i}">
       <strong>Clase ${h(c.numero)} · ${h(c.titulo)}</strong>
@@ -82,4 +85,30 @@ async function miFoto(caja, perfil) {
     if (r.error) { err.textContent = r.error; err.hidden = false; return; }
     perfil.foto_ruta = null; miFoto(caja, perfil);
   });
+}
+
+// Progreso del alumno: tareas, prácticas y notas publicadas.
+async function progreso(caja, clases) {
+  if (!caja) return;
+  const acts = clases.flatMap((c) => c.actividades);
+  const tareas = acts.filter((a) => a.tipo !== 'practica');
+  const visadas = tareas.filter((a) => a.entregas?.[0]?.estado === 'visada').length;
+  const entregadas = tareas.filter((a) => ['entregada', 'visada'].includes(a.entregas?.[0]?.estado)).length;
+  const practicas = acts.filter((a) => a.tipo === 'practica');
+  const hechas = practicas.filter((a) => a.intentos?.length);
+  const mejores = hechas.map((a) => Math.max(...a.intentos.map((i) => Number(i.nota))));
+  const prom = mejores.length ? mejores.reduce((x, y) => x + y, 0) / mejores.length : null;
+  const n = await misNotas();
+  if (!caja.isConnected) return;
+  const notas = n.notas ?? [];
+  const pt = notas.length === 2 && notas.every((x) => x.promedio !== null) ? (notas[0].promedio + notas[1].promedio) / 2 : null;
+  caja.innerHTML = `
+    <div class="progreso">
+      <div><span>Tareas visadas</span><b>${visadas}/${tareas.length}</b>${tareas.length ? `<i style="--p:${Math.round(100 * visadas / tareas.length)}%"></i>` : ''}<small>${entregadas} entregada${entregadas === 1 ? '' : 's'}</small></div>
+      <div><span>Prácticas hechas</span><b>${hechas.length}/${practicas.length}</b>${practicas.length ? `<i style="--p:${Math.round(100 * hechas.length / practicas.length)}%"></i>` : ''}<small>${prom === null ? 'Sin prácticas hechas' : `Promedio de tus mejores: ${num(prom)}`}</small></div>
+    </div>
+    ${notas.length ? `<table class="mis-notas"><thead><tr><th></th><th>Carpeta</th><th>Examen</th><th>Trabajo</th><th>Nota</th></tr></thead><tbody>
+      ${notas.map((x) => `<tr><th>${h(x.periodo)}</th><td>${num(x.carpeta, 1)}</td><td>${num(x.examen)}</td><td>${num(x.trabajo)}</td><td><b>${x.promedio ?? '—'}</b></td></tr>`).join('')}
+      </tbody></table>${pt !== null ? `<p class="${pt >= 7 ? 'ok-texto' : 'error'}">Promedio del año: <b>${num(pt)}</b> ${pt >= 7 ? '· ¡Aprobás!' : '· Todavía no llegás a 7: hablá con el profe.'}</p>` : ''}`
+      : '<p class="nota">Tus notas aparecen acá cuando el profe las publique.</p>'}`;
 }

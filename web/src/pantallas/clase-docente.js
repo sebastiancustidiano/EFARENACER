@@ -1,5 +1,6 @@
 import { claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso } from '../sesion.js';
 import { h, md, fechaCorta, fechaHora, estadoTarea, avatar } from '../util.js';
+import { bloquePracticaDocente } from './practica.js';
 
 const TIPOS = { apunte: 'Apunte (alumnos)', guia_docente: 'Guía docente (solo vos)', presentacion: 'Presentación (alumnos)', otro: 'Otro material (alumnos)' };
 
@@ -59,6 +60,12 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
   const { lista: alumnos = [] } = await alumnosDelCurso(curso.id);
   const fotos = await urlsFirmadas('perfiles', alumnos.map((a) => a.foto_ruta).filter(Boolean));
   for (const a of c.actividades) {
+    if (a.tipo === 'practica') {
+      const b = await bloquePracticaDocente(a, alumnos, fotos);
+      if (!cont.isConnected) return;
+      cont.appendChild(b);
+      continue;
+    }
     const { entregas = [] } = await entregasDeActividad(a.id);
     if (!cont.isConnected) return; // el docente ya se fue a otra pantalla
     const porLegajo = Object.fromEntries(entregas.map((e) => [e.alumnos?.legajo, e]));

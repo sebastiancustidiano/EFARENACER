@@ -83,3 +83,16 @@ export function avatar(url, nombre, apellido, clase = '') {
     ? `<img class="avatar ${clase}" src="${h(url)}" alt="Foto de ${h(nombre)} ${h(apellido)}" loading="lazy">`
     : `<span class="avatar ini ${clase}" aria-hidden="true">${h(ini)}</span>`;
 }
+
+// Números en formato argentino (coma decimal)
+export const num = (x, dec = 2) => (x === null || x === undefined || x === '' ? '—' : Number(x).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: dec }));
+export const leerNum = (v) => { const t = String(v ?? '').trim().replace(',', '.'); return t === '' ? null : Number(t); };
+
+// CSV para Excel en español (separador ; y BOM para acentos)
+export function descargarCSV(nombre, filas) {
+  const esc = (v) => { const t = v === null || v === undefined ? '' : String(v); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const texto = '\ufeff' + filas.map((f) => f.map(esc).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }));
+  a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+}

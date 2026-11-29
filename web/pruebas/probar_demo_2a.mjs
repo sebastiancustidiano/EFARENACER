@@ -58,7 +58,7 @@ try {
   await p.click('#tab-clases');
   await p.click('text=Clase 1 · Oferta y demanda de la mandarina');
   await p.waitForSelector('.fila-entrega');
-  ok((await p.locator('.fila-entrega img.avatar').count()) === 1, 'docente: ve la foto en las entregas');
+  ok((await p.locator('button.fila-entrega img.avatar').count()) === 1, 'docente: ve la foto en las entregas');
   ok(await p.isVisible('text=Guía docente · Clase 1'), 'docente: ve la guía docente');
   await p.click('.fila-entrega:not([disabled])');
   await p.waitForSelector('.detalle .fotos img');
@@ -83,7 +83,53 @@ try {
   ok(await p.isVisible('text=Falta marcar el equilibrio'), 'alumna: ve el comentario del profe');
   ok((await p.locator('.tarea input[type=file]').count()) === 1, 'alumna: puede volver a subir fotos para rehacer');
   await p.screenshot({ path: CAPTURAS + '16_alumna_rehacer.png', fullPage: true });
-} catch (e) { ok(false, 'excepción: ' + e.message.split('\n')[0]); }
+  // Práctica autocorregida
+  await p.click('.practica .empezar');
+  await p.waitForSelector('.cuestionario');
+  await p.screenshot({ path: CAPTURAS + '18_practica.png', fullPage: true });
+  await p.click('.cuestionario fieldset >> nth=0 >> text=Baja');
+  await p.click('.cuestionario fieldset >> nth=1 >> text=Verdadero');
+  await p.fill('.cuestionario fieldset >> nth=2 >> input', '  BAJA ');
+  await p.click('text=Enviar respuestas');
+  await p.waitForSelector('.marcador.grande');
+  ok((await p.textContent('.marcador.grande b')) === '10', 'alumna: práctica bien respondida = 10 (acepta mayúsculas y espacios)');
+  ok((await p.locator('.correccion li.bien').count()) === 3, 'alumna: ve las 3 correcciones');
+  await p.screenshot({ path: CAPTURAS + '19_practica_resultado.png', fullPage: true });
+  await p.click('#listo');
+  await p.waitForSelector('.practica .marcador');
+  ok(await p.isVisible('text=1 de 3 intentos usados'), 'alumna: cuenta los intentos');
+  await p.click('text=Volver a mis clases');
+  await p.waitForSelector('#mi-progreso .progreso');
+  ok(await p.isVisible('text=Tus notas aparecen acá cuando el profe las publique'), 'alumna: sin notas publicadas no ve notas');
+  await p.click('#btn-salir');
+  // Docente: notas
+  await entrar('docente@demo', 'Docente2027');
+  await p.click('.curso >> nth=0');
+  await p.click('#tab-notas');
+  await p.waitForSelector('.planilla summary');
+  await p.fill('#nuevo-trabajo input', 'TP de campo'); await p.click('#nuevo-trabajo button');
+  await p.waitForSelector('text=Trabajos: TP de campo');
+  await p.click('.planilla summary >> text=Ficticia, Ana');
+  const f = '.editor-nota >> nth=0';
+  await p.fill(`${f} >> [name=completitud]`, '6'); await p.fill(`${f} >> [name=prolijidad]`, '3'); await p.fill(`${f} >> [name=examen]`, '8');
+  await p.fill(`${f} >> input[name^=t]`, '7');
+  ok(await p.isVisible('text=mejor nota 10'), 'docente: ve la práctica que cuenta dentro de Trabajo');
+  await p.screenshot({ path: CAPTURAS + '20_notas_editor.png', fullPage: true });
+  await p.click(`${f} >> button`);
+  await p.waitForSelector('.planilla .chip >> text=8,5 → 9');
+  ok(true, 'docente: nota = (9 + 8 + 8,5) / 3 = 8,5 → promedio 9');
+  await p.click('#publicar');
+  await p.waitForSelector('text=✓ Publicado');
+  await p.screenshot({ path: CAPTURAS + '21_notas_planilla.png', fullPage: true });
+  await p.click('[data-vista=anual]');
+  await p.waitForSelector('text=Todo el curso');
+  ok(true, 'docente: abre el resumen anual');
+  await p.click('#btn-salir');
+  await entrar('203001', 'Mandarina27');
+  await p.waitForSelector('.mis-notas');
+  ok((await p.textContent('.mis-notas tbody')).includes('9'), 'alumna: ve su nota publicada en Mi progreso');
+  await p.screenshot({ path: CAPTURAS + '22_mi_progreso.png', fullPage: true });
+} catch (e) { ok(false, 'excepción: ' + e.message.split('\n').slice(0, 3).join(' | ')); await p.screenshot({ path: CAPTURAS + 'error.png', fullPage: true }).catch(() => {}); }
 finally { await b.close(); srv.kill(); }
 for (const [c, n] of resultados) console.log(c ? 'OK   ' : 'FALLA', n);
 const f = resultados.filter(([c]) => !c).length;

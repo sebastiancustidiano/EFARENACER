@@ -26,13 +26,14 @@ const USUARIOS = {
 
 // Alumnos ficticios por curso (id de curso 1 a 4 = 4.° a 7.°)
 const ALUMNOS = {
-  1: [{ legajo: '203001', apellido: 'Ficticia', nombre: 'Ana', activo: true }],
+  1: [{ id: 1, legajo: '203001', apellido: 'Ficticia', nombre: 'Ana', activo: true }, { id: 2, legajo: '203002', apellido: 'Ejemplo', nombre: 'Carlos', activo: true }],
   2: [],
-  3: [{ legajo: '202801', apellido: 'Ficticio', nombre: 'Bruno', activo: true }],
+  3: [{ id: 3, legajo: '202801', apellido: 'Ficticio', nombre: 'Bruno', activo: true }],
   4: [],
 };
 const EGRESO = { 1: 2030, 2: 2029, 3: 2028, 4: 2027 };
 const ALFA = 'abcdefghjkmnpqrstuvwxyz23456789';
+let sec2 = 50;
 const claveDemo = () => Array.from({ length: 8 }, () => ALFA[Math.floor(Math.random() * ALFA.length)]).join('');
 
 let actual = null;
@@ -113,7 +114,7 @@ export async function altaAlumnos(cursoId, alumnos) {
     n += 1;
     const legajo = `${egreso}${String(n).padStart(2, '0')}`;
     const clave = claveDemo();
-    curso.push({ legajo, apellido, nombre, activo: true });
+    curso.push({ id: ++sec2, legajo, apellido, nombre, activo: true });
     USUARIOS[`${legajo}@${DOMINIO_ALUMNOS}`] = { id: 'a-' + legajo, clave, debe: true, perfil: { nombre, apellido, rol: 'alumno' }, legajo, cursoId, curso: ['4.° año 2027', '5.° año 2027', '6.° año 2027', '7.° año 2027'][cursoId - 1], materias: [] };
     return { legajo, apellido, nombre, clave };
   });
@@ -140,7 +141,14 @@ const CLASES = [
     estado: 'publicada',
     recursos: [{ id: 1, tipo: 'apunte', titulo: 'Apunte · Oferta y demanda', ruta: 'demo-apunte', peso: 820000, orden: 1 },
                { id: 2, tipo: 'guia_docente', titulo: 'Guía docente · Clase 1', ruta: 'demo-guia', peso: 640000, orden: 2 }],
-    actividades: [{ id: 11, titulo: 'Tarea para la carpeta', consigna: 'Copiá en tu carpeta el cuadro de precios de la feria y **dibujá** la curva de oferta y la de demanda. Marcá el punto de equilibrio.', vence_en: dias(5), fotos_max: 3, orden: 1, entregas: {} }],
+    actividades: [{ id: 11, tipo: 'tarea_carpeta', titulo: 'Tarea para la carpeta', consigna: 'Copiá en tu carpeta el cuadro de precios de la feria y **dibujá** la curva de oferta y la de demanda. Marcá el punto de equilibrio.', vence_en: dias(5), fotos_max: 3, orden: 1, entregas: {} },
+      { id: 21, tipo: 'practica', titulo: '¿Entendiste oferta y demanda?', consigna: 'Respondé estas preguntas. Vale el mejor de tus intentos.', vence_en: dias(10), orden: 2, entregas: {},
+        cuenta_nota: true, intentos_max: 3, mostrar_correccion: true, periodo_id: 1, intentos: [],
+        items: [
+          { id: 211, orden: 1, tipo: 'opcion', enunciado: 'En junio hay muchos cajones de mandarina en la feria. ¿Qué pasa con el precio?', opciones: ['Sube', 'Baja', 'No cambia'], puntaje: 1 },
+          { id: 212, orden: 2, tipo: 'vf', enunciado: 'El punto de equilibrio es donde se cruzan la oferta y la demanda.', opciones: null, puntaje: 1 },
+          { id: 213, orden: 3, tipo: 'corta', enunciado: 'Si llueve una semana y no se puede cosechar, la oferta…', opciones: null, puntaje: 1 },
+        ] }],
   },
   { id: 2, dictado_id: 1, numero: 2, fecha: null, titulo: 'Controles de precios', tema: 'Mercado', objetivos: '', contenido: 'Borrador de la clase 2.', estado: 'borrador', recursos: [],
     actividades: [{ id: 12, titulo: 'Tarea para la carpeta', consigna: 'Buscá un ejemplo de precio máximo en tu comunidad.', vence_en: null, fotos_max: 2, orden: 1, entregas: {} }] },
@@ -155,7 +163,8 @@ const visibleAlumno = (c) => c.estado === 'publicada' && cursoDeDictado(c.dictad
 const espera = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 const vista = (c, legajo) => ({
   ...c, recursos: c.recursos.filter((r) => !legajo || r.tipo !== 'guia_docente'),
-  actividades: c.actividades.map((a) => ({ ...a, entregas: legajo ? (a.entregas[legajo] ? [a.entregas[legajo]] : []) : Object.values(a.entregas) })),
+  actividades: c.actividades.map((a) => ({ ...a, entregas: legajo ? (a.entregas[legajo] ? [a.entregas[legajo]] : []) : Object.values(a.entregas),
+    items: a.items ?? [], intentos: (a.intentos ?? []).filter((i) => !legajo || i.legajo === legajo) })),
 });
 
 export async function clasesAlumno() {
@@ -240,3 +249,86 @@ export async function quitarFotoPerfil() {
   return { data: null };
 }
 export function limpiarFotosBajas() {}
+
+
+// =================== Práctica y notas (demo) ===================
+const CLAVES = {
+  211: { correcta: 1, explicacion: 'Con mucha oferta, los vendedores bajan el precio para vender todo.' },
+  212: { correcta: true, explicacion: 'Ahí la cantidad que se ofrece es igual a la que se pide.' },
+  213: { correcta: ['baja', 'disminuye', 'se reduce'], explicacion: 'Hay menos fruta para vender: la oferta baja.' },
+};
+const normalizar = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+const PERIODOS = [{ id: 1, orden: 1, nombre: '1.er cuatrimestre' }, { id: 2, orden: 2, nombre: '2.° cuatrimestre' }];
+const NP = {}, TRAB = [], NT = {}, EXF = {}, PUB = {};
+let idt = 500;
+
+export async function rendirPractica(actividadId, respuestas) {
+  await espera(300);
+  const [, a] = actividadPorId(actividadId);
+  const mios = a.intentos.filter((i) => i.legajo === actual.legajo);
+  if (a.intentos_max && mios.length >= a.intentos_max) return { error: `Ya usaste los ${a.intentos_max} intentos de esta práctica` };
+  let p = 0, max = 0;
+  const detalle = a.items.map((it) => {
+    const k = CLAVES[it.id]; const v = respuestas[it.id];
+    const ok = it.tipo === 'corta' ? k.correcta.some((r) => normalizar(r) === normalizar(v)) : v === k.correcta;
+    max += it.puntaje; if (ok) p += it.puntaje;
+    return { item_id: it.id, valor: v, correcta: ok, respuesta_correcta: a.mostrar_correccion ? (it.tipo === 'corta' ? k.correcta[0] : k.correcta) : null, explicacion: a.mostrar_correccion ? k.explicacion : null };
+  });
+  const nota = Math.max(1, Math.round(1000 * p / max) / 100);
+  const intento = { id: ++idt, numero: mios.length + 1, nota, entregado_en: new Date().toISOString(), legajo: actual.legajo, alumno_id: alumnoIdDe(actual.legajo), detalle };
+  a.intentos.push(intento);
+  return { data: { intento_id: intento.id, numero: intento.numero, puntaje: p, puntaje_max: max, nota, quedan: a.intentos_max ? a.intentos_max - mios.length - 1 : null, detalle: detalle.map(({ valor, ...d }) => d) } };
+}
+export async function detalleIntento(id) {
+  for (const c of CLASES) for (const a of c.actividades) for (const i of a.intentos ?? []) if (i.id === id) return { data: { ...i } };
+  return { error: 'Intento no disponible' };
+}
+export async function clavesDePractica(ids) { return Object.fromEntries(ids.filter((i) => CLAVES[i]).map((i) => [i, { item_id: i, ...CLAVES[i] }])); }
+
+const alumnoIdDe = (legajo) => Object.values(ALUMNOS).flat().find((a) => a.legajo === legajo)?.id;
+export async function periodosDelDictado() { return PERIODOS; }
+function calcular(d, p) {
+  const tareas = CLASES.filter((c) => c.dictado_id === d && c.estado === 'publicada').flatMap((c) => c.actividades).filter((a) => a.tipo !== 'practica' && p === 1);
+  const practicas = CLASES.filter((c) => c.dictado_id === d).flatMap((c) => c.actividades).filter((a) => a.tipo === 'practica' && a.cuenta_nota && a.periodo_id === p);
+  return (ALUMNOS[d] ?? []).filter((a) => a.activo).map((al) => {
+    const np = NP[`${d}-${p}-${al.id}`] ?? {};
+    const visadas = tareas.filter((t) => t.entregas[al.legajo]?.estado === 'visada').length;
+    const trabajos = [
+      ...TRAB.filter((t) => t.d === d && t.p === p).map((t) => ({ titulo: t.titulo, nota: NT[`${t.id}-${al.id}`] })).filter((x) => x.nota != null),
+      ...practicas.map((a) => ({ titulo: a.titulo, nota: Math.max(...a.intentos.filter((i) => i.legajo === al.legajo).map((i) => i.nota)) })).filter((x) => Number.isFinite(x.nota)),
+    ];
+    const trabajo = trabajos.length ? Math.round(100 * trabajos.reduce((s, x) => s + x.nota, 0) / trabajos.length) / 100 : null;
+    const carpeta = np.compl != null && np.prol != null ? Math.max(1, np.compl + np.prol) : null;
+    const nota = carpeta != null && np.examen != null && trabajo != null ? Math.round(100 * (carpeta + np.examen + trabajo) / 3) / 100 : null;
+    return { alumno_id: al.id, legajo: al.legajo, apellido: al.apellido, nombre: al.nombre, foto_ruta: al.foto_ruta ?? null,
+      tareas_total: tareas.length, tareas_visadas: visadas, completitud_sugerida: tareas.length ? Math.round(60 * visadas / tareas.length) / 10 : null,
+      carpeta_completitud: np.compl ?? null, carpeta_prolijidad: np.prol ?? null, carpeta, examen: np.examen ?? null, trabajo, trabajos, nota,
+      promedio: nota == null ? null : Math.floor(nota + 0.5), observacion: np.obs ?? null };
+  });
+}
+export async function planillaPeriodo(d, p) { await espera(); return { filas: calcular(d, p) }; }
+export async function planillaAnual(d) {
+  await espera();
+  const a = calcular(d, 1), b = calcular(d, 2);
+  return { filas: a.map((x) => { const y = b.find((z) => z.alumno_id === x.alumno_id);
+    const pt = x.promedio != null && y?.promedio != null ? (x.promedio + y.promedio) / 2 : null;
+    return { alumno_id: x.alumno_id, legajo: x.legajo, apellido: x.apellido, nombre: x.nombre, prom1: x.promedio, prom2: y?.promedio ?? null,
+      promedio_terminos: pt, llega: pt == null ? null : pt >= 7, diciembre: EXF[`${d}-${x.alumno_id}-diciembre`] ?? null, marzo: EXF[`${d}-${x.alumno_id}-marzo`] ?? null }; }) };
+}
+export async function trabajosDelPeriodo(d, p) {
+  const t = TRAB.filter((x) => x.d === d && x.p === p);
+  return { trabajos: t.map(({ id, titulo }) => ({ id, titulo })), notas: Object.fromEntries(Object.entries(NT)) };
+}
+export async function estaPublicado(d, p) { return Boolean(PUB[`${d}-${p}`]); }
+export async function guardarNotaPeriodo(d, p, alumno, compl, prol, examen, obs) { NP[`${d}-${p}-${alumno}`] = { compl, prol, examen, obs }; return { data: 1 }; }
+export async function crearTrabajo(d, p, titulo) { TRAB.push({ id: ++idt, d, p, titulo }); return { data: idt }; }
+export async function guardarNotaTrabajo(t, alumno, nota) { NT[`${t}-${alumno}`] = nota; return { data: 1 }; }
+export async function guardarExamenFinal(d, alumno, inst, nota) { EXF[`${d}-${alumno}-${inst}`] = nota; return { data: 1 }; }
+export async function publicarNotas(d, p, pub) { PUB[`${d}-${p}`] = pub; return { data: null }; }
+export async function misNotas() {
+  const d = actual.cursoId; const id = alumnoIdDe(actual.legajo);
+  return { notas: PERIODOS.filter((p) => PUB[`${d}-${p.id}`]).map((p) => {
+    const f = calcular(d, p.id).find((x) => x.alumno_id === id) ?? {};
+    return { materia: 'Economía', periodo: p.nombre, orden: p.orden, carpeta: f.carpeta, examen: f.examen, trabajo: f.trabajo, trabajos: f.trabajos, nota: f.nota, promedio: f.promedio };
+  }) };
+}

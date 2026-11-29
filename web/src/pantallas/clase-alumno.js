@@ -1,5 +1,6 @@
 import { claseCompleta, urlsFirmadas, abrirEntrega, subirFoto, quitarFoto, entregarTarea } from '../sesion.js';
 import { h, md, fechaCorta, fechaHora, estadoTarea } from '../util.js';
+import { bloquePracticaAlumno } from './practica.js';
 
 const NOMBRE_RECURSO = { apunte: 'Apunte', presentacion: 'Presentación', otro: 'Material' };
 
@@ -27,7 +28,8 @@ export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
     </section>`;
   raiz.querySelector('#volver').onclick = alVolver;
   const cont = raiz.querySelector('#actividades');
-  c.actividades.forEach((a) => cont.appendChild(bloqueTarea(a, urlFot, () => pantallaClaseAlumno(raiz, claseId, alVolver))));
+  const recargar = () => pantallaClaseAlumno(raiz, claseId, alVolver);
+  c.actividades.forEach((a) => cont.appendChild(a.tipo === 'practica' ? bloquePracticaAlumno(a, recargar) : bloqueTarea(a, urlFot, recargar)));
 }
 
 function bloqueTarea(a, urlFot, recargar) {

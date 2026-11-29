@@ -173,3 +173,60 @@ textarea:focus { outline: 3px solid var(--celeste); border-color: var(--verde); 
 .alumnos li { gap: 10px; }
 .alumnos li .crece { flex: 1; }
 .fila-entrega { gap: 10px; }
+
+/* ===== Práctica ===== */
+.marcador { display: flex; align-items: baseline; gap: 10px; background: #f3f8f9; border-radius: 12px; padding: 10px 14px; margin: 10px 0; }
+.marcador span { font-family: Oswald, sans-serif; text-transform: uppercase; color: var(--gris); }
+.marcador b { font-family: "Rubik Dirt", Impact, sans-serif; font-weight: 400; font-size: 1.8rem; color: var(--tinta); }
+.marcador.grande { flex-direction: column; align-items: center; gap: 0; }
+.marcador.grande b { font-size: 3rem; line-height: 1.1; }
+.marcador small { color: var(--gris); }
+.intentos { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.cuestionario fieldset { border: 0; border-top: 1px solid #e3e8e5; padding: 14px 0 6px; margin: 0; }
+.cuestionario legend { font-weight: 700; padding: 0; margin-bottom: 8px; line-height: 1.4; }
+.cuestionario .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--tinta); color: #fff; font-size: .85rem; margin-right: 4px; }
+.opcion { display: flex; align-items: center; gap: 10px; font-weight: 400; margin: 6px 0; padding: 12px; border: 2px solid #d5dbd8; border-radius: 10px; cursor: pointer; }
+.opcion:has(input:checked) { border-color: var(--tinta); background: #f3f8f9; }
+.opcion input { width: 22px; height: 22px; margin: 0; accent-color: var(--tinta); }
+.vf { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.correccion { padding-left: 0; list-style: none; margin: 10px 0; }
+.correccion li { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; }
+.correccion li.bien { background: #e3f3df; }
+.correccion li.mal { background: #fde8e3; }
+.correccion em { color: var(--gris); font-size: .92rem; }
+.gris { color: var(--gris) !important; font-weight: 400 !important; }
+
+/* ===== Notas ===== */
+.pestanias.chicas { margin-top: 0; }
+.pestanias.chicas button { font-size: .9rem; padding: 8px 4px; }
+.trabajos-bar { display: flex; flex-direction: column; gap: 8px; background: #f3f8f9; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: .95rem; }
+.en-linea { display: flex; gap: 8px; align-items: center; }
+.en-linea input { flex: 1; padding: 10px; font-size: 1rem; }
+.planilla { list-style: none; padding: 0; margin: 8px 0; }
+.planilla > li { border-bottom: 1px solid #e3e8e5; }
+.planilla summary { display: flex; align-items: center; gap: 10px; padding: 10px 2px; cursor: pointer; list-style: none; }
+.planilla summary::-webkit-details-marker { display: none; }
+.planilla summary .crece { flex: 1; display: flex; flex-direction: column; }
+.editor-nota { padding: 4px 2px 16px; }
+.grilla-notas { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 12px; }
+.grilla-notas label, .editor-nota > label { margin: 10px 0 4px; font-size: .95rem; }
+.grilla-notas input, .editor-nota input { padding: 10px; font-size: 1.05rem; margin-top: 4px; }
+.grilla-notas small.gris { display: block; font-size: .78rem; margin-top: 4px; }
+.fila-anual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 2px; }
+.fila-anual .crece { flex: 1; display: flex; flex-direction: column; min-width: 160px; }
+.finales { width: 100%; }
+.finales label { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .9rem; }
+.finales input { width: 70px; flex: none; }
+
+/* ===== Mi progreso ===== */
+.progreso { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.progreso > div { background: #f3f8f9; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.progreso span { font-family: Oswald, sans-serif; text-transform: uppercase; font-size: .85rem; color: var(--gris); }
+.progreso b { font-family: "Rubik Dirt", Impact, sans-serif; font-weight: 400; font-size: 1.7rem; color: var(--tinta); }
+.progreso i { display: block; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--verde-2) var(--p), #dfe6e4 var(--p)); }
+.progreso small { color: var(--gris); font-size: .8rem; }
+.mis-notas { width: 100%; border-collapse: collapse; margin: 12px 0 4px; font-size: .95rem; }
+.mis-notas th, .mis-notas td { padding: 8px 4px; border-bottom: 1px solid #e3e8e5; text-align: right; }
+.mis-notas thead th { font-family: Oswald, sans-serif; text-transform: uppercase; font-size: .78rem; color: var(--gris); font-weight: 500; }
+.mis-notas tbody th { text-align: left; font-weight: 600; }
+.ok-texto { color: #1b6a12; font-weight: 600; }

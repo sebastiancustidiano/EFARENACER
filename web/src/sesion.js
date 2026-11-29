@@ -104,7 +104,7 @@ export async function alumnosDelCurso(cursoId) {
     .eq('curso_id', cursoId);
   if (error) return { error: 'No se pudo leer la lista de alumnos.' };
   const lista = (data ?? []).map((i) => ({
-    legajo: i.alumnos?.legajo, activo: i.alumnos?.activo, estado: i.estado,
+    id: i.alumnos?.id, legajo: i.alumnos?.legajo, activo: i.alumnos?.activo, estado: i.estado,
     nombre: i.alumnos?.perfiles?.nombre, apellido: i.alumnos?.perfiles?.apellido, foto_ruta: i.alumnos?.perfiles?.foto_ruta,
   }));
   lista.sort((a, b) => (a.apellido + a.nombre).localeCompare(b.apellido + b.nombre, 'es'));
@@ -136,7 +136,7 @@ const limpiarError = (m) => (m ?? 'No se pudo completar.').replace(/^.*?:\s*(?=[
 // Alumno: clases publicadas de su curso, con el estado de sus tareas (RLS filtra todo).
 export async function clasesAlumno() {
   const { data, error } = await sb.from('clases')
-    .select('id, numero, fecha, titulo, tema, actividades(id, titulo, vence_en, entregas(estado))')
+    .select('id, numero, fecha, titulo, tema, actividades(id, tipo, titulo, vence_en, cuenta_nota, entregas(estado), intentos(nota))')
     .order('numero', { ascending: false });
   return error ? { error: 'No se pudieron leer las clases.' } : { clases: data ?? [] };
 }
@@ -146,13 +146,16 @@ export async function claseCompleta(id) {
   const { data, error } = await sb.from('clases')
     .select(`id, dictado_id, numero, fecha, titulo, tema, objetivos, contenido, estado,
       recursos(id, tipo, titulo, ruta, peso, orden),
-      actividades(id, titulo, consigna, vence_en, fotos_max, orden,
+      actividades(id, tipo, titulo, consigna, vence_en, fotos_max, orden, cuenta_nota, intentos_max, mostrar_correccion,
         entregas(id, estado, entregada_en, fuera_de_termino, comentario_alumno,
-          entrega_fotos(id, ruta), devoluciones(resultado, comentario, fecha)))`)
+          entrega_fotos(id, ruta), devoluciones(resultado, comentario, fecha)),
+        items(id, orden, tipo, enunciado, opciones, puntaje),
+        intentos(id, numero, nota, entregado_en, alumno_id))`)
     .eq('id', id).maybeSingle();
   if (error || !data) return { error: 'No se pudo abrir la clase.' };
   data.recursos?.sort((a, b) => a.orden - b.orden);
   data.actividades?.sort((a, b) => a.orden - b.orden);
+  data.actividades?.forEach((a) => { a.items?.sort((x, y) => x.orden - y.orden); a.intentos?.sort((x, y) => x.numero - y.numero); });
   return { clase: data };
 }
 
@@ -250,4 +253,51 @@ export async function quitarFotoPerfil() {
 // Limpieza de fotos de alumnos dados de baja o egresados (solo admin; no bloquea la pantalla).
 export function limpiarFotosBajas() {
   sb.functions.invoke('admin-usuarios', { body: { accion: 'limpiar_fotos' } }).catch(() => {});
+}
+
+// =================== Práctica ===================
+export const rendirPractica = (actividadId, respuestas) => rpc('rendir_practica', { p_actividad: actividadId, p_respuestas: respuestas });
+export const detalleIntento = (intentoId) => rpc('detalle_intento', { p_intento: intentoId });
+
+// Claves de una práctica (solo docente; RLS devuelve vacío a un alumno)
+export async function clavesDePractica(itemIds) {
+  if (!itemIds.length) return {};
+  const { data } = await sb.from('items_clave').select('item_id, correcta, explicacion').in('item_id', itemIds);
+  return Object.fromEntries((data ?? []).map((k) => [k.item_id, k]));
+}
+
+// =================== Notas ===================
+export async function periodosDelDictado(dictadoId) {
+  const { data } = await sb.from('dictados').select('cursos(ciclos_lectivos(periodos(id, orden, nombre, fecha_inicio, fecha_fin)))').eq('id', dictadoId).maybeSingle();
+  return (data?.cursos?.ciclos_lectivos?.periodos ?? []).sort((a, b) => a.orden - b.orden);
+}
+export async function planillaPeriodo(dictadoId, periodoId) {
+  const { data, error } = await sb.rpc('planilla', { p_dictado: dictadoId, p_periodo: periodoId });
+  return error ? { error: 'No se pudo leer la planilla.' } : { filas: data ?? [] };
+}
+export async function planillaAnual(dictadoId) {
+  const { data, error } = await sb.rpc('planilla_anual', { p_dictado: dictadoId });
+  return error ? { error: 'No se pudo leer el resumen anual.' } : { filas: data ?? [] };
+}
+export async function trabajosDelPeriodo(dictadoId, periodoId) {
+  const { data: t } = await sb.from('trabajos_calificables').select('id, titulo').eq('dictado_id', dictadoId).eq('periodo_id', periodoId).order('id');
+  const ids = (t ?? []).map((x) => x.id);
+  const { data: n } = ids.length ? await sb.from('notas_trabajo').select('trabajo_id, alumno_id, nota, fecha').in('trabajo_id', ids).order('fecha', { ascending: false }) : { data: [] };
+  const ultima = {};
+  for (const x of n ?? []) { const k = `${x.trabajo_id}-${x.alumno_id}`; if (!(k in ultima)) ultima[k] = x.nota; }
+  return { trabajos: t ?? [], notas: ultima };
+}
+export async function estaPublicado(dictadoId, periodoId) {
+  const { data } = await sb.from('publicaciones_notas').select('publicada').eq('dictado_id', dictadoId).eq('periodo_id', periodoId).maybeSingle();
+  return Boolean(data?.publicada);
+}
+export const guardarNotaPeriodo = (d, p, alumno, completitud, prolijidad, examen, observacion) =>
+  rpc('guardar_nota_periodo', { p_dictado: d, p_periodo: p, p_alumno: alumno, p_completitud: completitud, p_prolijidad: prolijidad, p_examen: examen, p_observacion: observacion || null });
+export const crearTrabajo = (d, p, titulo) => rpc('crear_trabajo', { p_dictado: d, p_periodo: p, p_titulo: titulo });
+export const guardarNotaTrabajo = (trabajo, alumno, nota) => rpc('guardar_nota_trabajo', { p_trabajo: trabajo, p_alumno: alumno, p_nota: nota });
+export const guardarExamenFinal = (d, alumno, instancia, nota) => rpc('guardar_examen_final', { p_dictado: d, p_alumno: alumno, p_instancia: instancia, p_nota: nota });
+export const publicarNotas = (d, p, publicar) => rpc('publicar_notas', { p_dictado: d, p_periodo: p, p_publicar: publicar });
+export async function misNotas() {
+  const { data, error } = await sb.rpc('mis_notas');
+  return error ? { error: 'No se pudieron leer tus notas.' } : { notas: data ?? [] };
 }
