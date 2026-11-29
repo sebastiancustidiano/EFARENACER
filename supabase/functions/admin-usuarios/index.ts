@@ -1,4 +1,4 @@
-// admin-usuarios · Edge Function · Aula Virtual EFA Renacer · v0.2 (borrador, sin desplegar)
+// admin-usuarios · Edge Function · Aula Virtual EFA Renacer · v0.3
 // Altas de alumnos y reseteo de clave. Solo la puede usar un docente ADMIN activo.
 // Las claves iniciales se devuelven UNA vez para imprimir: no se guardan en la base, ni en logs, ni en el repo.
 //
@@ -10,6 +10,7 @@
 //   { "accion": "alta_alumnos", "curso_id": 1, "alumnos": [{ "apellido": "Pérez", "nombre": "Ana" }] }
 //   { "accion": "resetear_clave", "legajo": "203001" }
 //   { "accion": "limpiar_fotos" }   (borra fotos de perfil de alumnos dados de baja o egresados)
+//   { "accion": "eliminar_alumnos", "alumnos": [12, 13] }   (solo cargas equivocadas, sin actividad)
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = {
@@ -119,6 +120,21 @@ Deno.serve(async (req) => {
       await admin.from("fotos_por_borrar").delete().in("ruta", rutas);
     }
     return json({ borradas: rutas.length });
+  }
+
+  // Elimina alumnos cargados por error. La base se niega si el alumno tiene actividad.
+  if (pedido.accion === "eliminar_alumnos") {
+    const ids = (Array.isArray(pedido.alumnos) ? pedido.alumnos : []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    if (ids.length === 0 || ids.length > 99) return json({ error: "Lista de alumnos inválida" }, 400);
+    const eliminados: number[] = [], errores: Array<{ id: number; error: string }> = [];
+    for (const id of ids) {
+      const { data: userId, error } = await admin.rpc("eliminar_alumno_sin_actividad", { p_alumno: id, p_actor: actor });
+      if (error) { errores.push({ id, error: error.message }); continue; }
+      const { error: e2 } = await admin.auth.admin.deleteUser(userId as string);
+      if (e2) { errores.push({ id, error: `Se borró del aula pero no su cuenta de acceso: ${e2.message}` }); continue; }
+      eliminados.push(id);
+    }
+    return json({ eliminados, errores });
   }
 
   return json({ error: "Acción desconocida" }, 400);

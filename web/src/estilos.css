@@ -300,3 +300,16 @@ table { max-width: 100%; }
   .acciones-barra { gap: 6px; }
 }
 .btn-chico { max-width: 100%; white-space: normal; text-align: center; }
+
+/* Panel de corrección de alumnos (admin) */
+.alumnos li { flex-wrap: wrap; }
+.panel-alumno { flex-basis: 100%; background: #f6f9fa; border-radius: 10px; padding: 10px 12px; margin-top: 6px; }
+.panel-alumno[hidden] { display: none; }
+.corregir { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.corregir label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 140px; font-size: .9rem; font-weight: 600; }
+.corregir input { padding: 8px 10px; font-size: 1rem; }
+.acciones-alumno { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.acciones-alumno [data-eliminar] { border-color: var(--rojo); color: var(--rojo); }
+.marca-borrar { width: 22px; height: 22px; flex: none; }
+.alumnos li .acciones-alumno, .alumnos li .corregir { flex-direction: row; }
+.acciones-alumno [data-eliminar][data-seguro] { color: #fff; }

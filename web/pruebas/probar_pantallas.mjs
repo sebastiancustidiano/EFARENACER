@@ -237,6 +237,7 @@ try {
   await otro.page.goto(BASE); await otro.page.waitForSelector('#f-ingreso');
   await otro.page.fill('#usuario', '203001'); await otro.page.fill('#clave', 'Mandarina27'); await otro.page.click('text=Entrar');
   await otro.page.waitForSelector('text=Hola, Ana');
+  await page.locator('.alumnos li', { hasText: 'Legajo 203001' }).locator('[data-editar]').click();
   await page.click('[data-legajo="203001"]');
   ok((await page.textContent('[data-legajo="203001"]')).includes('Seguro'), 'clave nueva: pide confirmar con un segundo toque');
   await page.click('[data-legajo="203001"]');

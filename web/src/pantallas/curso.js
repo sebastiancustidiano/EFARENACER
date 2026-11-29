@@ -1,4 +1,4 @@
-import { alumnosDelCurso, altaAlumnos, resetearClave, clasesDelDictado, urlsFirmadas, limpiarFotosBajas } from '../sesion.js';
+import { alumnosDelCurso, altaAlumnos, resetearClave, clasesDelDictado, urlsFirmadas, limpiarFotosBajas, corregirAlumno, bajaAlumno, eliminarAlumnos } from '../sesion.js';
 import { h, parsearLista, fechaCorta, avatar } from '../util.js';
 import { pantallaClaseDocente } from './clase-docente.js';
 import { pantallaNotas } from './notas.js';
@@ -31,7 +31,7 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
   let turno = 0;
   const activarPestanias = () => {
     raiz.querySelector('#tab-clases')?.addEventListener('click', clases);
-    raiz.querySelector('#tab-alumnos')?.addEventListener('click', lista);
+    raiz.querySelector('#tab-alumnos')?.addEventListener('click', () => lista());
     raiz.querySelector('#tab-notas')?.addEventListener('click', notas);
     raiz.querySelector('#tab-consultas')?.addEventListener('click', consultas);
     globo();
@@ -89,7 +89,7 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
       pantallaClaseDocente(raiz, { claseId: cl[b.dataset.i].id, curso }, clases)));
   }
 
-  async function lista() {
+  async function lista(modo = '', aviso = '') {
     const mio = ++turno;
     raiz.innerHTML = `<section class="tarjeta">${titulo}${pestanias('alumnos')}<p class="espera">Cargando alumnos…</p></section>`;
     const r = await alumnosDelCurso(curso.id);
@@ -97,32 +97,109 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
     const fotos = await urlsFirmadas('perfiles', filas.map((a) => a.foto_ruta).filter(Boolean));
     if (mio !== turno) return;
     if (esAdmin) limpiarFotosBajas();
+    const borrar = modo === 'borrar';
     raiz.innerHTML = `
       <section class="tarjeta">
         ${titulo}${pestanias('alumnos')}
         ${r.error ? `<p class="error">${h(r.error)}</p>` : ''}
-        <h2>Alumnos (${filas.length})</h2>
-        ${filas.length ? `<ul class="alumnos">${filas.map((a) => `
-          <li class="${a.activo ? '' : 'inactivo'}">
+        ${aviso ? `<p class="ok-texto">${aviso}</p>` : ''}
+        <h2>Alumnos (${filas.filter((a) => a.activo).length}${filas.some((a) => !a.activo) ? ` + ${filas.filter((a) => !a.activo).length} de baja` : ''})</h2>
+        ${borrar ? '<p class="aviso"><b>Eliminar alumnos cargados por error.</b> Marcá los que querés borrar. Se borran del todo, con su usuario. Solo se puede si el alumno no tiene ninguna actividad (tareas, prácticas, notas o consultas); si la tiene, dalo de baja.</p>' : ''}
+        ${filas.length ? `<ul class="alumnos">${filas.map((a, i) => `
+          <li class="${a.activo ? '' : 'inactivo'}" data-i="${i}">
+            ${borrar ? `<input type="checkbox" class="marca-borrar" value="${a.id}" aria-label="Eliminar a ${h(a.apellido)}, ${h(a.nombre)}">` : ''}
             ${avatar(fotos[a.foto_ruta], a.nombre, a.apellido)}
             <div class="crece"><strong>${h(a.apellido)}, ${h(a.nombre)}</strong><span>Legajo ${h(a.legajo)}${a.activo ? '' : ' · dado de baja'}</span></div>
-            ${esAdmin && a.activo ? `<button class="btn-chico" data-legajo="${h(a.legajo)}">Reiniciar clave</button>` : ''}
+            ${esAdmin && !borrar ? '<button class="btn-chico" data-editar>Editar</button>' : ''}
+            <div class="panel-alumno" hidden></div>
           </li>`).join('')}</ul>`
           : '<div class="vacio"><p>Todavía no hay alumnos en este curso.</p></div>'}
+        <p class="error" id="err-alumnos" hidden></p>
         <div id="reseteo"></div>
-        ${esAdmin ? '<button class="btn" id="alta">Dar de alta alumnos</button>' : ''}
-        <button class="btn sec" id="volver">Volver</button>
+        ${esAdmin && borrar ? '<button class="btn" id="borrar-sel" disabled>Eliminar seleccionados</button><button class="btn sec" id="cancelar-borrar">Cancelar</button>' : ''}
+        ${esAdmin && !borrar ? '<button class="btn" id="alta">Dar de alta alumnos</button>' : ''}
+        ${esAdmin && !borrar && filas.length ? '<button class="btn sec" id="modo-borrar">Eliminar alumnos cargados por error</button>' : ''}
+        ${borrar ? '' : '<button class="btn sec" id="volver">Volver</button>'}
       </section>`;
-    raiz.querySelector('#volver').addEventListener('click', alVolver);
+    raiz.querySelector('#volver')?.addEventListener('click', alVolver);
     activarPestanias();
+    const err = raiz.querySelector('#err-alumnos');
+    const mostrarError = (m) => { err.textContent = m; err.hidden = false; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
     raiz.querySelector('#alta')?.addEventListener('click', formularioAlta);
-    raiz.querySelectorAll('[data-legajo]').forEach((b) => b.addEventListener('click', () => pedirReseteo(b)));
+    raiz.querySelector('#modo-borrar')?.addEventListener('click', () => lista('borrar'));
+    raiz.querySelector('#cancelar-borrar')?.addEventListener('click', () => lista());
+    raiz.querySelectorAll('[data-editar]').forEach((b) => b.addEventListener('click', () => panelAlumno(b.closest('li'), filas[b.closest('li').dataset.i], mostrarError)));
+
+    // Eliminación de varios a la vez (con confirmación de dos toques)
+    const btnSel = raiz.querySelector('#borrar-sel');
+    if (btnSel) {
+      const marcados = () => [...raiz.querySelectorAll('.marca-borrar:checked')].map((x) => Number(x.value));
+      raiz.querySelectorAll('.marca-borrar').forEach((x) => x.addEventListener('change', () => {
+        const n = marcados().length; btnSel.disabled = !n; delete btnSel.dataset.seguro;
+        btnSel.textContent = n ? `Eliminar ${n} alumno${n > 1 ? 's' : ''}` : 'Eliminar seleccionados';
+      }));
+      btnSel.addEventListener('click', async () => {
+        const ids = marcados(); if (!ids.length) return;
+        if (!btnSel.dataset.seguro) { btnSel.dataset.seguro = '1'; btnSel.textContent = `¿Seguro? Se borran ${ids.length} del todo. Tocá otra vez`; return; }
+        btnSel.disabled = true; btnSel.textContent = 'Eliminando…';
+        const x = await eliminarAlumnos(ids);
+        if (x.error) { btnSel.disabled = false; delete btnSel.dataset.seguro; btnSel.textContent = `Eliminar ${ids.length}`; return mostrarError(x.error); }
+        const nombreDe = (id) => { const a = filas.find((f) => f.id === id); return a ? `${a.apellido}, ${a.nombre}` : `#${id}`; };
+        const msj = `${x.eliminados.length} eliminado${x.eliminados.length === 1 ? '' : 's'}.`
+          + (x.errores.length ? ` No se eliminaron: ${x.errores.map((e) => `${h(nombreDe(e.id))} (${h(e.error.replace(/^.*?No se puede eliminar: /, ''))})`).join('; ')}.` : '');
+        lista('', msj);
+      });
+    }
+  }
+
+  // Panel de un alumno: corregir nombre, reiniciar clave, baja/reactivar, eliminar.
+  function panelAlumno(li, a, mostrarError) {
+    const panel = li.querySelector('.panel-alumno');
+    if (!panel.hidden) { panel.hidden = true; return; }
+    raiz.querySelectorAll('.panel-alumno').forEach((p) => { p.hidden = true; });
+    panel.hidden = false;
+    panel.innerHTML = `
+      <form class="corregir">
+        <label>Apellido<input name="apellido" value="${h(a.apellido)}" maxlength="80" autocomplete="off"></label>
+        <label>Nombre<input name="nombre" value="${h(a.nombre)}" maxlength="80" autocomplete="off"></label>
+        <button class="btn-chico">Guardar nombre</button>
+      </form>
+      <div class="acciones-alumno">
+        ${a.activo ? `<button class="btn-chico" data-legajo="${h(a.legajo)}">Reiniciar clave</button>` : ''}
+        <button class="btn-chico" data-baja>${a.activo ? 'Dar de baja' : 'Reactivar'}</button>
+        <button class="btn-chico" data-eliminar>Eliminar (carga equivocada)</button>
+      </div>
+      <p class="nota">${a.activo ? '<b>Dar de baja</b>: deja de figurar en las planillas y no puede usar el aula; se guarda todo lo que hizo. <b>Eliminar</b>: lo borra del todo; solo si no tiene ninguna actividad.' : 'Dado de baja: tocá <b>Reactivar</b> para que vuelva al curso con todo su historial.'}</p>`;
+    panel.querySelector('.corregir').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const f = ev.target; const x = await corregirAlumno(a.id, f.apellido.value, f.nombre.value);
+      x.error ? mostrarError(x.error) : lista('', `Corregido: ${h(f.apellido.value.trim())}, ${h(f.nombre.value.trim())}.`);
+    });
+    panel.querySelector('[data-legajo]')?.addEventListener('click', (ev) => pedirReseteo(ev.currentTarget));
+    const dosToques = (b, texto, accion) => b.addEventListener('click', async () => {
+      if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = texto; return; }
+      b.disabled = true; await accion();
+    });
+    dosToques(panel.querySelector('[data-baja]'), a.activo ? '¿Seguro? Tocá otra vez para darlo de baja' : '¿Reactivar? Tocá otra vez', async () => {
+      const x = await bajaAlumno(a.id, a.activo);
+      x.error ? mostrarError(x.error) : lista('', `${h(a.apellido)}, ${h(a.nombre)}: ${a.activo ? 'dado de baja' : 'reactivado'}.`);
+    });
+    dosToques(panel.querySelector('[data-eliminar]'), '¿Seguro? Se borra del todo. Tocá otra vez', async () => {
+      const x = await eliminarAlumnos([a.id]);
+      if (x.error) { const be = panel.querySelector('[data-eliminar]'); delete be.dataset.seguro; be.disabled = false; be.textContent = 'Eliminar (carga equivocada)'; return mostrarError(x.error); }
+      if (x.errores?.length) {
+        const be = panel.querySelector('[data-eliminar]');
+        delete be.dataset.seguro; be.disabled = false; be.textContent = 'Eliminar (carga equivocada)';
+        return mostrarError(x.errores[0].error);
+      }
+      lista('', `${h(a.apellido)}, ${h(a.nombre)}: eliminado.`);
+    });
   }
 
   // Dos toques para confirmar (sin ventanas emergentes).
   async function pedirReseteo(boton) {
     if (!boton.dataset.seguro) {
-      raiz.querySelectorAll('[data-seguro]').forEach((o) => { delete o.dataset.seguro; o.textContent = 'Reiniciar clave'; });
+      raiz.querySelectorAll('[data-legajo][data-seguro]').forEach((o) => { delete o.dataset.seguro; o.textContent = 'Reiniciar clave'; });
       boton.dataset.seguro = '1';
       boton.textContent = '¿Seguro? Tocá otra vez';
       return;
@@ -146,7 +223,7 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
         <button class="btn" id="listo-clave">Listo, ya la anoté</button>
       </div>`;
     caja.querySelector('#imprimir').addEventListener('click', () => window.print());
-    caja.querySelector('#listo-clave').addEventListener('click', lista);
+    caja.querySelector('#listo-clave').addEventListener('click', () => lista());
     boton.remove();
     caja.scrollIntoView({ behavior: 'smooth' });
   }
@@ -165,7 +242,7 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
         <button class="btn sec" id="cancelar">Cancelar</button>
       </section>`;
     const texto = raiz.querySelector('#texto');
-    raiz.querySelector('#cancelar').addEventListener('click', lista);
+    raiz.querySelector('#cancelar').addEventListener('click', () => lista());
     raiz.querySelector('#revisar').addEventListener('click', () => revisar(texto.value));
     texto.focus();
   }
@@ -204,7 +281,7 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
         <button class="btn sec" id="listo">Ya los imprimí, volver a la lista</button>
       </section>`;
     raiz.querySelector('#imprimir')?.addEventListener('click', () => window.print());
-    raiz.querySelector('#listo').addEventListener('click', lista);
+    raiz.querySelector('#listo').addEventListener('click', () => lista());
   }
 
   clases();

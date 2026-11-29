@@ -8,7 +8,9 @@ export function h(t) {
 export function parsearLista(texto) {
   const limpiar = (t) => t.replace(/\s+/g, ' ').trim();
   const vistos = new Set();
-  return texto.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((linea) => {
+  // Saca viñetas y numeración del principio de la línea: "• ", "- ", "* ", "1. ", "1) ", "12 - ".
+  const sinVineta = (l) => l.replace(/^\s*(?:[•·▪◦‣●○■□➢➤►→*\-–—]+|\d{1,3}\s*[.)\-–—:]+)\s*/u, '');
+  return texto.split(/\r?\n/).map((l) => sinVineta(l.trim())).filter(Boolean).map((linea) => {
     const partes = linea.includes('\t') ? linea.split('\t') : linea.split(',');
     const apellido = limpiar(partes[0] ?? '');
     const nombre = limpiar(partes.slice(1).join(' '));

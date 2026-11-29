@@ -124,6 +124,8 @@ async function llamarAdmin(cuerpo) {
 
 // Devuelve { creados: [{legajo, apellido, nombre, clave}], errores: [...] }. Las claves se muestran UNA vez.
 export const altaAlumnos = (cursoId, alumnos) => llamarAdmin({ accion: 'alta_alumnos', curso_id: cursoId, alumnos });
+// Elimina alumnos cargados por error (sin actividad). Devuelve { eliminados: [ids], errores: [{id, error}] }.
+export const eliminarAlumnos = (ids) => llamarAdmin({ accion: 'eliminar_alumnos', alumnos: ids });
 export const resetearClave = (legajo) => llamarAdmin({ accion: 'resetear_clave', legajo });
 
 // =================== Etapa 2a: clases y tareas ===================
@@ -341,3 +343,7 @@ export const nuevaConsulta = (dictadoId, asunto, texto, claseId = null) =>
   rpc('nueva_consulta', { p_dictado: dictadoId, p_asunto: asunto, p_texto: texto, p_clase: claseId });
 export const responderConsulta = (id, texto) => rpc('responder_consulta', { p_consulta: id, p_texto: texto });
 export const marcarConsultaLeida = (id) => rpc('marcar_consulta_leida', { p_consulta: id });
+
+// =================== Corregir y dar de baja alumnos (admin) ===================
+export const corregirAlumno = (id, apellido, nombre) => rpc('corregir_alumno', { p_alumno: id, p_apellido: apellido, p_nombre: nombre });
+export const bajaAlumno = (id, baja) => rpc('baja_alumno', { p_alumno: id, p_baja: baja });

@@ -122,6 +122,22 @@ export async function altaAlumnos(cursoId, alumnos) {
   return { creados, errores: [] };
 }
 
+const alumnoDemo = (id) => Object.values(ALUMNOS).flat().find((a) => a.id === id);
+export async function corregirAlumno(id, apellido, nombre) {
+  if (!apellido?.trim() || !nombre?.trim()) return { error: 'Escribí apellido y nombre' };
+  Object.assign(alumnoDemo(id), { apellido: apellido.trim(), nombre: nombre.trim() }); return { data: null };
+}
+export async function bajaAlumno(id, baja) { alumnoDemo(id).activo = !baja; return { data: null }; }
+export async function eliminarAlumnos(ids) {
+  const eliminados = [], errores = [];
+  for (const id of ids) {
+    const a = alumnoDemo(id);
+    if (a.legajo === '203001' || a.legajo === '202801') { errores.push({ id, error: 'No se puede eliminar: tiene tareas iniciadas o entregadas (dalo de baja en su lugar)' }); continue; }
+    for (const lista of Object.values(ALUMNOS)) { const i = lista.indexOf(a); if (i >= 0) lista.splice(i, 1); }
+    eliminados.push(id);
+  }
+  return { eliminados, errores };
+}
 export async function resetearClave(legajo) {
   await new Promise((r) => setTimeout(r, 300));
   const u = USUARIOS[`${legajo}@${DOMINIO_ALUMNOS}`];
