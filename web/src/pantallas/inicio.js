@@ -1,5 +1,5 @@
 import { h, fechaCorta, estadoTarea, avatar, num } from '../util.js';
-import { clasesAlumno, periodosDelDictado, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, moverEncuentro, listaConsultas, misTrabajos } from '../sesion.js';
+import { clasesAlumno, periodosDelDictado, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, moverEncuentro, marcarExamen, modoPrueba, fijarModoPrueba, listaConsultas, misTrabajos } from '../sesion.js';
 import { panelConsultas, pendientesDocente } from './consultas.js';
 
 export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAbrirClase }) {
@@ -27,7 +27,7 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
           || '<li>No tenés materias asignadas.</li>'}
       </ul>
       <p class="nota">Tocá un curso para ver sus clases, alumnos, notas y consultas.</p>
-      ${datos.esAdmin ? '<h2>Calendario de encuentros</h2><div id="calendario"></div>' : ''}`;
+      ${datos.esAdmin ? '<h2>Calendario de encuentros</h2><div id="calendario"></div><h2>Modo prueba</h2><div id="modo-prueba"></div>' : ''}`;
 
   raiz.innerHTML = `
     <section class="tarjeta">
@@ -43,7 +43,7 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
     panelConsultas(raiz.querySelector('#consultas'), { rol: 'alumno', dictados: datos.dictados ?? [] });
   } else {
     contarConsultas(raiz);
-    if (datos.esAdmin) calendario(raiz.querySelector('#calendario'));
+    if (datos.esAdmin) { calendario(raiz.querySelector('#calendario')); panelModoPrueba(raiz.querySelector('#modo-prueba')); }
   }
   raiz.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () => alAbrirCurso(datos.dictados[b.dataset.i])));
 }
@@ -178,7 +178,9 @@ async function proximoEncuentro(caja) {
   const hoy = new Date().toISOString().slice(0, 10);
   const prox = lista.find((e) => e.fecha >= hoy);
   if (!caja.isConnected || !prox) return;
-  caja.innerHTML = `<p class="proximo">📅 Próximo encuentro en la escuela: <b>${h(fechaLarga(prox.fecha))}</b></p>`;
+  caja.innerHTML = prox.es_examen
+    ? `<p class="proximo examen">📝 Próximo encuentro: <b>${h(fechaLarga(prox.fecha))}</b> · <b>¡Es examen!</b> Repasá el apunte y las prácticas.</p>`
+    : `<p class="proximo">📅 Próximo encuentro en la escuela: <b>${h(fechaLarga(prox.fecha))}</b></p>`;
 }
 const fechaEnc = (f) => { const t = new Date(`${f}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).replace(',', '');
   return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -199,10 +201,11 @@ async function calendario(caja, aviso = '') {
   if (!caja.isConnected) return;
   const hoy = new Date().toISOString().slice(0, 10);
   caja.innerHTML = `
-    <p class="nota">Cargá el primer día de cada encuentro (el lunes, o el martes si vas solo ese día). Si una fecha cambia, tocá <b>Cambiar fecha</b>: las clases programadas para ese día se mueven solas.</p>
+    <p class="nota">Cargá el primer día de cada encuentro (el lunes, o el martes si vas solo ese día). Si una fecha cambia, tocá <b>Cambiar fecha</b>: las clases programadas para ese día se mueven solas. Tocá <b>Examen</b> para destacar el encuentro de examen: los alumnos lo ven marcado.</p>
     ${error ? `<p class="error">${h(error)}</p>` : ''}
     ${aviso ? `<p class="ok-texto">${h(aviso)}</p>` : ''}
-    <ul class="encuentros">${lista.map((e) => `<li class="${e.fecha < hoy ? 'pasado' : ''}" data-id="${e.id}" data-fecha="${e.fecha}"><span class="crece">${h(fechaEnc(e.fecha))}</span>
+    <ul class="encuentros">${lista.map((e) => `<li class="${e.fecha < hoy ? 'pasado' : ''}${e.es_examen ? ' examen' : ''}" data-id="${e.id}" data-fecha="${e.fecha}"><span class="crece">${h(fechaEnc(e.fecha))}${e.es_examen ? ' <b class="chip-examen">📝 Examen</b>' : ''}</span>
+      <button class="btn-chico" data-examen="${e.id}" aria-pressed="${e.es_examen}">${e.es_examen ? 'Quitar examen' : 'Examen'}</button>
       <button class="btn-chico" data-mover="${e.id}">Cambiar fecha</button>
       <button class="btn-chico" data-enc="${e.id}" aria-label="Quitar encuentro">Quitar</button></li>`).join('') || '<li class="nota">Todavía no hay encuentros cargados.</li>'}</ul>
     <form class="en-linea" id="nuevo-encuentro"><input type="date" name="fecha" required aria-label="Fecha del encuentro"><button class="btn-chico">Agregar</button></form>
@@ -214,6 +217,12 @@ async function calendario(caja, aviso = '') {
     if (r.error) { err.textContent = r.error; err.hidden = false; return; }
     calendario(caja);
   });
+  caja.querySelectorAll('[data-examen]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const r = await marcarExamen(Number(b.dataset.examen), b.getAttribute('aria-pressed') !== 'true');
+    if (r.error) { b.disabled = false; err.textContent = r.error; err.hidden = false; return; }
+    calendario(caja);
+  }));
   caja.querySelectorAll('[data-mover]').forEach((b) => b.addEventListener('click', () => {
     const li = b.closest('li');
     li.innerHTML = `<form class="en-linea crece"><input type="date" name="fecha" value="${li.dataset.fecha}" required aria-label="Nueva fecha">
@@ -232,4 +241,24 @@ async function calendario(caja, aviso = '') {
     if (r.error) { err.textContent = r.error; err.hidden = false; return; }
     calendario(caja);
   }));
+}
+
+// Admin: interruptor general del modo prueba.
+async function panelModoPrueba(caja) {
+  const activo = await modoPrueba();
+  if (!caja.isConnected) return;
+  caja.innerHTML = `
+    <p class="${activo ? 'aviso' : 'nota'}">${activo
+      ? '<b>Modo prueba PRENDIDO.</b> Se pueden eliminar alumnos y clases aunque tengan tareas, prácticas, notas o consultas (se borra todo lo suyo). Apagalo antes de que empiecen las clases de verdad.'
+      : '<b>Modo prueba apagado.</b> Un alumno con actividad no se puede eliminar (se da de baja) y una clase con trabajos de alumnos no se puede borrar.'}</p>
+    <button class="btn-chico" id="cambiar-modo">${activo ? 'Apagar modo prueba' : 'Prender modo prueba'}</button>
+    <p class="error" hidden></p>`;
+  const b = caja.querySelector('#cambiar-modo');
+  b.addEventListener('click', async () => {
+    if (!activo && !b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Seguro? Permite borrar trabajos de alumnos. Tocá otra vez'; return; }
+    b.disabled = true;
+    const r = await fijarModoPrueba(!activo);
+    if (r.error) { const e = caja.querySelector('.error'); e.textContent = r.error; e.hidden = false; b.disabled = false; return; }
+    panelModoPrueba(caja);
+  });
 }

@@ -316,13 +316,30 @@ export async function misNotas() {
 
 // =================== Encuentros y desbloqueo programado ===================
 export async function encuentros() {
-  const { data, error } = await sb.from('encuentros').select('id, fecha').order('fecha');
+  const { data, error } = await sb.from('encuentros').select('id, fecha, es_examen').order('fecha');
   return error ? { error: 'No se pudo leer el calendario.', lista: [] } : { lista: data ?? [] };
 }
 export const agregarEncuentro = (fecha) => rpc('agregar_encuentro', { p_fecha: fecha });
 export const quitarEncuentro = (id) => rpc('quitar_encuentro', { p_encuentro: id });
 export const programarClase = (id, fecha) => rpc('programar_clase', { p_clase: id, p_fecha: fecha });
 export const moverEncuentro = (id, fecha) => rpc('mover_encuentro', { p_encuentro: id, p_fecha: fecha });
+export const marcarExamen = (id, examen) => rpc('marcar_examen', { p_encuentro: id, p_examen: examen });
+
+// =================== Modo prueba y borrados (013) ===================
+export async function modoPrueba() {
+  const { data } = await sb.from('configuracion').select('modo_prueba').maybeSingle();
+  return Boolean(data?.modo_prueba);
+}
+export const fijarModoPrueba = (activo) => rpc('fijar_modo_prueba', { p_activo: activo });
+export const resetearConsultas = (dictadoId) => rpc('resetear_consultas', { p_dictado: dictadoId });
+// Borra la clase con todo lo suyo. La base devuelve las rutas del material para sacarlas del almacenamiento.
+export async function eliminarClase(id) {
+  const r = await rpc('eliminar_clase', { p_clase: id });
+  if (r.error) return r;
+  if (r.data?.length) await sb.storage.from('material').remove(r.data);
+  limpiarFotosBajas(); // fotos de carpeta que quedaron en la cola (solo admin; si no, quedan para la próxima)
+  return {};
+}
 export async function fijarFechaClase(id, fecha) {
   const { error } = await sb.from('clases').update({ fecha: fecha || null }).eq('id', id);
   return error ? { error: 'No se pudo cambiar la fecha de la clase.' } : {};

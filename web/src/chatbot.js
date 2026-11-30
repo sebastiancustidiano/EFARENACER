@@ -270,7 +270,9 @@ const NODOS = {
     if (!prox) return { texto: '<p>Todavía no está cargada la fecha del próximo encuentro. Preguntale al profe.</p>' };
     const f = new Date(`${prox.fecha}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
     const dd = diasHasta(`${prox.fecha}T06:00:00-03:00`);
-    return { texto: `<p>📅 Próximo encuentro en la escuela: <b>${h(f)}</b>${dd > 0 ? ` (faltan ${dd} días)` : ''}.</p><p>Las tareas de la estadía vencen ese día a las 6:00.</p>`,
+    const examen = d.encuentros.find((e) => e.fecha >= hoy && e.es_examen);
+    const fx = examen && new Date(`${examen.fecha}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+    return { texto: `<p>${prox.es_examen ? '📝' : '📅'} Próximo encuentro en la escuela: <b>${h(f)}</b>${dd > 0 ? ` (faltan ${dd} días)` : ''}.${prox.es_examen ? ' <b>¡Ese día es examen!</b>' : ''}</p><p>Las tareas de la estadía vencen ese día a las 6:00.</p>${examen && examen !== prox ? `<p>📝 El próximo examen es el <b>${h(fx)}</b>.</p>` : ''}`,
       opciones: [opcion('📋 ¿Qué tengo que llevar hecho?', 'faltan'), aMisClases()] };
   },
 
@@ -355,7 +357,7 @@ const NODOS = {
       ...(estado.acciones.esAdmin ? [irA('📅 Calendario de encuentros', '#calendario')] : []), opcion('🙈 Esconder a Irũ', 'h_esconder')] };
   },
   async d_material() { return { texto: '<p>Entrá al curso → la clase → elegí el tipo (Apunte, Presentación, Guía docente) <b>antes</b> de elegir el archivo y tocá <b>Subir archivo</b>. Acepta PDF, imagen o HTML: subí el apunte en PDF, no en Word.</p><p>Las presentaciones HTML se ven adentro del aula, con sus juegos. La guía docente no la ven los alumnos.</p>', opciones: aCursos('clases', '📚 Clases') }; },
-  async d_publicar() { return { texto: '<p>En la clase: <b>Publicar ahora</b>, o elegí un encuentro y tocá <b>Programar</b> (se abre sola ese día a las 6:00). Las fechas de encuentro se cargan en el calendario del inicio. En cada tarea podés poner que venza el próximo encuentro.</p>', opciones: [...aCursos('clases', '📚 Clases'), ...(estado.acciones.esAdmin ? [irA('📅 Calendario de encuentros', '#calendario')] : [])] }; },
+  async d_publicar() { return { texto: '<p>En la clase: <b>Publicar ahora</b>, o elegí un encuentro y tocá <b>Programar</b> (se abre sola ese día a las 6:00). Las fechas de encuentro se cargan en el calendario del inicio; ahí también marcás con <b>Examen</b> el encuentro de la prueba. En cada tarea podés poner que venza el próximo encuentro.</p><p>Para volver a cargar una clase, abajo de todo está <b>Eliminar esta clase</b>. Si los alumnos ya trabajaron en ella, solo se puede con el <b>modo prueba</b> prendido.</p>', opciones: [...aCursos('clases', '📚 Clases'), ...(estado.acciones.esAdmin ? [irA('📅 Calendario de encuentros', '#calendario')] : [])] }; },
   async d_visar() { return { texto: '<p>En la clase, cada tarea muestra quién entregó. Tocá al alumno → mirá las fotos → poné la nota (1 a 10) y <b>Visar ✓</b>, o <b>Pedir que rehaga</b> con un comentario. La nota va a la Carpeta del alumno.</p>', opciones: aCursos('clases', '✅ Clases para visar') }; },
   async d_notas() { return { texto: `<p>Pestaña <b>Notas</b> del curso → elegí el cuatrimestre → tocá al alumno:</p><ul class="chat-lista">
       <li><b>Carpeta:</b> se arma sola con las notas de las tareas visadas. Si cargás <b>Carpeta a mano</b>, reemplaza a la automática; vaciala para volver a la automática.</li>
@@ -368,6 +370,6 @@ const NODOS = {
       <li>Tocá cada alumno: aparece un campo con ese nombre <b>debajo de Examen</b>. Poné la nota (1 a 10).</li>
       <li>Tocá <b>Guardar notas</b>. La nota suma al promedio de Trabajo.</li></ol>
       <p>Se puede renombrar o eliminar (eliminar lo saca del promedio).</p>`, opciones: aCursos('notas', '📊 Notas') }; },
-  async d_alumnos() { return { texto: '<p>Pestaña <b>Alumnos</b>: alta con lista, papelitos con clave, <b>Editar</b> para corregir nombre, reiniciar clave, dar de baja o eliminar una carga equivocada.</p>', opciones: aCursos('alumnos', '👥 Alumnos') }; },
-  async d_consultas() { return { texto: '<p>Las consultas están en la pestaña <b>Consultas</b> de cada curso. El número en rojo es lo que tenés sin leer o sin responder. Cada consulta es privada entre vos y el alumno.</p>', opciones: aCursos('consultas', '💬 Consultas') }; },
+  async d_alumnos() { return { texto: '<p>Pestaña <b>Alumnos</b>: alta con lista, papelitos con clave, <b>Editar</b> para corregir nombre, reiniciar clave, dar de baja o eliminar. Con el <b>modo prueba</b> prendido (inicio) se puede eliminar aunque tenga actividad.</p>', opciones: aCursos('alumnos', '👥 Alumnos') }; },
+  async d_consultas() { return { texto: '<p>Las consultas están en la pestaña <b>Consultas</b> de cada curso. El número en rojo es lo que tenés sin leer o sin responder. Cada consulta es privada entre vos y el alumno.</p><p>El administrador puede borrar todas las consultas del curso con el botón de abajo de la lista.</p>', opciones: aCursos('consultas', '💬 Consultas') }; },
 };

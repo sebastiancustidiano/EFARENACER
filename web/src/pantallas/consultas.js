@@ -1,6 +1,6 @@
 // Consultas al profe: hilos privados alumno ↔ docente de una materia.
 // rol 'alumno': ve las suyas y puede abrir una nueva. rol 'docente': ve las de la materia (dictadoId) y responde.
-import { listaConsultas, mensajesConsulta, nuevaConsulta, responderConsulta, marcarConsultaLeida, urlsFirmadas } from '../sesion.js';
+import { listaConsultas, mensajesConsulta, nuevaConsulta, responderConsulta, marcarConsultaLeida, urlsFirmadas, resetearConsultas } from '../sesion.js';
 import { h, fechaHora, avatar } from '../util.js';
 
 const estadoAlumno = (q) => (!q.leida_alumno ? ['Respuesta nueva', 'info'] : q.ultimo_autor === 'alumno' ? ['Esperando respuesta', 'neutro'] : ['Respondida', 'ok']);
@@ -29,7 +29,17 @@ export async function panelConsultas(caja, opts) {
           <small class="gris">${rol === 'docente' ? `${h(p.apellido)}, ${h(p.nombre)} · ` : `${h(q.dictados?.materias?.nombre ?? '')} · `}${q.clases ? `Clase ${h(q.clases.numero)} · ` : ''}${h(fechaHora(q.ultima_en))}</small></span>
         <em class="chip ${color}">${txt}</em></button></li>`;
     }).join('')}</ul>`
-      : `<div class="vacio"><p>${rol === 'alumno' ? 'Todavía no hiciste consultas.' : 'No hay consultas en esta materia.'}</p></div>`}`;
+      : `<div class="vacio"><p>${rol === 'alumno' ? 'Todavía no hiciste consultas.' : 'No hay consultas en esta materia.'}</p></div>`}
+    ${rol === 'docente' && opts.esAdmin && lista.length ? `<div class="zona-borrar"><button class="btn-chico peligro" id="resetear-consultas">Borrar todas las consultas de este curso</button>
+      <p class="nota">Solo administrador. Se borran los ${lista.length} hilos con todos sus mensajes, para alumnos y docente. No se puede deshacer.</p><p class="error" hidden></p></div>` : ''}`;
+  const bRes = caja.querySelector('#resetear-consultas');
+  bRes?.addEventListener('click', async () => {
+    if (!bRes.dataset.seguro) { bRes.dataset.seguro = '1'; bRes.textContent = `¿Seguro? Se borran ${lista.length} consulta${lista.length > 1 ? 's' : ''}. Tocá otra vez`; return; }
+    bRes.disabled = true;
+    const x = await resetearConsultas(opts.dictadoId);
+    if (x.error) { const e = bRes.parentElement.querySelector('.error'); e.textContent = x.error; e.hidden = false; bRes.disabled = false; return; }
+    opts.alCambiar?.(); panelConsultas(caja, opts);
+  });
   caja.querySelector('#nueva-consulta')?.addEventListener('click', () => formNueva(caja, opts));
   caja.querySelectorAll('.consulta').forEach((b) => b.addEventListener('click', () => hilo(caja, lista[b.dataset.i], opts)));
 }

@@ -132,7 +132,7 @@ export async function eliminarAlumnos(ids) {
   const eliminados = [], errores = [];
   for (const id of ids) {
     const a = alumnoDemo(id);
-    if (a.legajo === '203001' || a.legajo === '202801') { errores.push({ id, error: 'No se puede eliminar: tiene tareas iniciadas o entregadas (dalo de baja en su lugar)' }); continue; }
+    if ((a.legajo === '203001' || a.legajo === '202801') && !MODO.prueba) { errores.push({ id, error: 'No se puede eliminar: tiene tareas iniciadas o entregadas (dalo de baja en su lugar)' }); continue; }
     for (const lista of Object.values(ALUMNOS)) { const i = lista.indexOf(a); if (i >= 0) lista.splice(i, 1); }
     eliminados.push(id);
   }
@@ -175,7 +175,7 @@ const CLASES = [
       entregas: { '202801': { id: 900, estado: 'visada', entregada_en: dias(-4), fuera_de_termino: false, comentario_alumno: 'Lo hice con mi papá.', entrega_fotos: [], devoluciones: [{ resultado: 'visada', comentario: 'Muy prolijo, Bruno.', fecha: dias(-2) }] } } }] },
 ];
 const cursoDeDictado = (d) => d; // en la demo, dictado i = curso i
-const actividadPorId = (id) => CLASES.flatMap((c) => c.actividades.map((a) => [c, a])).find(([, a]) => a.id === id);
+const actividadPorId = (id) => CLASES.flatMap((c) => c.actividades.map((a) => [c, a])).find(([, a]) => a.id === id) ?? [null, { entregas: {} }];
 const entregaPorId = (id) => { for (const c of CLASES) for (const a of c.actividades) for (const [leg, e] of Object.entries(a.entregas)) if (e.id === id) return [c, a, leg, e]; return []; };
 const abierta = (c) => c.estado === 'publicada' || (c.estado === 'programada' && new Date(c.desbloquear_el) <= new Date());
 const visibleAlumno = (c) => abierta(c) && cursoDeDictado(c.dictado_id) === actual?.cursoId;
@@ -384,7 +384,7 @@ export async function misNotas() {
 // ── Encuentros y desbloqueo programado (demo) ──
 const hoy = new Date(); const iso = (d) => d.toISOString().slice(0, 10);
 const masDias = (n) => { const d = new Date(hoy); d.setDate(d.getDate() + n); return iso(d); };
-const ENC = [-14, -7, 7, 14, 35, 42].map((n, i) => ({ id: i + 1, fecha: masDias(n) }));
+const ENC = [-14, -7, 7, 14, 35, 42].map((n, i) => ({ id: i + 1, fecha: masDias(n), es_examen: n === 35 }));
 let idEnc = 50;
 export async function encuentros() { await espera(100); return { lista: [...ENC].sort((a, b) => a.fecha.localeCompare(b.fecha)) }; }
 export async function agregarEncuentro(fecha) {
@@ -449,4 +449,20 @@ export async function responderConsulta(id, texto) {
 export async function marcarConsultaLeida(id) {
   const q = mias().find((x) => x.id === id); if (!q) return {};
   if (actual.perfil.rol === 'alumno') q.leida_alumno = true; else q.leida_docente = true; return {};
+}
+
+// ── Modo prueba, examen y borrados (demo) ──
+const MODO = { prueba: false };
+export async function modoPrueba() { return MODO.prueba; }
+export async function fijarModoPrueba(activo) { MODO.prueba = Boolean(activo); return { data: null }; }
+export async function marcarExamen(id, examen) { ENC.find((e) => e.id === id).es_examen = Boolean(examen); return { data: null }; }
+export async function resetearConsultas(dictadoId) {
+  let n = 0; for (let i = CONS.length - 1; i >= 0; i--) if (CONS[i].dictado_id === dictadoId) { CONS.splice(i, 1); n++; }
+  return { data: n };
+}
+export async function eliminarClase(id) {
+  const c = CLASES.find((x) => x.id === id);
+  const hay = c.actividades.some((a) => Object.keys(a.entregas ?? {}).length);
+  if (hay && !MODO.prueba) return { error: 'La clase tiene trabajos o consultas de alumnos: no se puede eliminar. Despublicala o corregila.' };
+  CLASES.splice(CLASES.indexOf(c), 1); return {};
 }

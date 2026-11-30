@@ -1,4 +1,4 @@
-// admin-usuarios · Edge Function · Aula Virtual EFA Renacer · v0.3
+// admin-usuarios · Edge Function · Aula Virtual EFA Renacer · v0.4
 // Altas de alumnos y reseteo de clave. Solo la puede usar un docente ADMIN activo.
 // Las claves iniciales se devuelven UNA vez para imprimir: no se guardan en la base, ni en logs, ni en el repo.
 //
@@ -9,8 +9,8 @@
 // Pedidos (POST, con la sesión del docente en Authorization: Bearer <token>):
 //   { "accion": "alta_alumnos", "curso_id": 1, "alumnos": [{ "apellido": "Pérez", "nombre": "Ana" }] }
 //   { "accion": "resetear_clave", "legajo": "203001" }
-//   { "accion": "limpiar_fotos" }   (borra fotos de perfil de alumnos dados de baja o egresados)
-//   { "accion": "eliminar_alumnos", "alumnos": [12, 13] }   (solo cargas equivocadas, sin actividad)
+//   { "accion": "limpiar_fotos" }   (borra los archivos en cola: fotos de perfil de bajas y fotos de carpeta de lo eliminado)
+//   { "accion": "eliminar_alumnos", "alumnos": [12, 13] }   (sin actividad; con actividad solo en modo prueba)
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = {
@@ -110,19 +110,23 @@ Deno.serve(async (req) => {
     return json({ legajo, clave });
   }
 
-  // Borra del almacenamiento las fotos de perfil de alumnos dados de baja o egresados.
+  // Borra del almacenamiento los archivos que quedaron en la cola: fotos de perfil de bajas,
+  // fotos de carpeta de clases o alumnos eliminados en modo prueba.
   if (pedido.accion === "limpiar_fotos") {
-    const { data: cola } = await admin.from("fotos_por_borrar").select("ruta").limit(500);
-    const rutas = (cola ?? []).map((f) => f.ruta);
-    if (rutas.length) {
-      const { error } = await admin.storage.from("perfiles").remove(rutas);
+    const { data: cola } = await admin.from("fotos_por_borrar").select("bucket, ruta").limit(500);
+    let borradas = 0;
+    for (const bucket of ["perfiles", "carpetas", "material"]) {
+      const rutas = (cola ?? []).filter((f) => f.bucket === bucket).map((f) => f.ruta);
+      if (!rutas.length) continue;
+      const { error } = await admin.storage.from(bucket).remove(rutas);
       if (error) return json({ error: error.message }, 500);
-      await admin.from("fotos_por_borrar").delete().in("ruta", rutas);
+      await admin.from("fotos_por_borrar").delete().eq("bucket", bucket).in("ruta", rutas);
+      borradas += rutas.length;
     }
-    return json({ borradas: rutas.length });
+    return json({ borradas });
   }
 
-  // Elimina alumnos cargados por error. La base se niega si el alumno tiene actividad.
+  // Elimina alumnos. La base se niega si el alumno tiene actividad, salvo en modo prueba.
   if (pedido.accion === "eliminar_alumnos") {
     const ids = (Array.isArray(pedido.alumnos) ? pedido.alumnos : []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
     if (ids.length === 0 || ids.length > 99) return json({ error: "Lista de alumnos inválida" }, 400);

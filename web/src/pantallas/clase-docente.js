@@ -1,4 +1,4 @@
-import { encuentros, programarClase, fijarVencimiento, fijarFechaClase, claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso } from '../sesion.js';
+import { encuentros, programarClase, fijarVencimiento, fijarFechaClase, claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso, eliminarClase } from '../sesion.js';
 import { h, md, fechaCorta, fechaHora, estadoTarea, avatar, num, leerNum, esHtml, verHtml } from '../util.js';
 import { bloquePracticaDocente } from './practica.js';
 
@@ -35,13 +35,13 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
       ${c.estado === 'borrador' ? (futuros.length ? `
         <form class="programar en-linea" id="programar">
           <label class="crece">Que se abra sola el día del encuentro
-            <select name="fecha">${futuros.map((e) => `<option value="${e.fecha}">${h(fechaLarga(e.fecha))}</option>`).join('')}</select></label>
+            <select name="fecha">${futuros.map((e) => `<option value="${e.fecha}">${h(fechaLarga(e.fecha))}${e.es_examen ? ' · 📝 examen' : ''}</option>`).join('')}</select></label>
           <button class="btn-chico">Programar</button>
         </form>` : '<p class="nota">Para programar la clase, cargá las fechas de los encuentros en el calendario (pantalla de inicio).</p>') : ''}
       ${c.estado === 'programada' && !abierta && futuros.length ? `
         <form class="programar en-linea" id="programar">
           <label class="crece">Pasarla a otro encuentro
-            <select name="fecha">${futuros.map((e) => `<option value="${e.fecha}" ${e.fecha === c.fecha ? 'selected' : ''}>${h(fechaLarga(e.fecha))}</option>`).join('')}</select></label>
+            <select name="fecha">${futuros.map((e) => `<option value="${e.fecha}" ${e.fecha === c.fecha ? 'selected' : ''}>${h(fechaLarga(e.fecha))}${e.es_examen ? ' · 📝 examen' : ''}</option>`).join('')}</select></label>
           <button class="btn-chico">Cambiar</button>
         </form>` : ''}
       ${c.estado !== 'programada' || abierta ? `
@@ -65,11 +65,27 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
       <p class="error" id="err" hidden></p>
       <div id="actividades"></div>
       <button class="btn sec" id="volver">Volver a las clases</button>
+      <div class="zona-borrar">
+        <button class="btn-chico peligro" id="eliminar-clase">Eliminar esta clase</button>
+        <p class="nota">Borra la clase con su texto, material, prácticas y tareas, para volver a cargarla. Si hay alumnos que ya entregaron o rindieron, solo se puede en modo prueba (y se borra también lo que hicieron).</p>
+      </div>
     </section>`;
 
   const err = raiz.querySelector('#err');
   const mostrarError = (m) => { err.textContent = m; err.hidden = false; };
   raiz.querySelector('#volver').onclick = alVolver;
+  const bEli = raiz.querySelector('#eliminar-clase');
+  bEli.addEventListener('click', async () => {
+    if (!bEli.dataset.seguro) {
+      bEli.dataset.seguro = '1'; bEli.textContent = `¿Seguro? Se borra la clase ${c.numero} completa. Tocá otra vez`;
+      setTimeout(() => { if (bEli.isConnected && !bEli.disabled) { delete bEli.dataset.seguro; bEli.textContent = 'Eliminar esta clase'; } }, 6000);
+      return;
+    }
+    bEli.disabled = true; bEli.textContent = 'Eliminando…';
+    const x = await eliminarClase(c.id);
+    if (x.error) { bEli.disabled = false; delete bEli.dataset.seguro; bEli.textContent = 'Eliminar esta clase'; return mostrarError(x.error); }
+    alVolver();
+  });
   raiz.querySelectorAll('[data-html]').forEach((a) => a.addEventListener('click', (ev) => {
     ev.preventDefault();
     verHtml(urlMat[a.dataset.html], c.recursos.find((x) => x.ruta === a.dataset.html)?.titulo ?? 'Presentación');
