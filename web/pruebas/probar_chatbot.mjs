@@ -42,6 +42,10 @@ try {
   await p.click('.chat-nav [data-n=volver]'); await p.waitForSelector('.chat-op:has-text("Cómo hago")');
   await op('Cómo hago'); await op('Me faltó una clase');
   ok((await burbuja()).includes('fuera de término'), 'ayuda: me faltó una clase');
+  await p.click('.chat-nav [data-n=volver]'); await op('presentación');
+  ok((await burbuja()).includes('interactiva'), 'ayuda: cómo ver la presentación');
+  await p.click('.chat-nav [data-n=volver]'); await op('escondo a Irũ');
+  ok((await burbuja()).includes('logo de la EFA'), 'ayuda: cómo esconder y volver a llamar a Irũ');
   await p.click('.chat-nav [data-n=volver]'); await op('Mi clave'); await op('Cambiar mi clave ahora');
   await p.waitForSelector('#f-clave'); ok(true, 'ayuda: lleva a cambiar la clave');
   const ancho = await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -78,6 +82,8 @@ try {
   await p.click('#chat-boton'); await p.waitForSelector('.chat-op');
   ok((await burbuja()).includes('profe'), 'docente: ve la guía rápida');
   await op('Visar tareas'); ok((await burbuja()).includes('Visar'), 'docente: explica cómo visar con nota');
+  await p.click('.chat-nav [data-n=inicio]'); await op('Calificar un trabajo');
+  ok((await burbuja()).includes('debajo de Examen'), 'docente: explica cómo calificar un trabajo hecho en clase');
 } catch (e) { ok(false, 'excepción: ' + e.message.split('\n')[0]); }
 for (const [c, n] of res) console.log((c ? 'OK    ' : 'FALLA ') + n);
 console.log(`${res.filter((x) => x[0]).length}/${res.length} pruebas OK`); console.log(res.every((x) => x[0]) ? 'TODO OK' : 'HAY FALLAS');

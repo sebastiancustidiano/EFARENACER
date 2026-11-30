@@ -271,10 +271,12 @@ const NODOS = {
         opcion('📷 ¿Cómo entrego una tarea de carpeta?', 'h_foto'),
         opcion('📝 ¿Cómo hago una práctica?', 'h_practica'),
         opcion('📚 Me faltó una clase, ¿cómo la recupero?', 'h_falte'),
+        opcion('🖥️ ¿Cómo veo la presentación de la clase?', 'h_presentacion'),
         opcion('📵 No tengo señal o no puedo sacar fotos', 'h_senal'),
         opcion('🗒️ ¿Cómo se arma mi nota?', 'h_nota'),
         opcion('📲 Instalar el aula en el celular', 'h_instalar'),
         opcion('🔑 Mi clave', 'h_clave'),
+        opcion('🙈 ¿Cómo escondo a Irũ?', 'h_esconder'),
       ],
     };
   },
@@ -291,7 +293,7 @@ const NODOS = {
       <p>Las <b>autoevaluaciones</b> las podés repetir las veces que quieras. Las <b>prácticas integradoras</b> tienen pocos intentos: leé bien antes. Siempre vale tu <b>mejor</b> intento.</p>` };
   },
   async h_falte() {
-    return { texto: `<p>¡Tranqui! Todas las clases publicadas quedan en <b>Mis clases</b>. Para ponerte al día:</p>
+    return { texto: `<p>¡Tranqui! Todas las clases publicadas quedan en <b>Mis clases</b>, adentro del botón de su cuatrimestre (tocalo para desplegarlo). Para ponerte al día:</p>
       <ol class="chat-pasos"><li>Abrí la clase que te faltó.</li><li>Leé el apunte y mirá la presentación.</li><li>Hacé la autoevaluación y copiá en tu carpeta lo que se vio.</li>
       <li>Hacé la tarea y entregala con foto. Si ya venció, igual se acepta: queda "fuera de término".</li></ol>
       <p>Si una práctica con nota ya se cerró, mandale una consulta al profe.</p>`,
@@ -306,10 +308,20 @@ const NODOS = {
   },
   async h_nota() {
     return { texto: `<p>Cada cuatrimestre tenés 3 notas y la del cuatrimestre es el promedio:</p><ul class="chat-lista">
-      <li><b>Carpeta:</b> promedio de las notas de las tareas de carpeta que el profe visa.</li>
-      <li><b>Trabajo:</b> promedio de tus autoevaluaciones y prácticas (vale tu mejor intento).</li>
+      <li><b>Carpeta:</b> promedio de las notas de las tareas de carpeta que el profe visa. Si no pudiste mandar fotos, el profe puede ponerte la nota mirando tu carpeta.</li>
+      <li><b>Trabajo:</b> promedio de tus autoevaluaciones y prácticas integradoras (vale tu mejor intento) y de los trabajos que el profe califica en clase, como una exposición o un TP en papel.</li>
       <li><b>Examen:</b> la prueba escrita en la escuela.</li></ul><p>Aprobás con <b>7</b>.</p>`,
       opciones: [opcion('📊 ¿Qué nota tengo?', 'notas')] };
+  },
+  async h_presentacion() {
+    return { texto: `<ol class="chat-pasos"><li>Entrá a la clase (en <b>Mis clases</b>, dentro de su cuatrimestre).</li>
+      <li>En <b>Material</b>, tocá la que dice <b>Presentación · interactiva</b>.</li>
+      <li>Se abre adentro del aula: pasá con las flechas o deslizando el dedo. Tiene preguntas y juegos.</li>
+      <li>Para salir, tocá <b>✕ Cerrar</b> arriba.</li></ol><p>El <b>Apunte</b> se abre en PDF: lo podés descargar y leer sin señal.</p>`,
+      opciones: [opcion('🔎 Buscar la clase', 'buscar')] };
+  },
+  async h_esconder() {
+    return { texto: '<p>Tocá la <b>✕</b> chiquita que tengo arriba a la izquierda del botón y me voy a tomar un mate 🧉.</p><p>Para llamarme de nuevo, tocá el <b>logo de la EFA</b> arriba de todo.</p>' };
   },
   async h_instalar() {
     return { texto: `<p><b>Android:</b> tocá el botón <b>Instalar app</b> arriba, o en Chrome el menú ⋮ → <b>Instalar aplicación</b>.</p>
@@ -324,11 +336,22 @@ const NODOS = {
   async docente() {
     return { texto: `<p>Soy ${NOMBRE}. Guía rápida del aula para el profe. ¿Qué querés hacer?</p>`, opciones: [
       opcion('📎 Subir material a una clase', 'd_material'), opcion('📅 Publicar o programar una clase', 'd_publicar'),
-      opcion('✅ Visar tareas y poner nota', 'd_visar'), opcion('📊 Notas del cuatrimestre', 'd_notas'), opcion('👥 Alumnos y claves', 'd_alumnos')] };
+      opcion('✅ Visar tareas y poner nota', 'd_visar'), opcion('📊 Notas del cuatrimestre', 'd_notas'),
+      opcion('📝 Calificar un trabajo hecho en clase', 'd_trabajos'), opcion('👥 Alumnos y claves', 'd_alumnos'), opcion('🙈 Esconder a Irũ', 'h_esconder')] };
   },
-  async d_material() { return { texto: '<p>Entrá al curso → la clase → elegí el tipo (Apunte, Presentación, Guía docente) y tocá <b>Subir archivo</b>. Acepta PDF, imagen o HTML. La guía docente no la ven los alumnos.</p>' }; },
+  async d_material() { return { texto: '<p>Entrá al curso → la clase → elegí el tipo (Apunte, Presentación, Guía docente) <b>antes</b> de elegir el archivo y tocá <b>Subir archivo</b>. Acepta PDF, imagen o HTML: subí el apunte en PDF, no en Word.</p><p>Las presentaciones HTML se ven adentro del aula, con sus juegos. La guía docente no la ven los alumnos.</p>' }; },
   async d_publicar() { return { texto: '<p>En la clase: <b>Publicar ahora</b>, o elegí un encuentro y tocá <b>Programar</b> (se abre sola ese día a las 6:00). Las fechas de encuentro se cargan en el calendario del inicio. En cada tarea podés poner que venza el próximo encuentro.</p>' }; },
   async d_visar() { return { texto: '<p>En la clase, cada tarea muestra quién entregó. Tocá al alumno → mirá las fotos → poné la nota (1 a 10) y <b>Visar ✓</b>, o <b>Pedir que rehaga</b> con un comentario. La nota va a la Carpeta del alumno.</p>' }; },
-  async d_notas() { return { texto: '<p>Pestaña <b>Notas</b> del curso: Carpeta se arma sola con las tareas visadas (podés poner una a mano que la reemplaza), Trabajo con las prácticas, y cargás el Examen. Tocá <b>Publicar</b> para que los alumnos vean la nota del cuatrimestre.</p>' }; },
+  async d_notas() { return { texto: `<p>Pestaña <b>Notas</b> del curso → elegí el cuatrimestre → tocá al alumno:</p><ul class="chat-lista">
+      <li><b>Carpeta:</b> se arma sola con las notas de las tareas visadas. Si cargás <b>Carpeta a mano</b>, reemplaza a la automática; vaciala para volver a la automática.</li>
+      <li><b>Examen:</b> la nota de la prueba en papel.</li>
+      <li><b>Trabajo:</b> se arma solo con autoevaluaciones, prácticas y los trabajos que cargues a mano.</li></ul>
+      <p>Nota = (Carpeta + Examen + Trabajo) ÷ 3. Tocá <b>Guardar notas</b> y después <b>Publicar</b> para que la vean (con <b>Ocultar</b> la sacás).</p>`,
+      opciones: [opcion('📝 Calificar un trabajo hecho en clase', 'd_trabajos')] }; },
+  async d_trabajos() { return { texto: `<p>Para una exposición, un TP en papel o un debate:</p><ol class="chat-pasos">
+      <li>Pestaña <b>Notas</b> → <b>Trabajos del cuatrimestre</b>: escribí el nombre y tocá <b>Agregar</b>.</li>
+      <li>Tocá cada alumno: aparece un campo con ese nombre <b>debajo de Examen</b>. Poné la nota (1 a 10).</li>
+      <li>Tocá <b>Guardar notas</b>. La nota suma al promedio de Trabajo.</li></ol>
+      <p>Se puede renombrar o eliminar (eliminar lo saca del promedio).</p>` }; },
   async d_alumnos() { return { texto: '<p>Pestaña <b>Alumnos</b>: alta con lista, papelitos con clave, <b>Editar</b> para corregir nombre, reiniciar clave, dar de baja o eliminar una carga equivocada.</p>' }; },
 };
