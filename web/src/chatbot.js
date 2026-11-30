@@ -142,6 +142,16 @@ function pendientes(acts) {
 const abrirClase = (cl) => ({ txt: `Abrir la clase ${h(cl.numero)}`, fn: () => { cerrar(); estado.acciones.abrirClase(cl.id); } });
 const irA = (txt, selector, despues) => ({ txt, fn: () => { cerrar(); estado.acciones.irAInicio(selector, despues); } });
 const opcion = (txt, nodo, arg) => ({ txt, fn: () => ir(nodo, arg) });
+// Ir a "Mis clases" y desplegar el cuatrimestre que más importa (el que tiene pendientes o el que tiene clases).
+const aMisClases = (txt = '📚 Ir a Mis clases') => irA(txt, '#mis-clases', async () => {
+  for (let i = 0; i < 50 && !document.querySelector('#mis-clases .cuatri, #mis-clases .lista, #mis-clases .vacio'); i++) await new Promise((r) => setTimeout(r, 100));
+  const cs = [...document.querySelectorAll('#mis-clases .cuatri')];
+  const cual = cs.find((d) => d.querySelector('.chip.alerta')) ?? cs.find((d) => d.querySelector('.curso')) ?? cs[0];
+  if (cual) cual.open = true;
+});
+// Docente: un botón por curso para abrir directo una pestaña.
+const aCursos = (pestania, etiqueta) => (estado.acciones.cursos ?? []).map((nombre, i) => ({
+  txt: `${etiqueta} · ${h(nombre)}`, fn: () => { cerrar(); estado.acciones.abrirCurso(i, pestania); } }));
 
 // ---------- Árbol del alumno ----------
 const NODOS = {
@@ -196,7 +206,7 @@ const NODOS = {
     return {
       texto: porClase.map((cl) => `<p><b>Clase ${h(cl.numero)} · ${h(cl.titulo)}</b></p><ul class="chat-lista">${hechas.filter((a) => a.clase.id === cl.id)
         .map((a) => `<li>${h(a.titulo)}<br><small>${est(a)}</small></li>`).join('')}</ul>`).join(''),
-      opciones: [opcion('📊 Ver mis notas', 'notas'), opcion('📋 ¿Qué me falta?', 'faltan')],
+      opciones: [aMisClases(), opcion('📊 Ver mis notas', 'notas'), opcion('📋 ¿Qué me falta?', 'faltan')],
     };
   },
 
@@ -261,7 +271,7 @@ const NODOS = {
     const f = new Date(`${prox.fecha}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
     const dd = diasHasta(`${prox.fecha}T06:00:00-03:00`);
     return { texto: `<p>📅 Próximo encuentro en la escuela: <b>${h(f)}</b>${dd > 0 ? ` (faltan ${dd} días)` : ''}.</p><p>Las tareas de la estadía vencen ese día a las 6:00.</p>`,
-      opciones: [opcion('📋 ¿Qué tengo que llevar hecho?', 'faltan')] };
+      opciones: [opcion('📋 ¿Qué tengo que llevar hecho?', 'faltan'), aMisClases()] };
   },
 
   async ayuda() {
@@ -285,19 +295,20 @@ const NODOS = {
       <li>Entrá a la clase y buscá la tarea. Tocá <b>📷 Sacar o elegir foto</b> (hasta 3 fotos, derechas y con luz).</li>
       <li>Si querés, dejale un comentario al profe.</li><li>Tocá <b>Entregar</b>. Si no tocás Entregar, el profe no la ve.</li></ol>
       <p>Después el profe la <b>visa ✓</b> (con nota) o te pide que la <b>rehagas</b>: lo ves en la misma tarea.</p>`,
-      opciones: [opcion('📋 ¿Qué me falta entregar?', 'faltan')] };
+      opciones: [opcion('📋 ¿Qué me falta entregar?', 'faltan'), aMisClases()] };
   },
   async h_practica() {
     return { texto: `<ol class="chat-pasos"><li>Leé el apunte de la clase.</li><li>En la clase, tocá <b>Empezar</b> en la práctica.</li>
       <li>Respondé todo y tocá <b>Enviar</b>: se corrige sola y te muestra qué acertaste.</li></ol>
-      <p>Las <b>autoevaluaciones</b> las podés repetir las veces que quieras. Las <b>prácticas integradoras</b> tienen pocos intentos: leé bien antes. Siempre vale tu <b>mejor</b> intento.</p>` };
+      <p>Las <b>autoevaluaciones</b> las podés repetir las veces que quieras. Las <b>prácticas integradoras</b> tienen pocos intentos: leé bien antes. Siempre vale tu <b>mejor</b> intento.</p>`,
+      opciones: [opcion('📋 ¿Qué prácticas me faltan?', 'faltan'), aMisClases()] };
   },
   async h_falte() {
     return { texto: `<p>¡Tranqui! Todas las clases publicadas quedan en <b>Mis clases</b>, adentro del botón de su cuatrimestre (tocalo para desplegarlo). Para ponerte al día:</p>
       <ol class="chat-pasos"><li>Abrí la clase que te faltó.</li><li>Leé el apunte y mirá la presentación.</li><li>Hacé la autoevaluación y copiá en tu carpeta lo que se vio.</li>
       <li>Hacé la tarea y entregala con foto. Si ya venció, igual se acepta: queda "fuera de término".</li></ol>
       <p>Si una práctica con nota ya se cerró, mandale una consulta al profe.</p>`,
-      opciones: [opcion('🔎 Buscar la clase', 'buscar'), opcion('📋 Ver lo que me falta', 'faltan')] };
+      opciones: [aMisClases(), opcion('🔎 Buscar la clase', 'buscar'), opcion('📋 Ver lo que me falta', 'faltan')] };
   },
   async h_senal() {
     return { texto: `<p>No pasa nada: <b>lo importante es tu carpeta</b>.</p><ul class="chat-lista"><li>Hacé las tareas igual en la carpeta.</li>
@@ -311,21 +322,23 @@ const NODOS = {
       <li><b>Carpeta:</b> promedio de las notas de las tareas de carpeta que el profe visa. Si no pudiste mandar fotos, el profe puede ponerte la nota mirando tu carpeta.</li>
       <li><b>Trabajo:</b> promedio de tus autoevaluaciones y prácticas integradoras (vale tu mejor intento) y de los trabajos que el profe califica en clase, como una exposición o un TP en papel.</li>
       <li><b>Examen:</b> la prueba escrita en la escuela.</li></ul><p>Aprobás con <b>7</b>.</p>`,
-      opciones: [opcion('📊 ¿Qué nota tengo?', 'notas')] };
+      opciones: [opcion('📊 ¿Qué nota tengo?', 'notas'), irA('📊 Ver Mi progreso', '#mi-progreso')] };
   },
   async h_presentacion() {
     return { texto: `<ol class="chat-pasos"><li>Entrá a la clase (en <b>Mis clases</b>, dentro de su cuatrimestre).</li>
       <li>En <b>Material</b>, tocá la que dice <b>Presentación · interactiva</b>.</li>
       <li>Se abre adentro del aula: pasá con las flechas o deslizando el dedo. Tiene preguntas y juegos.</li>
       <li>Para salir, tocá <b>✕ Cerrar</b> arriba.</li></ol><p>El <b>Apunte</b> se abre en PDF: lo podés descargar y leer sin señal.</p>`,
-      opciones: [opcion('🔎 Buscar la clase', 'buscar')] };
+      opciones: [aMisClases(), opcion('🔎 Buscar la clase', 'buscar')] };
   },
   async h_esconder() {
-    return { texto: '<p>Tocá la <b>✕</b> chiquita que tengo arriba a la izquierda del botón y me voy a tomar un mate 🧉.</p><p>Para llamarme de nuevo, tocá el <b>logo de la EFA</b> arriba de todo.</p>' };
+    return { texto: '<p>Tocá la <b>✕</b> chiquita que tengo arriba a la izquierda del botón y me voy a tomar un mate 🧉.</p><p>Para llamarme de nuevo, tocá el <b>logo de la EFA</b> arriba de todo.</p>',
+      opciones: [{ txt: '🙈 Esconderme ahora', fn: esconder }] };
   },
   async h_instalar() {
     return { texto: `<p><b>Android:</b> tocá el botón <b>Instalar app</b> arriba, o en Chrome el menú ⋮ → <b>Instalar aplicación</b>.</p>
-      <p><b>iPhone:</b> en Safari tocá Compartir (□↑) → <b>Agregar a inicio</b>.</p><p>Queda un ícono con el emblema de la EFA, como cualquier app.</p>` };
+      <p><b>iPhone:</b> en Safari tocá Compartir (□↑) → <b>Agregar a inicio</b>.</p><p>Queda un ícono con el emblema de la EFA, como cualquier app.</p>`,
+      opciones: document.getElementById('btn-instalar')?.hidden === false ? [{ txt: '📲 Instalar ahora', fn: () => { cerrar(); document.getElementById('btn-instalar').click(); } }] : [] };
   },
   async h_clave() {
     return { texto: '<p>Tu usuario es tu <b>número de legajo</b>.</p><p>Para cambiar la clave tocá <b>Cambiar mi clave</b> (abajo en el inicio).</p><p>Si te olvidaste la clave, pedile al profe que te la reinicie: te da una nueva en un papelito.</p>',
@@ -337,21 +350,24 @@ const NODOS = {
     return { texto: `<p>Soy ${NOMBRE}. Guía rápida del aula para el profe. ¿Qué querés hacer?</p>`, opciones: [
       opcion('📎 Subir material a una clase', 'd_material'), opcion('📅 Publicar o programar una clase', 'd_publicar'),
       opcion('✅ Visar tareas y poner nota', 'd_visar'), opcion('📊 Notas del cuatrimestre', 'd_notas'),
-      opcion('📝 Calificar un trabajo hecho en clase', 'd_trabajos'), opcion('👥 Alumnos y claves', 'd_alumnos'), opcion('🙈 Esconder a Irũ', 'h_esconder')] };
+      opcion('📝 Calificar un trabajo hecho en clase', 'd_trabajos'), opcion('👥 Alumnos y claves', 'd_alumnos'),
+      opcion('💬 Consultas de los alumnos', 'd_consultas'),
+      ...(estado.acciones.esAdmin ? [irA('📅 Calendario de encuentros', '#calendario')] : []), opcion('🙈 Esconder a Irũ', 'h_esconder')] };
   },
-  async d_material() { return { texto: '<p>Entrá al curso → la clase → elegí el tipo (Apunte, Presentación, Guía docente) <b>antes</b> de elegir el archivo y tocá <b>Subir archivo</b>. Acepta PDF, imagen o HTML: subí el apunte en PDF, no en Word.</p><p>Las presentaciones HTML se ven adentro del aula, con sus juegos. La guía docente no la ven los alumnos.</p>' }; },
-  async d_publicar() { return { texto: '<p>En la clase: <b>Publicar ahora</b>, o elegí un encuentro y tocá <b>Programar</b> (se abre sola ese día a las 6:00). Las fechas de encuentro se cargan en el calendario del inicio. En cada tarea podés poner que venza el próximo encuentro.</p>' }; },
-  async d_visar() { return { texto: '<p>En la clase, cada tarea muestra quién entregó. Tocá al alumno → mirá las fotos → poné la nota (1 a 10) y <b>Visar ✓</b>, o <b>Pedir que rehaga</b> con un comentario. La nota va a la Carpeta del alumno.</p>' }; },
+  async d_material() { return { texto: '<p>Entrá al curso → la clase → elegí el tipo (Apunte, Presentación, Guía docente) <b>antes</b> de elegir el archivo y tocá <b>Subir archivo</b>. Acepta PDF, imagen o HTML: subí el apunte en PDF, no en Word.</p><p>Las presentaciones HTML se ven adentro del aula, con sus juegos. La guía docente no la ven los alumnos.</p>', opciones: aCursos('clases', '📚 Clases') }; },
+  async d_publicar() { return { texto: '<p>En la clase: <b>Publicar ahora</b>, o elegí un encuentro y tocá <b>Programar</b> (se abre sola ese día a las 6:00). Las fechas de encuentro se cargan en el calendario del inicio. En cada tarea podés poner que venza el próximo encuentro.</p>', opciones: [...aCursos('clases', '📚 Clases'), ...(estado.acciones.esAdmin ? [irA('📅 Calendario de encuentros', '#calendario')] : [])] }; },
+  async d_visar() { return { texto: '<p>En la clase, cada tarea muestra quién entregó. Tocá al alumno → mirá las fotos → poné la nota (1 a 10) y <b>Visar ✓</b>, o <b>Pedir que rehaga</b> con un comentario. La nota va a la Carpeta del alumno.</p>', opciones: aCursos('clases', '✅ Clases para visar') }; },
   async d_notas() { return { texto: `<p>Pestaña <b>Notas</b> del curso → elegí el cuatrimestre → tocá al alumno:</p><ul class="chat-lista">
       <li><b>Carpeta:</b> se arma sola con las notas de las tareas visadas. Si cargás <b>Carpeta a mano</b>, reemplaza a la automática; vaciala para volver a la automática.</li>
       <li><b>Examen:</b> la nota de la prueba en papel.</li>
       <li><b>Trabajo:</b> se arma solo con autoevaluaciones, prácticas y los trabajos que cargues a mano.</li></ul>
       <p>Nota = (Carpeta + Examen + Trabajo) ÷ 3. Tocá <b>Guardar notas</b> y después <b>Publicar</b> para que la vean (con <b>Ocultar</b> la sacás).</p>`,
-      opciones: [opcion('📝 Calificar un trabajo hecho en clase', 'd_trabajos')] }; },
+      opciones: [...aCursos('notas', '📊 Notas'), opcion('📝 Calificar un trabajo hecho en clase', 'd_trabajos')] }; },
   async d_trabajos() { return { texto: `<p>Para una exposición, un TP en papel o un debate:</p><ol class="chat-pasos">
       <li>Pestaña <b>Notas</b> → <b>Trabajos del cuatrimestre</b>: escribí el nombre y tocá <b>Agregar</b>.</li>
       <li>Tocá cada alumno: aparece un campo con ese nombre <b>debajo de Examen</b>. Poné la nota (1 a 10).</li>
       <li>Tocá <b>Guardar notas</b>. La nota suma al promedio de Trabajo.</li></ol>
-      <p>Se puede renombrar o eliminar (eliminar lo saca del promedio).</p>` }; },
-  async d_alumnos() { return { texto: '<p>Pestaña <b>Alumnos</b>: alta con lista, papelitos con clave, <b>Editar</b> para corregir nombre, reiniciar clave, dar de baja o eliminar una carga equivocada.</p>' }; },
+      <p>Se puede renombrar o eliminar (eliminar lo saca del promedio).</p>`, opciones: aCursos('notas', '📊 Notas') }; },
+  async d_alumnos() { return { texto: '<p>Pestaña <b>Alumnos</b>: alta con lista, papelitos con clave, <b>Editar</b> para corregir nombre, reiniciar clave, dar de baja o eliminar una carga equivocada.</p>', opciones: aCursos('alumnos', '👥 Alumnos') }; },
+  async d_consultas() { return { texto: '<p>Las consultas están en la pestaña <b>Consultas</b> de cada curso. El número en rojo es lo que tenés sin leer o sin responder. Cada consulta es privada entre vos y el alumno.</p>', opciones: aCursos('consultas', '💬 Consultas') }; },
 };

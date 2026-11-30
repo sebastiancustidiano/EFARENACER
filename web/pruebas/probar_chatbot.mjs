@@ -46,6 +46,12 @@ try {
   ok((await burbuja()).includes('interactiva'), 'ayuda: cómo ver la presentación');
   await p.click('.chat-nav [data-n=volver]'); await op('escondo a Irũ');
   ok((await burbuja()).includes('logo de la EFA'), 'ayuda: cómo esconder y volver a llamar a Irũ');
+  await p.click('.chat-nav [data-n=volver]'); await op('Me faltó una clase'); await op('Ir a Mis clases');
+  await p.waitForFunction(() => document.querySelector('#mis-clases .cuatri[open] .curso'));
+  ok(await p.isHidden('#chat-panel'), 'respuesta → "Ir a Mis clases" lleva a la lista y despliega el cuatrimestre');
+  await p.click('#chat-boton'); await p.waitForSelector('.chat-op'); await op('Cómo hago'); await op('Cómo se arma mi nota'); await op('Ver Mi progreso');
+  ok(await p.isHidden('#chat-panel'), 'respuesta → "Ver Mi progreso" lleva a la sección');
+  await p.click('#chat-boton'); await p.waitForSelector('.chat-op'); await op('Cómo hago'); await op('Me faltó una clase');
   await p.click('.chat-nav [data-n=volver]'); await op('Mi clave'); await op('Cambiar mi clave ahora');
   await p.waitForSelector('#f-clave'); ok(true, 'ayuda: lleva a cambiar la clave');
   const ancho = await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -84,6 +90,12 @@ try {
   await op('Visar tareas'); ok((await burbuja()).includes('Visar'), 'docente: explica cómo visar con nota');
   await p.click('.chat-nav [data-n=inicio]'); await op('Calificar un trabajo');
   ok((await burbuja()).includes('debajo de Examen'), 'docente: explica cómo calificar un trabajo hecho en clase');
+  await op('Notas · 4.° año 2027');
+  await p.waitForSelector('#tab-notas[aria-selected="true"]'); await p.waitForSelector('.planilla');
+  ok(true, 'docente: desde la respuesta abre directo la pestaña Notas del curso');
+  await p.click('#chat-boton'); await p.waitForSelector('.chat-op'); await op('Consultas de los alumnos'); await op('Consultas · 5.° año 2027');
+  await p.waitForSelector('#tab-consultas[aria-selected="true"]');
+  ok(true, 'docente: abre directo las Consultas de otro curso');
 } catch (e) { ok(false, 'excepción: ' + e.message.split('\n')[0]); }
 for (const [c, n] of res) console.log((c ? 'OK    ' : 'FALLA ') + n);
 console.log(`${res.filter((x) => x[0]).length}/${res.length} pruebas OK`); console.log(res.every((x) => x[0]) ? 'TODO OK' : 'HAY FALLAS');

@@ -53,7 +53,17 @@ async function mostrar() {
       if (!document.querySelector('#mis-clases, #calendario, .lista')) await mostrar();
       const el = await esperar(selector);
       el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      if (despues) { await esperar('#nueva-consulta, #cambiar'); despues(); }
+      if (despues) { await esperar('#nueva-consulta, #cambiar, #mis-clases .cuatri, #mis-clases .lista'); await despues(); }
+    },
+    // Docente: cursos y abrir uno directo en una pestaña (clases, alumnos, notas, consultas)
+    cursos: (datos.dictados ?? []).map((d) => `${d.cursos?.nombre ?? ''}`),
+    esAdmin: Boolean(datos.esAdmin),
+    abrirCurso: async (i, pestania) => {
+      const d = datos.dictados[i];
+      await pantallaCurso(raiz, { dictadoId: d.id, curso: d.cursos, materia: d.materias?.nombre, esAdmin: datos.esAdmin }, mostrar);
+      const t = await esperar(`#tab-${pestania}`);
+      if (t && t.getAttribute('aria-selected') !== 'true') t.click();
+      window.scrollTo(0, 0);
     },
   });
   pantallaInicio(raiz, datos, {
