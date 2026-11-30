@@ -139,7 +139,7 @@ const limpiarError = (m) => (m ?? 'No se pudo completar.').replace(/^.*?:\s*(?=[
 // Alumno: clases publicadas de su curso, con el estado de sus tareas (RLS filtra todo).
 export async function clasesAlumno() {
   const { data, error } = await sb.from('clases')
-    .select('id, numero, fecha, titulo, tema, actividades(id, tipo, titulo, vence_en, cuenta_nota, entregas(estado), intentos(nota))')
+    .select('id, numero, fecha, titulo, tema, actividades(id, tipo, titulo, vence_en, cuenta_nota, periodo_id, entregas(estado), intentos(nota))')
     .order('numero', { ascending: false });
   return error ? { error: 'No se pudieron leer las clases.' } : { clases: data ?? [] };
 }

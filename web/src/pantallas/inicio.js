@@ -1,5 +1,5 @@
 import { h, fechaCorta, estadoTarea, avatar, num } from '../util.js';
-import { clasesAlumno, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, moverEncuentro, listaConsultas, misTrabajos } from '../sesion.js';
+import { clasesAlumno, periodosDelDictado, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, moverEncuentro, listaConsultas, misTrabajos } from '../sesion.js';
 import { panelConsultas, pendientesDocente } from './consultas.js';
 
 export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAbrirClase }) {
@@ -37,7 +37,7 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
     </section>`;
   raiz.querySelector('#cambiar').addEventListener('click', alCambiarClave);
   if (perfil.rol === 'alumno') {
-    cargarClases(raiz.querySelector('#mis-clases'), alAbrirClase);
+    cargarClases(raiz.querySelector('#mis-clases'), alAbrirClase, datos.dictados?.[0]?.id);
     miFoto(raiz.querySelector('#mi-foto'), perfil);
     proximoEncuentro(raiz.querySelector('#proximo'));
     panelConsultas(raiz.querySelector('#consultas'), { rol: 'alumno', dictados: datos.dictados ?? [] });
@@ -48,23 +48,49 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
   raiz.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () => alAbrirCurso(datos.dictados[b.dataset.i])));
 }
 
-async function cargarClases(caja, alAbrirClase) {
-  const r = await clasesAlumno();
+// Cuatrimestre de una clase: el de sus actividades (lo fija el profe); si no tiene, el de la fecha de la clase.
+function periodoDeClase(c, periodos) {
+  const ids = c.actividades.map((a) => a.periodo_id).filter(Boolean);
+  if (ids.length) {
+    const cuenta = ids.reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map());
+    return [...cuenta].sort((a, b) => b[1] - a[1])[0][0];
+  }
+  const p = c.fecha && periodos.find((x) => x.fecha_inicio && c.fecha >= x.fecha_inicio && c.fecha <= x.fecha_fin);
+  return p ? p.id : null;
+}
+
+async function cargarClases(caja, alAbrirClase, dictadoId) {
+  const [r, periodos] = await Promise.all([clasesAlumno(), dictadoId ? periodosDelDictado(dictadoId) : Promise.resolve([])]);
   progreso(caja.parentElement.querySelector('#mi-progreso'), r.clases ?? []);
   if (r.error) { caja.innerHTML = `<p class="error">${h(r.error)}</p>`; return; }
   if (!r.clases.length) {
     caja.innerHTML = '<div class="vacio"><p><strong>Tus clases y tareas van a aparecer acá.</strong></p><p>Por ahora no hay nada publicado.</p></div>';
     return;
   }
-  caja.innerHTML = `<ul class="lista">${r.clases.map((c, i) => {
+  const fila = (c) => {
     const pend = c.actividades.filter((a) => a.tipo !== 'practica').map((a) => estadoTarea(a.entregas?.[0], a.vence_en));
     const peor = pend.find(([, k]) => k === 'alerta') ?? pend.find(([, k]) => k === 'neutro') ?? pend[0];
-    return `<li><button class="curso" data-i="${i}">
+    return `<li><button class="curso" data-id="${c.id}">
       <strong>Clase ${h(c.numero)} · ${h(c.titulo)}</strong>
       <span>${c.fecha ? h(fechaCorta(c.fecha)) : ''}${peor ? ` <em class="chip ${peor[1]}">${h(peor[0])}</em>` : ''}</span><i aria-hidden="true">›</i>
     </button></li>`;
-  }).join('')}</ul>`;
-  caja.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () => alAbrirClase(r.clases[b.dataset.i].id)));
+  };
+  const activar = () => caja.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () => alAbrirClase(Number(b.dataset.id))));
+  if (periodos.length < 2) { caja.innerHTML = `<ul class="lista">${r.clases.map(fila).join('')}</ul>`; activar(); return; }
+
+  // Una pestaña por cuatrimestre. Sin cuatrimestre identificable, la clase va al primero.
+  const de = new Map(periodos.map((p) => [p.id, []]));
+  for (const c of r.clases) de.get(periodoDeClase(c, periodos) ?? periodos[0].id)?.push(c);
+  const hoy = new Date().toISOString().slice(0, 10);
+  const enCurso = periodos.find((p) => p.fecha_inicio && hoy >= p.fecha_inicio && hoy <= p.fecha_fin);
+  let vista = enCurso?.id ?? [...periodos].reverse().find((p) => de.get(p.id).length)?.id ?? periodos[0].id;
+  const pintar = () => {
+    caja.innerHTML = `<div class="pestanias chicas" role="tablist">${periodos.map((p) => `<button role="tab" data-periodo="${p.id}" aria-selected="${p.id === vista}">${h(p.nombre)} <small>(${de.get(p.id).length})</small></button>`).join('')}</div>
+      ${de.get(vista).length ? `<ul class="lista">${de.get(vista).map(fila).join('')}</ul>` : '<p class="nota">Todavía no hay clases publicadas de este cuatrimestre.</p>'}`;
+    caja.querySelectorAll('[data-periodo]').forEach((b) => b.addEventListener('click', () => { vista = Number(b.dataset.periodo); pintar(); }));
+    activar();
+  };
+  pintar();
 }
 
 // Foto de perfil optativa: la ven solo el alumno y sus profes.

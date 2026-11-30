@@ -21,6 +21,10 @@ try {
   await p.waitForSelector('#f-clave'); await p.fill('#nueva', 'Mandarina27'); await p.fill('#repetida', 'Mandarina27'); await p.click('text=Guardar clave');
   await p.waitForSelector('text=Clase 1 · Oferta y demanda de la mandarina');
   ok((await p.locator('#mis-clases .curso').count()) === 1, 'alumna: ve solo la clase publicada');
+  ok((await p.locator('#mis-clases [data-periodo]').count()) === 2, 'alumna: las clases se agrupan en dos pestañas de cuatrimestre');
+  await p.click('#mis-clases [data-periodo="2"]');
+  ok(await p.isVisible('#mis-clases >> text=Todavía no hay clases publicadas de este cuatrimestre'), 'alumna: el 2.° cuatrimestre todavía está vacío');
+  await p.click('#mis-clases [data-periodo="1"]');
   ok(await p.isVisible('.mi-foto .avatar.ini'), 'alumna: sin foto muestra sus iniciales');
   await p.setInputFiles('.mi-foto input[type=file]', FOTO);
   await p.waitForSelector('.mi-foto img.avatar');
