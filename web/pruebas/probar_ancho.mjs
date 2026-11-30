@@ -32,9 +32,9 @@ for (const ancho of ANCHOS) {
   await p.goto('http://localhost:4185/');
   await revisar(p, 'ingreso', ancho);
   await entrar('202801', 'Mandioca28');
-  await p.waitForSelector('#mis-clases .curso'); await p.waitForSelector('#mi-progreso .progreso');
+  await p.waitForSelector('#mis-clases .cuatri'); await p.waitForSelector('#mi-progreso .progreso'); await p.click('#mis-clases .cuatri summary >> nth=0'); 
   await revisar(p, 'alumno inicio', ancho);
-  await p.click('#mis-clases .curso'); await p.waitForSelector('.tarea');
+  await p.click('#mis-clases .curso >> nth=0'); await p.waitForSelector('.tarea');
   await revisar(p, 'alumno clase', ancho);
   await p.click('.duda summary'); await p.waitForSelector('.nueva-consulta');
   await revisar(p, 'alumno consulta desde clase', ancho);

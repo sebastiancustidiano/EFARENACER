@@ -396,7 +396,29 @@ body.con-visor #chat-lanzador { display: none; }
   background: var(--tinta); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: .95rem; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
 
 /* Nota final del cuatrimestre resaltada (promedio de Carpeta, Examen y Trabajo) */
-.mis-notas .col-final { background: #fde8e3; text-align: center; padding-left: 10px; padding-right: 10px; }
+.tabla-notas { max-width: 100%; overflow-x: auto; }
+.mis-notas th, .mis-notas td { padding: 8px 3px; }
+.mis-notas tbody th { font-size: .9rem; }
+.mis-notas .col-final { background: #fde8e3; text-align: center; padding-left: 6px; padding-right: 6px; }
 .mis-notas thead .col-final { color: var(--rojo); font-weight: 700; border-radius: 10px 10px 0 0; }
-.mis-notas thead .col-final small { display: block; font-family: system-ui, sans-serif; text-transform: none; font-size: .68rem; font-weight: 400; color: var(--gris); }
-.mis-notas tbody .col-final b { font-size: 1.35rem; color: var(--rojo); }
+.mis-notas thead .col-final small { display: block; font-family: system-ui, sans-serif; text-transform: none; font-size: .62rem; font-weight: 400; color: var(--gris); }
+.mis-notas tbody .col-final b { font-size: 1.2rem; color: var(--rojo); }
+
+/* Mis clases: un desplegable por cuatrimestre */
+.cuatri { border: 2px solid var(--tinta); border-radius: 12px; margin: 10px 0; background: #fff; }
+.cuatri summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.cuatri summary::-webkit-details-marker { display: none; }
+.cuatri-nombre { font-family: Oswald, sans-serif; text-transform: uppercase; font-size: 1.15rem; }
+.cuatri-nombre::before { content: '▸ '; color: var(--rojo); }
+.cuatri[open] .cuatri-nombre::before { content: '▾ '; }
+.cuatri-info { color: var(--gris); font-size: .9rem; }
+.cuatri .lista, .cuatri > .nota { margin: 0 10px 10px; }
+@media (max-width: 380px) {
+  .mis-notas { font-size: .85rem; }
+  .mis-notas thead th { font-size: .68rem; letter-spacing: 0; }
+  .mis-notas th, .mis-notas td { padding: 7px 2px; }
+  .mis-notas .col-final { padding-left: 4px; padding-right: 4px; }
+}
+.mis-notas { table-layout: fixed; }
+.mis-notas th:first-child { width: 30%; }
+.mis-notas thead th { overflow-wrap: anywhere; }

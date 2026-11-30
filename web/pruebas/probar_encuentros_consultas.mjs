@@ -35,7 +35,7 @@ try {
   await p.click('#volver-consultas');
   await p.waitForFunction(() => document.querySelectorAll('#consultas .consulta').length === 2);
   // consulta desde la clase
-  await p.click('#mis-clases .curso');
+  await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
   await p.waitForSelector('.duda'); await p.click('.duda summary');
   await p.waitForSelector('.nueva-consulta');
   ok(await p.isVisible('.nueva-consulta >> text=Clase 1'), 'alumna: consulta ligada a la clase');

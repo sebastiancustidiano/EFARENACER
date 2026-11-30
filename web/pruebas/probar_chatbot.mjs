@@ -18,7 +18,7 @@ try {
   await p.waitForSelector('#f-clave');
   ok((await p.locator('#chat-boton').count()) === 0, 'durante el cambio de clave obligatorio no hay chatbot');
   await p.fill('#nueva', 'Mandarina27'); await p.fill('#repetida', 'Mandarina27'); await p.click('text=Guardar clave');
-  await p.waitForSelector('#mis-clases .curso');
+  await p.waitForSelector('#mis-clases .cuatri');
   await p.click('#chat-boton');
   await p.waitForSelector('.chat-op');
   ok((await burbuja()).includes('para hacer'), 'inicio: avisa cuántas cosas tiene para hacer');
@@ -53,7 +53,7 @@ try {
   await p.click('#chat-ocultar');
   ok(await p.isHidden('#chat-lanzador') && await p.isVisible('#chat-aviso'), 'la ✕ esconde a Irũ y avisa cómo volver a llamarlo');
   await p.waitForTimeout(1500); await p.click('#btn-salir');
-  await entrar('203001', 'Mandarina27'); await p.waitForSelector('#mis-clases .curso');
+  await entrar('203001', 'Mandarina27'); await p.waitForSelector('#mis-clases .cuatri');
   ok(await p.isHidden('#chat-lanzador'), 'sigue escondido al volver a entrar (queda guardado en el celular)');
   await p.click('.barra .marca');
   ok(await p.isVisible('#chat-boton'), 'tocar el logo de la EFA lo vuelve a mostrar');

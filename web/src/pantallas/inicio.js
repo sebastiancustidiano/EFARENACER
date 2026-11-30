@@ -78,19 +78,20 @@ async function cargarClases(caja, alAbrirClase, dictadoId) {
   const activar = () => caja.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () => alAbrirClase(Number(b.dataset.id))));
   if (periodos.length < 2) { caja.innerHTML = `<ul class="lista">${r.clases.map(fila).join('')}</ul>`; activar(); return; }
 
-  // Una pestaña por cuatrimestre. Sin cuatrimestre identificable, la clase va al primero.
+  // Un botón desplegable por cuatrimestre: las clases quedan adentro (la pantalla no se alarga con el año).
   const de = new Map(periodos.map((p) => [p.id, []]));
   for (const c of r.clases) de.get(periodoDeClase(c, periodos) ?? periodos[0].id)?.push(c);
-  const hoy = new Date().toISOString().slice(0, 10);
-  const enCurso = periodos.find((p) => p.fecha_inicio && hoy >= p.fecha_inicio && hoy <= p.fecha_fin);
-  let vista = enCurso?.id ?? [...periodos].reverse().find((p) => de.get(p.id).length)?.id ?? periodos[0].id;
-  const pintar = () => {
-    caja.innerHTML = `<div class="pestanias chicas" role="tablist">${periodos.map((p) => `<button role="tab" data-periodo="${p.id}" aria-selected="${p.id === vista}">${h(p.nombre)} <small>(${de.get(p.id).length})</small></button>`).join('')}</div>
-      ${de.get(vista).length ? `<ul class="lista">${de.get(vista).map(fila).join('')}</ul>` : '<p class="nota">Todavía no hay clases publicadas de este cuatrimestre.</p>'}`;
-    caja.querySelectorAll('[data-periodo]').forEach((b) => b.addEventListener('click', () => { vista = Number(b.dataset.periodo); pintar(); }));
-    activar();
-  };
-  pintar();
+  const pendientes = (cs) => cs.flatMap((c) => c.actividades.filter((a) => a.tipo !== 'practica').map((a) => estadoTarea(a.entregas?.[0], a.vence_en)))
+    .filter(([, k]) => k === 'alerta' || k === 'neutro').length;
+  caja.innerHTML = periodos.map((p) => {
+    const cs = de.get(p.id); const n = pendientes(cs);
+    return `<details class="cuatri" data-periodo="${p.id}">
+      <summary><span class="cuatri-nombre">${h(p.nombre)}</span>
+        <span class="cuatri-info">${cs.length} clase${cs.length === 1 ? '' : 's'}${n ? ` · <em class="chip alerta">${n} pendiente${n === 1 ? '' : 's'}</em>` : ''}</span></summary>
+      ${cs.length ? `<ul class="lista">${cs.map(fila).join('')}</ul>` : '<p class="nota">Todavía no hay clases publicadas de este cuatrimestre.</p>'}
+    </details>`;
+  }).join('');
+  activar();
 }
 
 // Foto de perfil optativa: la ven solo el alumno y sus profes.
@@ -165,9 +166,9 @@ async function progreso(caja, clases) {
       <div><span>Prácticas hechas</span><b>${hechas.length}/${practicas.length}</b>${practicas.length ? `<i style="--p:${Math.round(100 * hechas.length / practicas.length)}%"></i>` : ''}<small>${prom === null ? 'Sin prácticas hechas' : `Promedio de tus mejores: ${num(prom)}`}</small></div>
     </div>
     ${listaTrabajos}
-    ${notas.length ? `<table class="mis-notas"><thead><tr><th></th><th>Carpeta</th><th>Examen</th><th>Trabajo</th><th class="col-final">Nota<small>promedio</small></th></tr></thead><tbody>
+    ${notas.length ? `<div class="tabla-notas"><table class="mis-notas"><thead><tr><th></th><th>Carpeta</th><th>Examen</th><th>Trabajo</th><th class="col-final">Nota<small>final</small></th></tr></thead><tbody>
       ${notas.map((x) => `<tr><th>${h(x.periodo)}</th><td>${num(x.carpeta)}</td><td>${num(x.examen)}</td><td>${num(x.trabajo)}</td><td class="col-final"><b>${x.promedio ?? '—'}</b></td></tr>`).join('')}
-      </tbody></table>${pt !== null ? `<p class="${pt >= 7 ? 'ok-texto' : 'error'}">Promedio del año: <b>${num(pt)}</b> ${pt >= 7 ? '· ¡Aprobás!' : '· Todavía no llegás a 7: hablá con el profe.'}</p>` : ''}`
+      </tbody></table></div>${pt !== null ? `<p class="${pt >= 7 ? 'ok-texto' : 'error'}">Promedio del año: <b>${num(pt)}</b> ${pt >= 7 ? '· ¡Aprobás!' : '· Todavía no llegás a 7: hablá con el profe.'}</p>` : ''}`
       : '<p class="nota">Tus notas aparecen acá cuando el profe las publique.</p>'}`;
 }
 

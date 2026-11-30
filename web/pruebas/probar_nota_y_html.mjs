@@ -14,7 +14,7 @@ try {
   await p.goto('http://localhost:4184/');
   await entrar('203001', 'Inicial23');
   await p.waitForSelector('#f-clave'); await p.fill('#nueva', 'Mandarina27'); await p.fill('#repetida', 'Mandarina27'); await p.click('text=Guardar clave');
-  await p.waitForSelector('#mis-clases .curso'); await p.click('#mis-clases .curso');
+  await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
   await p.waitForSelector('text=Tarea para la carpeta');
   ok(await p.isVisible('text=interactiva'), 'alumna: la presentación figura como interactiva');
   ok(await p.isVisible('text=lleva nota'), 'alumna: la tarea avisa que lleva nota');
@@ -61,7 +61,7 @@ try {
   await p.click('.resumen-notas .detalle-notas summary');
   ok(await p.isVisible('.resumen-notas .mis-trabajos >> text=Clase 1'), 'alumna: al desplegar ve cada nota con su clase');
   await p.screenshot({ path: '/tmp/mis_trabajos.png', fullPage: true });
-  await p.click('#mis-clases .curso');
+  await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
   await p.waitForSelector('.nota-trabajo');
   ok((await p.locator('.nota-trabajo').textContent()).includes('8,5'), 'alumna: ve la nota en la devolución');
 } catch (e) { ok(false, 'excepción: ' + e.message.split('\n')[0]); }
