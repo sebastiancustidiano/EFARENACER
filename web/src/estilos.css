@@ -16,9 +16,22 @@
   font-size: 18px; color: var(--texto);
 }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh;
-  background: url(/pasto.webp) center bottom / 100% 110px no-repeat,
-              linear-gradient(180deg, #ffffff 0%, #f1fdff 45%, #e2f8fc 100%) fixed; }
+body { margin: 0; min-height: 100vh; position: relative;
+  background: linear-gradient(180deg, #ffffff 0%, #f1fdff 45%, #e2f8fc 100%) fixed; }
+/* Pasto al pie: se mece apenas, como con una brisa, cada unos segundos (sin GIF: mismo dibujo, 0 KB extra).
+   El contenedor recorta el movimiento para que nada se salga del ancho de la pantalla. */
+.pasto { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; overflow: hidden; z-index: -1; pointer-events: none; }
+.pasto::before { content: ""; position: absolute; left: -16px; right: -16px; top: 0; bottom: 0;
+  background: url(/pasto.webp) center bottom / 100% 110px no-repeat;
+  transform-origin: 50% 100%; animation: brisa 7s ease-in-out infinite; }
+@keyframes brisa {
+  0%, 50%, 100% { transform: skewX(0deg) scaleY(1); }
+  60% { transform: skewX(-6deg) scaleY(1.03); }
+  70% { transform: skewX(3.5deg) scaleY(.99); }
+  80% { transform: skewX(-1.8deg) scaleY(1.01); }
+  90% { transform: skewX(.6deg) scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) { .pasto::before { animation: none; } }
 .barra { display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: #fff; color: var(--tinta); padding: 10px 16px; border-bottom: 3px solid var(--rojo); }
 .marca { display: flex; align-items: center; gap: 10px; line-height: 1.15; }
