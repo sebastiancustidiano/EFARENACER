@@ -344,7 +344,9 @@ body.con-visor { overflow: hidden; }
 .carpeta-auto small { display: block; }
 
 /* Chatbot del aula (sin IA) */
-#chat-boton { position: fixed; right: 14px; bottom: 16px; z-index: 900; display: flex; align-items: center; gap: 8px; padding: 4px 16px 4px 4px;
+#chat-lanzador { position: fixed; right: 14px; bottom: 16px; z-index: 900; }
+#chat-lanzador[hidden] { display: none; }
+#chat-boton { position: relative; display: flex; align-items: center; gap: 8px; padding: 4px 16px 4px 4px;
   border: 0; border-radius: 999px; background: var(--rojo); color: #fff; font-family: Oswald, sans-serif; font-size: 1.15rem;
   text-transform: uppercase; box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer; }
 #chat-boton img { width: 60px; height: 60px; border-radius: 50%; border: 3px solid #fff; object-fit: cover; background: #f3e3c8; }
@@ -373,4 +375,9 @@ body.con-visor { overflow: hidden; }
 .chat-pasos li { margin-bottom: 6px; }
 .chat-buscar { width: 100%; padding: 10px; border: 2px solid #ccc; border-radius: 10px; font-size: 1rem; margin-top: 6px; }
 .chat-cuerpo .rojo, .chat-cuerpo .rojo small { color: #b3141b; }
-body.con-visor #chat-boton { display: none; }
+body.con-visor #chat-lanzador { display: none; }
+#chat-ocultar { position: absolute; top: -8px; left: -8px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff;
+  background: var(--tinta); color: #fff; font-size: .8rem; line-height: 1; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.marca.llama-iru { cursor: pointer; }
+#chat-aviso { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 960; width: min(380px, calc(100vw - 32px)); text-align: center;
+  background: var(--tinta); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: .95rem; box-shadow: 0 4px 14px rgba(0,0,0,.3); }

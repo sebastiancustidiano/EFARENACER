@@ -12,6 +12,9 @@ let estado = null; // { rol, acciones, datos, pila }
 export function iniciarChat(rol, acciones) {
   quitarChat();
   estado = { rol, acciones, datos: null, pila: [] };
+  // Lanzador: botón con la foto + una ✕ chica para esconder a Irũ. Se vuelve a mostrar tocando el logo de la EFA.
+  const lanzador = document.createElement('div');
+  lanzador.id = 'chat-lanzador';
   const btn = document.createElement('button');
   btn.id = 'chat-boton'; btn.type = 'button'; btn.setAttribute('aria-label', 'Abrir a Irũ, la ayuda del aula');
   btn.innerHTML = `<img src="${CARA}" width="60" height="60" alt=""><b>${NOMBRE}</b>`;
@@ -19,26 +22,58 @@ export function iniciarChat(rol, acciones) {
   panel.id = 'chat-panel'; panel.hidden = true; panel.setAttribute('aria-label', 'Ayuda del aula');
   panel.innerHTML = `<header><img src="${CARA}" width="46" height="46" alt=""><strong>${NOMBRE}</strong><small>tu compañero del aula</small><button type="button" class="chat-cerrar" aria-label="Cerrar">✕</button></header>
     <div class="chat-cuerpo" aria-live="polite"></div><nav class="chat-nav"></nav>`;
-  document.body.append(btn, panel);
+  const ocultarBtn = document.createElement('button');
+  ocultarBtn.id = 'chat-ocultar'; ocultarBtn.type = 'button'; ocultarBtn.textContent = '✕';
+  ocultarBtn.setAttribute('aria-label', 'Esconder a Irũ (vuelve tocando el logo de la EFA)');
+  lanzador.append(btn, ocultarBtn);
+  document.body.append(lanzador, panel);
   btn.onclick = abrir;
+  ocultarBtn.onclick = esconder;
   panel.querySelector('.chat-cerrar').onclick = cerrar;
+  const logo = document.querySelector('.barra .marca');
+  if (logo) { logo.classList.add('llama-iru'); logo.onclick = mostrarDeNuevo; logo.title = 'Mostrar a Irũ'; }
+  lanzador.hidden = leerOculto();
+}
+const leerOculto = () => { try { return localStorage.getItem('iru-oculto') === '1'; } catch { return false; } };
+const guardarOculto = (v) => { try { v ? localStorage.setItem('iru-oculto', '1') : localStorage.removeItem('iru-oculto'); } catch { /* sin almacenamiento */ } };
+function esconder() {
+  guardarOculto(true);
+  document.getElementById('chat-lanzador').hidden = true;
+  document.getElementById('chat-panel').hidden = true;
+  aviso('Irũ se fue a tomar un mate 🧉. Tocá el logo de la EFA (arriba) para llamarlo de nuevo.');
+}
+function mostrarDeNuevo() {
+  if (!estado) return;
+  const l = document.getElementById('chat-lanzador');
+  if (l.hidden) { guardarOculto(false); l.hidden = false; aviso('¡Irũ volvió!'); }
+  else abrir();
+}
+function aviso(texto) {
+  document.getElementById('chat-aviso')?.remove();
+  const a = document.createElement('div');
+  a.id = 'chat-aviso'; a.setAttribute('role', 'status'); a.textContent = texto;
+  document.body.appendChild(a);
+  setTimeout(() => a.remove(), 4000);
 }
 export function quitarChat() {
-  document.getElementById('chat-boton')?.remove();
+  document.getElementById('chat-lanzador')?.remove();
+  document.getElementById('chat-aviso')?.remove();
+  const logo = document.querySelector('.barra .marca');
+  if (logo) { logo.classList.remove('llama-iru'); logo.onclick = null; logo.removeAttribute('title'); }
   document.getElementById('chat-panel')?.remove();
   estado = null;
 }
 
 async function abrir() {
   const panel = document.getElementById('chat-panel');
-  panel.hidden = false; document.getElementById('chat-boton').hidden = true;
+  panel.hidden = false; document.getElementById('chat-lanzador').hidden = true;
   estado.pila = [];
   estado.datos = null; // siempre datos frescos al abrir
   ir(estado.rol === 'alumno' ? 'inicio' : 'docente');
 }
 function cerrar() {
   document.getElementById('chat-panel').hidden = true;
-  document.getElementById('chat-boton').hidden = false;
+  document.getElementById('chat-lanzador').hidden = leerOculto();
 }
 
 async function cargar() {

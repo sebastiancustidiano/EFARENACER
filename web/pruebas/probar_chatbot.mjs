@@ -46,6 +46,20 @@ try {
   await p.waitForSelector('#f-clave'); ok(true, 'ayuda: lleva a cambiar la clave');
   const ancho = await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   ok(ancho, 'nada se sale del ancho a 360 px');
+  // Esconder y volver a llamar desde el logo
+  await p.click('.chat-nav [data-n=inicio]').catch(() => {});
+  if (await p.isVisible('#chat-panel')) await p.click('.chat-cerrar');
+  await p.click('text=Volver'); await p.waitForSelector('#mis-clases');
+  await p.click('#chat-ocultar');
+  ok(await p.isHidden('#chat-lanzador') && await p.isVisible('#chat-aviso'), 'la ✕ esconde a Irũ y avisa cómo volver a llamarlo');
+  await p.waitForTimeout(1500); await p.click('#btn-salir');
+  await entrar('203001', 'Mandarina27'); await p.waitForSelector('#mis-clases .curso');
+  ok(await p.isHidden('#chat-lanzador'), 'sigue escondido al volver a entrar (queda guardado en el celular)');
+  await p.click('.barra .marca');
+  ok(await p.isVisible('#chat-boton'), 'tocar el logo de la EFA lo vuelve a mostrar');
+  await p.click('.barra .marca'); await p.waitForSelector('.chat-op');
+  ok(await p.isVisible('#chat-panel'), 'con Irũ visible, el logo abre el chat');
+  await p.click('.chat-cerrar');
   await p.waitForTimeout(1500); // la demo falla si se sale mientras el inicio sigue cargando (en la base real no pasa)
   await p.click('#btn-salir');
   ok((await p.locator('#chat-boton').count()) === 0, 'al salir desaparece el chatbot');
