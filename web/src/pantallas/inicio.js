@@ -139,8 +139,8 @@ async function progreso(caja, clases) {
       <div><span>Prácticas hechas</span><b>${hechas.length}/${practicas.length}</b>${practicas.length ? `<i style="--p:${Math.round(100 * hechas.length / practicas.length)}%"></i>` : ''}<small>${prom === null ? 'Sin prácticas hechas' : `Promedio de tus mejores: ${num(prom)}`}</small></div>
     </div>
     ${listaTrabajos}
-    ${notas.length ? `<table class="mis-notas"><thead><tr><th></th><th>Carpeta</th><th>Examen</th><th>Trabajo</th><th>Nota</th></tr></thead><tbody>
-      ${notas.map((x) => `<tr><th>${h(x.periodo)}</th><td>${num(x.carpeta)}</td><td>${num(x.examen)}</td><td>${num(x.trabajo)}</td><td><b>${x.promedio ?? '—'}</b></td></tr>`).join('')}
+    ${notas.length ? `<table class="mis-notas"><thead><tr><th></th><th>Carpeta</th><th>Examen</th><th>Trabajo</th><th class="col-final">Nota<small>promedio</small></th></tr></thead><tbody>
+      ${notas.map((x) => `<tr><th>${h(x.periodo)}</th><td>${num(x.carpeta)}</td><td>${num(x.examen)}</td><td>${num(x.trabajo)}</td><td class="col-final"><b>${x.promedio ?? '—'}</b></td></tr>`).join('')}
       </tbody></table>${pt !== null ? `<p class="${pt >= 7 ? 'ok-texto' : 'error'}">Promedio del año: <b>${num(pt)}</b> ${pt >= 7 ? '· ¡Aprobás!' : '· Todavía no llegás a 7: hablá con el profe.'}</p>` : ''}`
       : '<p class="nota">Tus notas aparecen acá cuando el profe las publique.</p>'}`;
 }
