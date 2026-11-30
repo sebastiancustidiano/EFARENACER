@@ -201,13 +201,16 @@ async function calendario(caja, aviso = '') {
   if (!caja.isConnected) return;
   const hoy = new Date().toISOString().slice(0, 10);
   caja.innerHTML = `
-    <p class="nota">Cargá el primer día de cada encuentro (el lunes, o el martes si vas solo ese día). Si una fecha cambia, tocá <b>Cambiar fecha</b>: las clases programadas para ese día se mueven solas. Tocá <b>Examen</b> para destacar el encuentro de examen: los alumnos lo ven marcado.</p>
+    <p class="nota">Cargá el primer día de cada encuentro (el lunes, o el martes si vas solo ese día). Si una fecha cambia, tocá <b>Cambiar fecha</b>: las clases programadas para ese día se mueven solas. Tocá <b>📝 Examen</b> para destacar el encuentro de examen (los alumnos lo ven marcado); tocalo de nuevo para quitarlo.</p>
     ${error ? `<p class="error">${h(error)}</p>` : ''}
     ${aviso ? `<p class="ok-texto">${h(aviso)}</p>` : ''}
-    <ul class="encuentros">${lista.map((e) => `<li class="${e.fecha < hoy ? 'pasado' : ''}${e.es_examen ? ' examen' : ''}" data-id="${e.id}" data-fecha="${e.fecha}"><span class="crece">${h(fechaEnc(e.fecha))}${e.es_examen ? ' <b class="chip-examen">📝 Examen</b>' : ''}</span>
-      <button class="btn-chico" data-examen="${e.id}" aria-pressed="${e.es_examen}">${e.es_examen ? 'Quitar examen' : 'Examen'}</button>
-      <button class="btn-chico" data-mover="${e.id}">Cambiar fecha</button>
-      <button class="btn-chico" data-enc="${e.id}" aria-label="Quitar encuentro">Quitar</button></li>`).join('') || '<li class="nota">Todavía no hay encuentros cargados.</li>'}</ul>
+    <ul class="encuentros">${lista.map((e) => `<li class="${e.fecha < hoy ? 'pasado' : ''}${e.es_examen ? ' examen' : ''}" data-id="${e.id}" data-fecha="${e.fecha}">
+      <span class="enc-fecha">${h(fechaEnc(e.fecha))}${e.es_examen ? ' <b class="chip-examen">📝 Examen</b>' : ''}</span>
+      <span class="enc-botones">
+        <button class="btn-chico ${e.es_examen ? 'activo' : ''}" data-examen="${e.id}" aria-pressed="${e.es_examen}">${e.es_examen ? '✓ Examen' : '📝 Examen'}</button>
+        <button class="btn-chico" data-mover="${e.id}">Cambiar fecha</button>
+        <button class="btn-chico" data-enc="${e.id}" aria-label="Quitar encuentro">Quitar</button>
+      </span></li>`).join('') || '<li class="nota">Todavía no hay encuentros cargados.</li>'}</ul>
     <form class="en-linea" id="nuevo-encuentro"><input type="date" name="fecha" required aria-label="Fecha del encuentro"><button class="btn-chico">Agregar</button></form>
     <p class="error" hidden></p>`;
   const err = caja.querySelector('p.error[hidden]');
