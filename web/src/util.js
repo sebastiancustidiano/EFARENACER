@@ -99,27 +99,57 @@ export function descargarCSV(nombre, filas) {
   a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
 }
 
-// Archivos (PDF, imágenes): se bajan con fetch y se guardan con un nombre propio. Así cada toque descarga el archivo
-// correcto. Abrir el link directo fallaba en el celular: la app instalada reutilizaba la pestaña del PDF anterior.
+// Archivos: los PDF y las imágenes se ABREN dentro del aula (visor propio). En el celular, la descarga por blob
+// "terminaba" pero el archivo no aparecía para abrirlo, y el link directo reusaba la pestaña del PDF anterior.
+// Desde el visor, "Descargar" usa la descarga nativa del navegador (sale la notificación con "Abrir").
+const urlDescarga = (url, nombre) => url + (url.includes('?') ? '&' : '?') + 'download=' + encodeURIComponent(nombre);
 export async function descargarArchivo(url, nombre, enlace) {
-  const aviso = enlace?.querySelector('small.estado') ?? (() => {
-    if (!enlace) return null;
-    const s = document.createElement('small'); s.className = 'estado'; enlace.appendChild(s); return s;
-  })();
-  const decir = (t) => { if (aviso) aviso.textContent = t; };
-  decir('Descargando…');
+  if (!url) return;
+  const titulo = enlace?.querySelector('strong')?.textContent?.trim() || nombre;
+  if (/\.pdf$/i.test(nombre)) return verPdf(url, titulo, urlDescarga(url, nombre));
+  if (/\.(jpe?g|png|webp|gif)$/i.test(nombre)) return verFoto(url, titulo);
+  const a = document.createElement('a');
+  a.href = urlDescarga(url, nombre); a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+export async function verPdf(url, titulo, descarga) {
+  const capa = document.createElement('div');
+  capa.className = 'visor-html visor-pdf';
+  capa.innerHTML = `<div class="visor-barra"><strong>${h(titulo)}</strong>
+      ${descarga ? `<a class="btn-chico" href="${h(descarga)}" rel="noopener">⬇ Descargar</a>` : ''}
+      <button class="btn-chico" type="button">✕ Cerrar</button></div>
+    <div class="visor-lienzo"><p class="espera">Abriendo el archivo…</p></div>`;
+  document.body.appendChild(capa);
+  document.body.classList.add('con-visor');
+  let cerrado = false;
+  const cerrar = () => { cerrado = true; capa.remove(); document.body.classList.remove('con-visor'); document.removeEventListener('keydown', esc); };
+  const esc = (ev) => { if (ev.key === 'Escape') cerrar(); };
+  capa.querySelector('button').onclick = cerrar;
+  document.addEventListener('keydown', esc);
+  const lienzo = capa.querySelector('.visor-lienzo');
   try {
+    const [pdfjs, { default: worker }] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]);
+    pdfjs.GlobalWorkerOptions.workerSrc = worker;
     const r = await fetch(url);
     if (!r.ok) throw new Error(String(r.status));
-    const blob = await r.blob();
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = nombre;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    decir('Listo: quedó en Descargas.');
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await r.arrayBuffer()) }).promise;
+    if (cerrado) return;
+    lienzo.innerHTML = '';
+    const ancho = Math.min(lienzo.clientWidth || innerWidth, 900) - 16;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    for (let n = 1; n <= doc.numPages; n++) {
+      if (cerrado) return;
+      const pag = await doc.getPage(n);
+      const vp0 = pag.getViewport({ scale: 1 });
+      const vp = pag.getViewport({ scale: (ancho / vp0.width) * dpr });
+      const cv = document.createElement('canvas');
+      cv.width = vp.width; cv.height = vp.height;
+      cv.style.width = ancho + 'px'; cv.style.height = (vp.height / dpr) + 'px';
+      lienzo.appendChild(cv);
+      await pag.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    }
   } catch {
-    decir('No se pudo descargar. Probá de nuevo con buena señal.');
+    if (!cerrado) lienzo.innerHTML = '<p class="error">No se pudo abrir el archivo. Probá de nuevo con buena señal, o tocá Descargar.</p>';
   }
 }
 export function nombreArchivo(titulo, ruta) {

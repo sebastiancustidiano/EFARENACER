@@ -200,7 +200,7 @@ export async function claseCompleta(id) {
 // Como Supabase Storage, la presentación .html llega como texto plano.
 const DEMO_HTML = '<!DOCTYPE html><html><body><h1 id="t">Presentación de prueba</h1><button onclick="document.getElementById(\'t\').textContent=\'Funciona\'">Tocá</button></body></html>';
 export async function urlsFirmadas(_bucket, rutas) {
-  return Object.fromEntries(rutas.map((r) => [r, r.startsWith('blob:') ? r : r.endsWith('.html') ? 'data:text/plain;charset=utf-8,' + encodeURIComponent(DEMO_HTML) : r.endsWith('.pdf') ? 'data:application/pdf;base64,' + btoa('%PDF-1.4\n%demo ' + r + '\n%%EOF') : '#']));
+  return Object.fromEntries(rutas.map((r) => [r, r.startsWith('blob:') ? r : r.endsWith('.html') ? 'data:text/plain;charset=utf-8,' + encodeURIComponent(DEMO_HTML) : r.endsWith('.pdf') ? '/prueba.pdf' : '#']));
 }
 export async function abrirEntrega(actividadId) {
   const [, a] = actividadPorId(actividadId);

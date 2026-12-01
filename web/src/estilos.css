@@ -552,3 +552,9 @@ body.con-visor #chat-lanzador { display: none; }
 .quitar-mat { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #c9d2ce; background: #fff; color: var(--gris);
   font-size: .95rem; font-weight: 700; cursor: pointer; padding: 0; }
 .quitar-mat[data-seguro] { background: var(--rojo); border-color: var(--rojo); color: #fff; font-size: .78rem; }
+
+/* Visor de PDF (1/12) */
+.visor-pdf .visor-lienzo { flex: 1; overflow: auto; background: #5a5857; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; -webkit-overflow-scrolling: touch; }
+.visor-pdf canvas { display: block; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.visor-pdf .espera, .visor-pdf .error { color: #fff; }
+.visor-barra a.btn-chico { text-decoration: none; color: inherit; }

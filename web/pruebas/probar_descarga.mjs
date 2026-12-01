@@ -1,7 +1,10 @@
-// 016: el material (PDF/imagen) se descarga con su nombre en cada toque, sin abrir una pestaña. Modo demo.
+// 016 + 1/12: el material PDF se abre en el visor del aula (con botón Descargar nativo), sin abrir pestañas. Modo demo.
+// Necesita dist-demo/prueba.pdf (se genera solo si falta).
 // Uso: npx vite build --mode demo && node pruebas/probar_descarga.mjs
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
+import { existsSync, writeFileSync } from 'node:fs';
+if (!existsSync('dist-demo/prueba.pdf')) writeFileSync('dist-demo/prueba.pdf', '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 300]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF');
 const srv = spawn('python3', ['-m', 'http.server', '4185', '-d', 'dist-demo'], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 1200));
 const res = []; const errores = []; const ok = (c, n) => res.push([Boolean(c), n]);
@@ -18,9 +21,10 @@ try {
   await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
   await p.waitForSelector('[data-archivo]');
   for (const vez of [1, 2]) {
-    const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-archivo]')]);
-    ok(d.suggestedFilename().startsWith('Apunte'), `toque ${vez}: descarga con el nombre del material (${d.suggestedFilename()})`);
-    await p.waitForSelector('[data-archivo] small.estado >> text=Listo');
+    await p.click('[data-archivo]'); await p.waitForSelector('.visor-pdf canvas', { timeout: 20000 });
+    const href = await p.locator('.visor-pdf a').getAttribute('href');
+    ok(/download=Apunte/.test(href), `toque ${vez}: el PDF se ve en el aula y Descargar trae el nombre (${decodeURIComponent(href)})`);
+    await p.click('.visor-pdf button');
   }
   // Alumna sube foto y entrega; la foto se ve dentro del aula
   await p.setInputFiles('.tarea input[type=file]', new URL('./foto_carpeta_prueba.jpg', import.meta.url).pathname);
@@ -35,8 +39,10 @@ try {
   await p.click('text=Clase 1 · Oferta y demanda de la mandarina');
   await p.waitForSelector('[data-archivo]');
   for (const [i, nombre] of [[0, 'Apunte'], [1, 'Guia'], [0, 'Apunte']]) {
-    const [d] = await Promise.all([p.waitForEvent('download'), p.locator('[data-archivo]').nth(i).click()]);
-    ok(d.suggestedFilename().startsWith(nombre), `docente: baja ${nombre} (${d.suggestedFilename()})`);
+    await p.locator('[data-archivo]').nth(i).click(); await p.waitForSelector('.visor-pdf canvas', { timeout: 20000 });
+    const href = await p.locator('.visor-pdf a').getAttribute('href');
+    ok(href.includes('download=' + nombre), `docente: abre ${nombre} en el visor (${decodeURIComponent(href)})`);
+    await p.click('.visor-pdf button');
   }
   await p.click('.fila-entrega:not([disabled])'); await p.waitForSelector('.detalle .fotos img');
   for (const vez of [1, 2]) {
