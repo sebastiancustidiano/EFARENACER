@@ -3,7 +3,7 @@
 import { listaConsultas, mensajesConsulta, nuevaConsulta, responderConsulta, marcarConsultaLeida, urlsFirmadas, resetearConsultas } from '../sesion.js';
 import { h, avatar } from '../util.js';
 
-export const pendientesDocente = (lista) => lista.filter((q) => !q.leida_docente || q.ultimo_autor === 'alumno').length;
+export const pendientesDocente = (lista) => lista.filter((q) => !q.leida_docente).length;
 
 // opts: { rol, dictadoId?, dictados? [{id, materia}], clase? {id, dictado_id, numero, titulo}, alCambiar?, esAdmin? }
 // Docente: una fila por alumno. Alumno: una fila por materia (el chat con el profe). Las dos abren un chat estilo WhatsApp.
@@ -52,7 +52,7 @@ function diaChat(f) {
   return d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 const horaMsj = (f) => new Date(f).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-const pendienteDe = (rol, q) => (rol === 'docente' ? (!q.leida_docente || q.ultimo_autor === 'alumno') : !q.leida_alumno);
+const pendienteDe = (rol, q) => (rol === 'docente' ? !q.leida_docente : !q.leida_alumno);  // leída = ya no queda pendiente, se haya respondido o no
 const otro = (rol) => (rol === 'docente' ? 'alumno' : 'docente');
 
 // Docente: agrupa por alumno. Alumno: por materia (incluye materias sin consultas, para poder escribir).
@@ -110,7 +110,7 @@ async function bandeja(caja, opts, filtro = '') {
         <button class="consulta wa-fila${g.sinLeer ? ' sin-leer' : ''}" data-i="${i}">
           ${avatarGrupo(rol, g, fotos)}
           <span class="wa-medio"><strong>${nombreGrupo(rol, g)}</strong><small>${previa(g)}</small></span>
-          <span class="wa-der"><time>${g.ultimaEn ? h(horaChat(g.ultimaEn)) : ''}</time>${g.sinLeer ? `<b class="wa-globo" aria-label="${g.sinLeer} ${rol === 'docente' ? 'sin responder' : 'respuestas nuevas'}">${g.sinLeer}</b>` : ''}</span>
+          <span class="wa-der"><time>${g.ultimaEn ? h(horaChat(g.ultimaEn)) : ''}</time>${g.sinLeer ? `<b class="wa-globo" aria-label="${g.sinLeer} ${rol === 'docente' ? 'mensajes nuevos' : 'respuestas nuevas'}">${g.sinLeer}</b>` : ''}</span>
         </button></li>`).join('')}</ul>`
         : `<div class="vacio"><p>${rol === 'alumno' ? 'Todavía no hiciste consultas.' : 'No hay consultas en esta materia.'}</p></div>`}
     </div>
@@ -143,7 +143,8 @@ const NUEVO = 'nuevo';
 async function chat(caja, g, opts, fotos, filtro) {
   const { rol } = opts;
   const marcar = g.hilos.filter((q) => (rol === 'docente' ? !q.leida_docente : !q.leida_alumno));
-  if (marcar.length) Promise.all(marcar.map((q) => marcarConsultaLeida(q.id))).then(() => opts.alCambiar?.());
+  // Al volver a la bandeja se espera a que quede guardado como leído, así no reaparece como pendiente.
+  const marcado = marcar.length ? Promise.all(marcar.map((q) => marcarConsultaLeida(q.id))).then(() => opts.alCambiar?.()) : Promise.resolve();
   const ultOtro = [...g.mensajes].reverse().find((m) => m.autor === otro(rol));
   // Sin temas: el docente responde en la consulta del último mensaje del alumno; el alumno escribe en su consulta más reciente
   // (si no tiene ninguna, se crea).
@@ -181,7 +182,7 @@ async function chat(caja, g, opts, fotos, filtro) {
   const cuerpo = caja.querySelector('.wa-cuerpo');
   const alFondo = () => { cuerpo.scrollTop = cuerpo.scrollHeight; };
   alFondo();
-  caja.querySelector('#volver-consultas')?.addEventListener('click', () => bandeja(caja, opts, filtro));
+  caja.querySelector('#volver-consultas')?.addEventListener('click', async () => { await marcado.catch(() => {}); bandeja(caja, opts, filtro); });
   const f = caja.querySelector('.responder'); const err = f.querySelector('.error'); const ta = f.texto;
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 140)}px`; });
   f.addEventListener('submit', async (ev) => {

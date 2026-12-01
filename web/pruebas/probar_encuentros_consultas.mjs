@@ -29,6 +29,7 @@ try {
   await p.screenshot({ path: '/tmp/c2_hilo.png', fullPage: true });
   await p.click('#volver-consultas'); await p.waitForSelector('#consultas .wa-fila');
   ok(await p.isVisible('#consultas .wa-fila >> text=Vos:'), 'alumna: la fila muestra su último mensaje');
+  ok((await p.locator('#consultas .wa-fila.sin-leer').count()) === 0, 'alumna: leída la respuesta, deja de figurar pendiente');
   ok((await p.locator('#nueva-consulta, .wa-destino, input[name=asunto]').count()) === 0, 'alumna: sin temas ni asunto: solo el chat');
   await p.click('#consultas .wa-fila'); await p.waitForSelector('.wa-chat');
   await p.fill('.responder textarea', '¿Cuándo es el examen?'); await p.click('.wa-enviar');
@@ -76,12 +77,14 @@ try {
   ok((await p.locator('.msj.otro').count()) >= 3 && (await p.locator('.msj.mio').count()) >= 1, 'docente: mensajes del alumno a un lado y del profe al otro');
   await p.screenshot({ path: '/tmp/c4b_chat_alumna.png', fullPage: true });
   await p.click('#volver-consultas'); await p.waitForSelector('#consultas .wa-fila');
+  ok((await p.locator('#consultas .wa-fila.sin-leer').count()) === 1, 'docente: el chat leído (sin responder) deja de figurar pendiente');
+  ok(Number(await p.textContent('[data-globo]')) === 1, 'docente: la pestaña baja a 1 pendiente al leer');
   await p.click('#consultas .wa-fila >> text=el celular no me deja');
   await p.waitForSelector('.responder');
   await p.fill('.responder textarea', 'Probá desde la cámara y no desde la galería.'); await p.click('.wa-enviar');
   await p.waitForFunction(() => document.querySelectorAll('.msj').length === 2);
-  await p.waitForFunction(() => document.querySelector('[data-globo]')?.textContent === '2');
-  ok(true, 'docente: responde y baja el contador a 2');
+  await p.waitForFunction(() => document.querySelector('[data-globo]')?.hidden);
+  ok(true, 'docente: leídos los dos chats, el contador desaparece');
   ok(await p.isVisible('.msj.mio >> text=Probá desde la cámara'), 'docente: su respuesta queda a la derecha');
   await p.screenshot({ path: '/tmp/c4_docente_hilo.png', fullPage: true });
   // programar clase 2 (borrador)
