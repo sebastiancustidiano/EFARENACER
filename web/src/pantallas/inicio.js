@@ -153,14 +153,16 @@ async function progreso(caja, clases) {
   const CAT = [['autoevaluacion', 'Autoevaluaciones'], ['practica', 'Prácticas integradoras'], ['trabajo', 'Trabajos']];
   const desplegable = (nombre, xs) => `<details class="detalle-notas"><summary><span>${nombre} <small>(${xs.length})</small></span><b>${num(promedioDe(xs))}</b></summary>
     <ul class="mis-trabajos">${xs.map((t) => `<li><span>${h(t.titulo)}<small>${t.clase_numero ? `Clase ${h(t.clase_numero)}` : 'Cargado por el profe'}</small></span><b>${num(t.nota)}</b></li>`).join('')}</ul></details>`;
+  const subtitulo = (xs, unidad) => `<small class="sub-titulo">Promedio de ${xs.length} ${unidad}${xs.length === 1 ? '' : 's'}</small>`;
   const listaTrabajos = porPeriodo.map((g) => {
     const carpeta = g.items.filter((t) => t.tipo === 'carpeta' || t.tipo === 'tarea');
     const trabajo = g.items.filter((t) => !(t.tipo === 'carpeta' || t.tipo === 'tarea'));
     return `<div class="resumen-notas"><h3>${h(g.periodo)} · cómo vas</h3>
-      <div class="bloque-nota"><p class="titulo-nota"><span>Carpeta</span><b>${carpeta.length ? num(promedioDe(carpeta)) : '—'}</b></p>
-        ${carpeta.length ? desplegable('Tareas de carpeta', carpeta) : '<p class="nota">Todavía no tenés tareas de carpeta con nota.</p>'}</div>
-      <div class="bloque-nota"><p class="titulo-nota"><span>Trabajo</span><b>${trabajo.length ? num(promedioDe(trabajo)) : '—'}</b></p>
-        ${CAT.map(([tipo, nombre]) => { const xs = trabajo.filter((t) => t.tipo === tipo); return xs.length ? desplegable(nombre, xs) : ''; }).join('') || '<p class="nota">Todavía no tenés prácticas con nota.</p>'}</div>
+      <div class="bloque-nota"><p class="titulo-nota"><span>Carpeta${carpeta.length ? subtitulo(carpeta, 'tarea') : ''}</span><b>${carpeta.length ? num(promedioDe(carpeta)) : '—'}</b></p>
+        ${carpeta.length ? `<div class="desglose">${desplegable('Tareas de carpeta', carpeta)}</div>` : '<p class="nota">Todavía no tenés tareas de carpeta con nota.</p>'}</div>
+      <div class="bloque-nota"><p class="titulo-nota"><span>Trabajo${trabajo.length ? subtitulo(trabajo, 'actividad') : ''}</span><b>${trabajo.length ? num(promedioDe(trabajo)) : '—'}</b></p>
+        ${trabajo.length ? `<p class="nota">Desglose de las actividades que suman a Trabajo:</p>` : ''}
+        <div class="desglose">${CAT.map(([tipo, nombre]) => { const xs = trabajo.filter((t) => t.tipo === tipo); return xs.length ? desplegable(nombre, xs) : ''; }).join('') || '<p class="nota">Todavía no tenés prácticas con nota.</p>'}</div></div>
       <p class="nota">Son tus promedios hasta ahora: se actualizan con cada nota nueva. La nota final del cuatrimestre la ves cuando el profe la publica.</p></div>`;
   }).join('');
   const notas = n.notas ?? [];
