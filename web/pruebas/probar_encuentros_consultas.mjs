@@ -17,7 +17,8 @@ try {
   await p.waitForSelector('.proximo');
   ok((await p.textContent('.proximo')).includes('Próximo encuentro'), 'alumna: ve el próximo encuentro');
   await p.waitForSelector('#consultas .consulta');
-  ok(await p.isVisible('#consultas >> text=Respuesta nueva'), 'alumna: ve que el profe le respondió');
+  ok(await p.isVisible('#consultas .wa-fila.sin-leer .wa-globo'), 'alumna: ve que el profe le respondió (globo verde)');
+  ok((await p.textContent('#consultas .wa-fila')).includes('Economía · Profe'), 'alumna: una fila por materia, como WhatsApp');
   await p.screenshot({ path: '/tmp/c1_alumna_inicio.png', fullPage: true });
   await p.click('#consultas .consulta');
   await p.waitForSelector('.msj.otro');
@@ -27,13 +28,22 @@ try {
   ok(true, 'alumna: repregunta en el mismo hilo');
   await p.screenshot({ path: '/tmp/c2_hilo.png', fullPage: true });
   await p.click('#volver-consultas'); await p.waitForSelector('#nueva-consulta');
-  ok(await p.isVisible('#consultas >> text=Esperando respuesta'), 'alumna: queda esperando respuesta');
+  ok(await p.isVisible('#consultas .wa-fila >> text=Vos:'), 'alumna: la fila muestra su último mensaje');
   await p.click('#nueva-consulta');
   await p.fill('.nueva-consulta textarea', 'No sé cómo hacer el gráfico de la tarea.'); await p.click('.nueva-consulta button.btn');
   await p.waitForSelector('.hilo');
   ok(await p.isVisible('.hilo >> text=No sé cómo hacer el gráfico'), 'alumna: crea una consulta nueva');
   await p.click('#volver-consultas');
-  await p.waitForFunction(() => document.querySelectorAll('#consultas .consulta').length === 2);
+  await p.waitForFunction(() => document.querySelectorAll('#consultas .consulta').length === 1);
+  await p.click('#consultas .wa-fila'); await p.waitForSelector('.wa-chat');
+  const temas0 = await p.locator('.wa-tema').count();
+  ok(temas0 === 2, 'alumna: el chat junta sus dos temas');
+  await p.selectOption('.wa-destino select', 'nuevo');
+  await p.fill('.responder textarea', '¿Cuándo es el examen?'); await p.click('.wa-enviar');
+  await p.waitForFunction((n) => document.querySelectorAll('.wa-tema').length === n + 1 && !document.querySelector('.msj.enviando'), temas0);
+  ok(true, 'alumna: abre un tema nuevo desde el chat');
+  await p.screenshot({ path: '/tmp/c2b_chat_alumna.png', fullPage: true });
+  await p.click('#volver-consultas'); await p.waitForSelector('#consultas .wa-fila');
   // consulta desde la clase
   await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
   await p.waitForSelector('.duda'); await p.click('.duda summary');
@@ -62,7 +72,7 @@ try {
   await p.click('.curso >> nth=0');
   await p.waitForSelector('#tab-consultas');
   await p.waitForSelector('[data-globo]:not([hidden])');
-  ok(Number(await p.textContent('[data-globo]')) === 4, 'docente: la pestaña muestra 4 consultas pendientes');
+  ok(Number(await p.textContent('[data-globo]')) === 5, 'docente: la pestaña muestra 5 consultas pendientes');
   await p.click('#tab-consultas');
   await p.waitForSelector('#consultas .consulta');
   ok((await p.locator('#consultas .wa-fila').count()) === 2, 'docente: una fila por alumno (bandeja tipo WhatsApp)');
@@ -70,7 +80,7 @@ try {
   await p.screenshot({ path: '/tmp/c4a_bandeja.png', fullPage: true });
   await p.click('#consultas .wa-fila >> text=precio sostén');
   await p.waitForSelector('.wa-chat');
-  ok((await p.locator('.wa-tema').count()) === 3, 'docente: el chat del alumno junta sus 3 temas');
+  ok((await p.locator('.wa-tema').count()) === 4, 'docente: el chat del alumno junta sus 4 temas');
   ok((await p.locator('.msj.otro').count()) >= 3 && (await p.locator('.msj.mio').count()) >= 1, 'docente: mensajes del alumno a un lado y del profe al otro');
   await p.screenshot({ path: '/tmp/c4b_chat_alumna.png', fullPage: true });
   await p.click('#volver-consultas'); await p.waitForSelector('#consultas .wa-fila');
@@ -78,8 +88,8 @@ try {
   await p.waitForSelector('.responder');
   await p.fill('.responder textarea', 'Probá desde la cámara y no desde la galería.'); await p.click('.wa-enviar');
   await p.waitForFunction(() => document.querySelectorAll('.msj').length === 2);
-  await p.waitForFunction(() => document.querySelector('[data-globo]')?.textContent === '3');
-  ok(true, 'docente: responde y baja el contador a 3');
+  await p.waitForFunction(() => document.querySelector('[data-globo]')?.textContent === '4');
+  ok(true, 'docente: responde y baja el contador a 4');
   ok(await p.isVisible('.msj.mio >> text=Probá desde la cámara'), 'docente: su respuesta queda a la derecha');
   await p.screenshot({ path: '/tmp/c4_docente_hilo.png', fullPage: true });
   // programar clase 2 (borrador)
