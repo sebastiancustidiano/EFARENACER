@@ -1,5 +1,5 @@
 import { encuentros, programarClase, fijarVencimiento, fijarFechaClase, claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso, eliminarClase } from '../sesion.js';
-import { h, md, fechaCorta, fechaHora, estadoTarea, avatar, num, leerNum, esHtml, verHtml } from '../util.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea, avatar, num, leerNum, esHtml, verHtml, descargarArchivo, nombreArchivo } from '../util.js';
 import { bloquePracticaDocente } from './practica.js';
 
 const TIPOS = { apunte: 'Apunte (alumnos)', guia_docente: 'Guía docente (solo vos)', presentacion: 'Presentación (alumnos)', otro: 'Otro material (alumnos)' };
@@ -55,7 +55,7 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
       </details>
       <h2>Material</h2>
       <ul class="material">${c.recursos.map((x) => `
-        <li><a href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : ''}>
+        <li><a href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : `data-archivo="${h(x.ruta)}"`}>
           <span class="tipo">${h(TIPOS[x.tipo]?.replace(/ \(.*/, '') ?? x.tipo)}${x.tipo === 'guia_docente' ? ' · solo vos' : ''}</span><strong>${h(x.titulo)}</strong></a>
           <button class="btn-chico" data-recurso="${x.id}">Quitar</button></li>`).join('') || '<li class="nota">Sin material todavía.</li>'}</ul>
       <div class="subir-material">
@@ -86,6 +86,11 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
     if (x.error) { bEli.disabled = false; delete bEli.dataset.seguro; bEli.textContent = 'Eliminar esta clase'; return mostrarError(x.error); }
     alVolver();
   });
+  raiz.querySelectorAll('[data-archivo]').forEach((a) => a.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    const rec = c.recursos.find((x) => x.ruta === a.dataset.archivo);
+    descargarArchivo(urlMat[a.dataset.archivo], nombreArchivo(rec?.titulo, rec?.ruta), a);
+  }));
   raiz.querySelectorAll('[data-html]').forEach((a) => a.addEventListener('click', (ev) => {
     ev.preventDefault();
     verHtml(urlMat[a.dataset.html], c.recursos.find((x) => x.ruta === a.dataset.html)?.titulo ?? 'Presentación');

@@ -1,5 +1,5 @@
 import { claseCompleta, urlsFirmadas, abrirEntrega, subirFoto, quitarFoto, entregarTarea } from '../sesion.js';
-import { h, md, fechaCorta, fechaHora, estadoTarea, num, esHtml, verHtml } from '../util.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea, num, esHtml, verHtml, descargarArchivo, nombreArchivo } from '../util.js';
 import { bloquePracticaAlumno } from './practica.js';
 import { panelConsultas } from './consultas.js';
 
@@ -20,7 +20,7 @@ export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
       <h1>${h(c.titulo)}</h1>
       ${c.objetivos ? `<div class="objetivos"><b>Para qué es esta clase</b>${md(c.objetivos)}</div>` : ''}
       ${c.recursos.length ? `<h2>Material</h2><ul class="material">${c.recursos.map((x) => `
-        <li><a href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : ''}>
+        <li><a href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : `data-archivo="${h(x.ruta)}"`}>
           <span class="tipo">${h(NOMBRE_RECURSO[x.tipo] ?? 'Material')}${esHtml(x.ruta) ? ' · interactiva' : ''}</span><strong>${h(x.titulo)}</strong>
           ${x.peso ? `<small>${(x.peso / 1048576).toFixed(1)} MB</small>` : ''}</a></li>`).join('')}</ul>` : ''}
       ${c.contenido ? `<div class="lectura">${md(c.contenido)}</div>` : ''}
@@ -29,6 +29,11 @@ export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
       <button class="btn sec" id="volver">Volver a mis clases</button>
     </section>`;
   raiz.querySelector('#volver').onclick = alVolver;
+  raiz.querySelectorAll('[data-archivo]').forEach((a) => a.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    const rec = c.recursos.find((x) => x.ruta === a.dataset.archivo);
+    descargarArchivo(urlMat[a.dataset.archivo], nombreArchivo(rec?.titulo, rec?.ruta), a);
+  }));
   raiz.querySelectorAll('[data-html]').forEach((a) => a.addEventListener('click', (ev) => {
     ev.preventDefault();
     verHtml(urlMat[a.dataset.html], c.recursos.find((x) => x.ruta === a.dataset.html)?.titulo ?? 'Presentación');

@@ -99,6 +99,37 @@ export function descargarCSV(nombre, filas) {
   a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
 }
 
+// Archivos (PDF, imágenes): se bajan con fetch y se guardan con un nombre propio. Así cada toque descarga el archivo
+// correcto. Abrir el link directo fallaba en el celular: la app instalada reutilizaba la pestaña del PDF anterior.
+export async function descargarArchivo(url, nombre, enlace) {
+  const aviso = enlace?.querySelector('small.estado') ?? (() => {
+    if (!enlace) return null;
+    const s = document.createElement('small'); s.className = 'estado'; enlace.appendChild(s); return s;
+  })();
+  const decir = (t) => { if (aviso) aviso.textContent = t; };
+  decir('Descargando…');
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(String(r.status));
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    decir('Listo: quedó en Descargas.');
+  } catch {
+    decir('No se pudo descargar. Probá de nuevo con buena señal.');
+  }
+}
+export function nombreArchivo(titulo, ruta) {
+  const ext = (ruta?.match(/\.[a-z0-9]+$/i)?.[0] ?? '').toLowerCase();
+  // Algunos navegadores descartan el nombre si trae signos raros (·, tildes): se deja en ASCII simple.
+  const base = String(titulo ?? 'material').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s*·\s*/g, ' - ').replace(/[^A-Za-z0-9 ._()-]+/g, ' ').replace(/\s+/g, ' ').trim() || 'material';
+  return base.toLowerCase().endsWith(ext) ? base : base + ext;
+}
+
 // Presentaciones HTML: Supabase Storage entrega los .html como texto plano (por seguridad), así que no se pueden
 // abrir directo. Se descargan y se muestran en un marco aislado (sandbox sin acceso a la sesión del aula).
 export const esHtml = (ruta) => /\.html?$/i.test(ruta ?? '');

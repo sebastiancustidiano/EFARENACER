@@ -156,8 +156,8 @@ const CLASES = [
     objetivos: '- Reconocer qué mueve el precio de la mandarina en la feria de Saladas.\n- Dibujar oferta y demanda en un gráfico simple.',
     contenido: '## Lectura compartida\nCuando en junio llega la cosecha de mandarina, en la feria hay **muchos cajones** y el precio baja. En diciembre casi no hay fruta y el que tiene cobra más.\n\n## Para pensar\n- ¿Quién decide el precio?\n- ¿Qué pasa si llueve una semana seguida?',
     estado: 'publicada',
-    recursos: [{ id: 1, tipo: 'apunte', titulo: 'Apunte · Oferta y demanda', ruta: 'demo-apunte', peso: 820000, orden: 1 },
-               { id: 2, tipo: 'guia_docente', titulo: 'Guía docente · Clase 1', ruta: 'demo-guia', peso: 640000, orden: 2 },
+    recursos: [{ id: 1, tipo: 'apunte', titulo: 'Apunte · Oferta y demanda', ruta: 'demo-apunte.pdf', peso: 820000, orden: 1 },
+               { id: 2, tipo: 'guia_docente', titulo: 'Guía docente · Clase 1', ruta: 'demo-guia.pdf', peso: 640000, orden: 2 },
                { id: 3, tipo: 'presentacion', titulo: 'Presentación · La feria', ruta: 'demo-presentacion.html', peso: 30000, orden: 3 }],
     actividades: [{ id: 11, tipo: 'tarea_carpeta', titulo: 'Tarea para la carpeta', consigna: 'Copiá en tu carpeta el cuadro de precios de la feria y **dibujá** la curva de oferta y la de demanda. Marcá el punto de equilibrio.', vence_en: dias(5), fotos_max: 3, orden: 1, entregas: {}, cuenta_nota: true, periodo_id: 1 },
       { id: 21, tipo: 'practica', titulo: '¿Entendiste oferta y demanda?', consigna: 'Respondé estas preguntas. Vale el mejor de tus intentos.', vence_en: dias(10), orden: 2, entregas: {},
@@ -200,7 +200,7 @@ export async function claseCompleta(id) {
 // Como Supabase Storage, la presentación .html llega como texto plano.
 const DEMO_HTML = '<!DOCTYPE html><html><body><h1 id="t">Presentación de prueba</h1><button onclick="document.getElementById(\'t\').textContent=\'Funciona\'">Tocá</button></body></html>';
 export async function urlsFirmadas(_bucket, rutas) {
-  return Object.fromEntries(rutas.map((r) => [r, r.startsWith('blob:') ? r : r.endsWith('.html') ? 'data:text/plain;charset=utf-8,' + encodeURIComponent(DEMO_HTML) : '#']));
+  return Object.fromEntries(rutas.map((r) => [r, r.startsWith('blob:') ? r : r.endsWith('.html') ? 'data:text/plain;charset=utf-8,' + encodeURIComponent(DEMO_HTML) : r.endsWith('.pdf') ? 'data:application/pdf;base64,' + btoa('%PDF-1.4\n%demo ' + r + '\n%%EOF') : '#']));
 }
 export async function abrirEntrega(actividadId) {
   const [, a] = actividadPorId(actividadId);

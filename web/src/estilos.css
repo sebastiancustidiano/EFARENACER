@@ -493,3 +493,4 @@ body.con-visor #chat-lanzador { display: none; }
 .desplegable-cuerpo > div { overflow: hidden; padding: 0 14px; }
 .desplegable-cuerpo.abierto > div { padding-bottom: 12px; }
 @media (prefers-reduced-motion: reduce) { .desplegable-cuerpo, .desplegable-btn .flecha { transition: none; } }
+.material small.estado { color: var(--verde, #1F6F43); font-weight: 700; }
