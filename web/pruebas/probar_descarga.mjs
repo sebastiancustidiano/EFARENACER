@@ -22,6 +22,28 @@ try {
     ok(d.suggestedFilename().startsWith('Apunte'), `toque ${vez}: descarga con el nombre del material (${d.suggestedFilename()})`);
     await p.waitForSelector('[data-archivo] small.estado >> text=Listo');
   }
+  // Alumna sube foto y entrega; la foto se ve dentro del aula
+  await p.setInputFiles('.tarea input[type=file]', new URL('./foto_carpeta_prueba.jpg', import.meta.url).pathname);
+  await p.waitForSelector('.fotos img');
+  await p.click('[data-ver-foto]'); await p.waitForSelector('.visor-foto img');
+  ok(await p.isVisible('.visor-foto'), 'alumna: la foto se abre dentro del aula'); await p.click('.visor-foto button');
+  await p.click('.entregar'); await p.waitForSelector('.tarea-cab >> text=Entregada');
+  await p.click('#btn-salir');
+  // Docente: material y fotos
+  await entrar('docente@demo', 'Docente2027');
+  await p.waitForSelector('text=Hola, Sebastián'); await p.click('.curso >> nth=0');
+  await p.click('text=Clase 1 · Oferta y demanda de la mandarina');
+  await p.waitForSelector('[data-archivo]');
+  for (const [i, nombre] of [[0, 'Apunte'], [1, 'Guia'], [0, 'Apunte']]) {
+    const [d] = await Promise.all([p.waitForEvent('download'), p.locator('[data-archivo]').nth(i).click()]);
+    ok(d.suggestedFilename().startsWith(nombre), `docente: baja ${nombre} (${d.suggestedFilename()})`);
+  }
+  await p.click('.fila-entrega:not([disabled])'); await p.waitForSelector('.detalle .fotos img');
+  for (const vez of [1, 2]) {
+    await p.click('.detalle [data-ver-foto]'); await p.waitForSelector('.visor-foto img');
+    ok(await p.locator('.visor-foto img').evaluate((i) => i.complete && i.naturalWidth > 0), `docente: toque ${vez}, la foto se ve dentro del aula`);
+    await p.click('.visor-foto button');
+  }
   ok(pestañas === 0, 'no abre pestañas nuevas');
 } catch (e) { errores.push(e.message); }
 await b.close(); srv.kill();

@@ -1,5 +1,5 @@
 import { claseCompleta, urlsFirmadas, abrirEntrega, subirFoto, quitarFoto, entregarTarea } from '../sesion.js';
-import { h, md, fechaCorta, fechaHora, estadoTarea, num, esHtml, verHtml, descargarArchivo, nombreArchivo } from '../util.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea, num, esHtml, verHtml, verFoto, descargarArchivo, nombreArchivo } from '../util.js';
 import { bloquePracticaAlumno } from './practica.js';
 import { panelConsultas } from './consultas.js';
 
@@ -65,7 +65,7 @@ function bloqueTarea(a, urlFot, recargar) {
       ${devs[0].comentario ? `<p>${h(devs[0].comentario)}</p>` : ''}<small>${h(fechaHora(devs[0].fecha))}</small></div>` : ''}
     ${editable ? '<p class="paso">1) Resolvé la tarea <b>en tu carpeta</b>. 2) Sacale foto a las hojas (hasta ' + a.fotos_max + '). 3) Tocá <b>Entregar</b>.</p>' : ''}
     <div class="fotos">${fotos.map((f) => `
-      <figure><a href="${h(urlFot[f.ruta] ?? '#')}" target="_blank" rel="noopener"><img src="${h(urlFot[f.ruta] ?? '')}" alt="Foto de la carpeta" loading="lazy"></a>
+      <figure><a href="${h(urlFot[f.ruta] ?? '#')}" target="_blank" rel="noopener" data-ver-foto><img src="${h(urlFot[f.ruta] ?? '')}" alt="Foto de la carpeta" loading="lazy"></a>
       ${editable ? `<button class="quitar" data-foto="${f.id}" aria-label="Quitar foto">✕</button>` : ''}</figure>`).join('')}</div>
     ${editable && fotos.length < a.fotos_max ? `
       <label class="btn sec subir">📷 Sacar o elegir foto (${fotos.length}/${a.fotos_max})
@@ -90,6 +90,7 @@ function bloqueTarea(a, urlFot, recargar) {
     if (r.error) { mostrarError(r.error); etiqueta.classList.remove('ocupado'); etiqueta.firstChild.textContent = `📷 Sacar o elegir foto (${fotos.length}/${a.fotos_max}) `; return; }
     recargar();
   });
+  div.querySelectorAll('[data-ver-foto]').forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); if (a.getAttribute('href') !== '#') verFoto(a.href); }));
   div.querySelectorAll('[data-foto]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
     const r = await quitarFoto(Number(b.dataset.foto));

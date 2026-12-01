@@ -494,3 +494,5 @@ body.con-visor #chat-lanzador { display: none; }
 .desplegable-cuerpo.abierto > div { padding-bottom: 12px; }
 @media (prefers-reduced-motion: reduce) { .desplegable-cuerpo, .desplegable-btn .flecha { transition: none; } }
 .material small.estado { color: var(--verde, #1F6F43); font-weight: 700; }
+.visor-foto .visor-lienzo { flex: 1; overflow: auto; background: #222; display: flex; align-items: flex-start; justify-content: center; }
+.visor-foto img { max-width: 100%; height: auto; display: block; }

@@ -133,6 +133,20 @@ export function nombreArchivo(titulo, ruta) {
 // Presentaciones HTML: Supabase Storage entrega los .html como texto plano (por seguridad), así que no se pueden
 // abrir directo. Se descargan y se muestran en un marco aislado (sandbox sin acceso a la sesión del aula).
 export const esHtml = (ruta) => /\.html?$/i.test(ruta ?? '');
+// Fotos de carpeta: se ven dentro del aula (en la app instalada, una pestaña externa se reusa y muestra la foto anterior).
+export function verFoto(url, titulo = 'Foto de la carpeta') {
+  const capa = document.createElement('div');
+  capa.className = 'visor-html visor-foto';
+  capa.innerHTML = `<div class="visor-barra"><strong>${h(titulo)}</strong><button class="btn-chico" type="button">✕ Cerrar</button></div>
+    <div class="visor-lienzo"><img alt="${h(titulo)}"></div>`;
+  capa.querySelector('img').src = url;
+  document.body.appendChild(capa);
+  document.body.classList.add('con-visor');
+  const cerrar = () => { capa.remove(); document.body.classList.remove('con-visor'); document.removeEventListener('keydown', esc); };
+  const esc = (ev) => { if (ev.key === 'Escape') cerrar(); };
+  capa.querySelector('button').onclick = cerrar;
+  document.addEventListener('keydown', esc);
+}
 export async function verHtml(url, titulo) {
   const capa = document.createElement('div');
   capa.className = 'visor-html';

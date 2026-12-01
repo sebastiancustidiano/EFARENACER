@@ -1,5 +1,5 @@
 import { encuentros, programarClase, fijarVencimiento, fijarFechaClase, claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso, eliminarClase } from '../sesion.js';
-import { h, md, fechaCorta, fechaHora, estadoTarea, avatar, num, leerNum, esHtml, verHtml, descargarArchivo, nombreArchivo } from '../util.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea, avatar, num, leerNum, esHtml, verHtml, verFoto, descargarArchivo, nombreArchivo } from '../util.js';
 import { bloquePracticaDocente } from './practica.js';
 
 const TIPOS = { apunte: 'Apunte (alumnos)', guia_docente: 'Guía docente (solo vos)', presentacion: 'Presentación (alumnos)', otro: 'Otro material (alumnos)' };
@@ -159,7 +159,7 @@ async function abrirDetalle(boton, e, recargar, a) {
   const devs = [...e.devoluciones].sort((x, y) => new Date(y.fecha) - new Date(x.fecha));
   det.innerHTML = `
     <p class="nota">Entregada el ${h(fechaHora(e.entregada_en))}${e.fuera_de_termino ? ' · <b>fuera de término</b>' : ''}</p>
-    <div class="fotos grandes">${e.entrega_fotos.map((f) => `<a href="${h(urls[f.ruta] ?? '#')}" target="_blank" rel="noopener"><img src="${h(urls[f.ruta] ?? '')}" alt="Foto de la carpeta"></a>`).join('')}</div>
+    <div class="fotos grandes">${e.entrega_fotos.map((f) => `<a href="${h(urls[f.ruta] ?? '#')}" target="_blank" rel="noopener" data-ver-foto><img src="${h(urls[f.ruta] ?? '')}" alt="Foto de la carpeta"></a>`).join('')}</div>
     ${e.comentario_alumno ? `<p class="cita">“${h(e.comentario_alumno)}”</p>` : ''}
     ${devs.map((d) => `<p class="historial">${d.resultado === 'visada' ? '✓ Visada' : '↺ Pediste rehacer'}${d.nota != null ? ` · nota <b>${num(d.nota)}</b>` : ''} · ${h(fechaHora(d.fecha))}${d.comentario ? ` · ${h(d.comentario)}` : ''}</p>`).join('')}
     ${e.estado === 'entregada' ? `
@@ -168,6 +168,7 @@ async function abrirDetalle(boton, e, recargar, a) {
       <textarea rows="2" maxlength="1000"></textarea>
       <p class="error" hidden></p>
       <div class="botones-dos"><button class="btn" data-res="visada">Visar ✓</button><button class="btn sec" data-res="rehacer">Pedir que rehaga</button></div>` : ''}`;
+  det.querySelectorAll('[data-ver-foto]').forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); if (a.getAttribute('href') !== '#') verFoto(a.href); }));
   det.querySelectorAll('[data-res]').forEach((b) => b.addEventListener('click', async () => {
     const er = det.querySelector('.error');
     let nota = null;
