@@ -47,7 +47,13 @@ try {
   await entrar('docente@demo', 'Docente2027');
   await p.waitForSelector('[data-pend="1"]:not([hidden])');
   ok((await p.textContent('[data-pend="1"]')).includes('consultas'), 'docente: ve consultas pendientes en el curso');
+  ok(await p.getAttribute('#desp-calendario .desplegable-btn', 'aria-expanded') === 'false', 'docente: el calendario arranca cerrado');
+  await p.waitForFunction(() => /encuentro/.test(document.getElementById('res-calendario')?.textContent ?? ''));
+  ok(true, 'docente: el botón del calendario muestra el resumen');
+  await p.click('#desp-calendario .desplegable-btn');
+  await p.waitForSelector('#cuerpo-calendario.abierto');
   await p.waitForSelector('#calendario .encuentros li');
+  ok(await p.isVisible('#nuevo-encuentro input'), 'docente: al tocarlo se despliega el calendario');
   const n0 = await p.locator('#calendario .encuentros li').count();
   await p.fill('#nuevo-encuentro input', new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10)); await p.click('#nuevo-encuentro button');
   await p.waitForFunction((n) => document.querySelectorAll('#calendario .encuentros li').length === n + 1, n0);
@@ -59,12 +65,22 @@ try {
   ok(Number(await p.textContent('[data-globo]')) === 4, 'docente: la pestaña muestra 4 consultas pendientes');
   await p.click('#tab-consultas');
   await p.waitForSelector('#consultas .consulta');
-  await p.click('#consultas .consulta >> text=No puedo subir la foto');
+  ok((await p.locator('#consultas .wa-fila').count()) === 2, 'docente: una fila por alumno (bandeja tipo WhatsApp)');
+  ok(await p.isVisible('#consultas .wa-fila >> text=el celular no me deja'), 'docente: la fila muestra el último mensaje');
+  await p.screenshot({ path: '/tmp/c4a_bandeja.png', fullPage: true });
+  await p.click('#consultas .wa-fila >> text=precio sostén');
+  await p.waitForSelector('.wa-chat');
+  ok((await p.locator('.wa-tema').count()) === 3, 'docente: el chat del alumno junta sus 3 temas');
+  ok((await p.locator('.msj.otro').count()) >= 3 && (await p.locator('.msj.mio').count()) >= 1, 'docente: mensajes del alumno a un lado y del profe al otro');
+  await p.screenshot({ path: '/tmp/c4b_chat_alumna.png', fullPage: true });
+  await p.click('#volver-consultas'); await p.waitForSelector('#consultas .wa-fila');
+  await p.click('#consultas .wa-fila >> text=el celular no me deja');
   await p.waitForSelector('.responder');
-  await p.fill('.responder textarea', 'Probá desde la cámara y no desde la galería.'); await p.click('.responder button');
+  await p.fill('.responder textarea', 'Probá desde la cámara y no desde la galería.'); await p.click('.wa-enviar');
   await p.waitForFunction(() => document.querySelectorAll('.msj').length === 2);
   await p.waitForFunction(() => document.querySelector('[data-globo]')?.textContent === '3');
   ok(true, 'docente: responde y baja el contador a 3');
+  ok(await p.isVisible('.msj.mio >> text=Probá desde la cámara'), 'docente: su respuesta queda a la derecha');
   await p.screenshot({ path: '/tmp/c4_docente_hilo.png', fullPage: true });
   // programar clase 2 (borrador)
   await p.click('#tab-clases'); await p.waitForSelector('text=Clase 2 · Controles de precios');
@@ -96,6 +112,7 @@ try {
   // mover el encuentro donde quedó programada la clase 2
   await p.click('#volver'); await p.waitForSelector('#tab-clases'); await p.click('#volver');
   await p.waitForSelector('#calendario .encuentros li');
+  ok(await p.getAttribute('#desp-calendario .desplegable-btn', 'aria-expanded') === 'true', 'docente: el calendario recuerda que quedó abierto');
   const li = p.locator(`#calendario li[data-fecha="${opciones[1]}"]`);
   await li.locator('[data-mover]').click();
   await p.fill(`#calendario li form input`, '2027-11-15'); await p.click('#calendario li form >> text=Guardar');

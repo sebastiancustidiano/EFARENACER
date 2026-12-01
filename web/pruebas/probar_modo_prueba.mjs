@@ -13,6 +13,7 @@ const anchoOk = () => p.evaluate(() => document.documentElement.scrollWidth <= w
 try {
   await p.goto('http://localhost:4186/');
   await p.waitForSelector('#f-ingreso'); await p.fill('#usuario', 'docente@demo'); await p.fill('#clave', 'Docente2027'); await p.click('text=Entrar');
+  await p.click('#desp-calendario .desplegable-btn'); await p.waitForSelector('#cuerpo-calendario.abierto');
   await p.waitForSelector('#calendario .encuentros li');
   ok(await p.locator('#calendario li.examen').count() === 1, 'calendario: el encuentro de examen se ve destacado');
   await p.locator('#calendario [data-examen]').first().click();

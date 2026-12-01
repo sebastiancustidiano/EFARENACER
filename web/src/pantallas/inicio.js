@@ -27,7 +27,12 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
           || '<li>No tenés materias asignadas.</li>'}
       </ul>
       <p class="nota">Tocá un curso para ver sus clases, alumnos, notas y consultas.</p>
-      ${datos.esAdmin ? '<h2>Calendario de encuentros</h2><div id="calendario"></div><h2>Modo prueba</h2><div id="modo-prueba"></div>' : ''}`;
+      ${datos.esAdmin ? `<div class="desplegable" id="desp-calendario">
+        <button class="desplegable-btn" aria-expanded="false" aria-controls="cuerpo-calendario">
+          <span aria-hidden="true">📅</span><span><span class="tit">Calendario de encuentros</span><span class="res" id="res-calendario">Cargando…</span></span><span class="flecha" aria-hidden="true">▾</span>
+        </button>
+        <div class="desplegable-cuerpo" id="cuerpo-calendario" inert><div><div id="calendario"></div></div></div>
+      </div><h2>Modo prueba</h2><div id="modo-prueba"></div>` : ''}`;
 
   raiz.innerHTML = `
     <section class="tarjeta">
@@ -43,7 +48,7 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
     panelConsultas(raiz.querySelector('#consultas'), { rol: 'alumno', dictados: datos.dictados ?? [] });
   } else {
     contarConsultas(raiz);
-    if (datos.esAdmin) { calendario(raiz.querySelector('#calendario')); panelModoPrueba(raiz.querySelector('#modo-prueba')); }
+    if (datos.esAdmin) { desplegableCalendario(raiz.querySelector('#desp-calendario')); calendario(raiz.querySelector('#calendario')); panelModoPrueba(raiz.querySelector('#modo-prueba')); }
   }
   raiz.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () => alAbrirCurso(datos.dictados[b.dataset.i])));
 }
@@ -195,10 +200,29 @@ async function contarConsultas(raiz) {
   });
 }
 
+// Admin: el calendario va en un desplegable (se abre y se cierra con el botón; recuerda el estado en este navegador).
+function desplegableCalendario(caja) {
+  const btn = caja.querySelector('.desplegable-btn'); const cuerpo = caja.querySelector('.desplegable-cuerpo');
+  const fijar = (abierto) => {
+    btn.setAttribute('aria-expanded', String(abierto)); cuerpo.classList.toggle('abierto', abierto); cuerpo.inert = !abierto;
+    try { localStorage.setItem('aula.calendario', abierto ? '1' : '0'); } catch { /* sin almacenamiento */ }
+  };
+  let inicial = false; try { inicial = localStorage.getItem('aula.calendario') === '1'; } catch { /* sin almacenamiento */ }
+  fijar(inicial);
+  btn.addEventListener('click', () => fijar(btn.getAttribute('aria-expanded') !== 'true'));
+}
+function resumenCalendario(lista) {
+  const r = document.getElementById('res-calendario'); if (!r) return;
+  const hoy = new Date().toISOString().slice(0, 10);
+  const prox = lista.find((e) => e.fecha >= hoy);
+  r.textContent = lista.length ? `${lista.length} encuentro${lista.length > 1 ? 's' : ''}${prox ? ` · próximo: ${fechaEnc(prox.fecha)}${prox.es_examen ? ' (examen)' : ''}` : ' · ya pasaron todos'}` : 'Sin encuentros cargados';
+}
+
 // Admin: fechas de encuentro del ciclo (comunes a los 4 cursos).
 async function calendario(caja, aviso = '') {
   const { lista, error } = await encuentros();
   if (!caja.isConnected) return;
+  resumenCalendario(lista);
   const hoy = new Date().toISOString().slice(0, 10);
   caja.innerHTML = `
     <p class="nota">Cargá el primer día de cada encuentro (el lunes, o el martes si vas solo ese día). Si una fecha cambia, tocá <b>Cambiar fecha</b>: las clases programadas para ese día se mueven solas. Tocá <b>📝 Examen</b> para destacar el encuentro de examen (los alumnos lo ven marcado); tocalo de nuevo para quitarlo.</p>

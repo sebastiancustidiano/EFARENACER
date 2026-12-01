@@ -436,3 +436,60 @@ body.con-visor #chat-lanzador { display: none; }
 .zona-borrar { margin-top: 18px; border-top: 1px dashed #c9c9c9; padding-top: 10px; }
 .btn-chico.peligro { border-color: var(--rojo); color: var(--rojo); background: #fff; }
 .btn-chico.peligro[data-seguro] { background: var(--rojo); color: #fff; }
+
+/* ── Consultas del docente: bandeja y chat estilo WhatsApp (015) ── */
+.wa { border: 2px solid var(--tinta); border-radius: 12px; overflow: hidden; background: #fff; }
+.wa-buscar { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px; background: #f0f2f5; border-bottom: 1px solid #e3e6e8; }
+.wa-buscar input { flex: 1; border: 0; border-radius: 8px; padding: 8px 10px; font-size: 1rem; background: #fff; }
+.wa-lista { list-style: none; margin: 0; padding: 0; }
+.wa-lista li + li .wa-fila { border-top: 1px solid #edf0f1; }
+.wa-fila { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; background: #fff; text-align: left; cursor: pointer; font: inherit; color: var(--texto); }
+.wa-fila:hover, .wa-fila:focus-visible { background: #f5f6f6; outline: none; }
+.wa-medio { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.wa-medio strong { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wa-medio small { color: var(--gris); font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wa-vos { color: #53bdeb; font-weight: 600; }
+.wa-der { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.wa-der time { font-size: .75rem; color: var(--gris); }
+.sin-leer .wa-der time { color: #1fa855; font-weight: 700; }
+.sin-leer .wa-medio small { color: var(--texto); font-weight: 600; }
+.wa-globo { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #25d366; color: #fff; font-size: .78rem; display: grid; place-items: center; }
+.wa-chat { display: flex; flex-direction: column; height: min(72vh, 640px); border: 2px solid var(--tinta); border-radius: 12px; overflow: hidden;
+  background: #efeae2 radial-gradient(#e2dbd0 1px, transparent 1px) 0 0 / 18px 18px; }
+.wa-cab { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #f0f2f5; border-bottom: 1px solid #d9dcdf; }
+.wa-cab .avatar { width: 40px; height: 40px; }
+.wa-atras { border: 0; background: transparent; font-size: 1.5rem; line-height: 1; padding: 4px 8px; cursor: pointer; color: var(--tinta); border-radius: 8px; }
+.wa-atras:hover { background: #e3e6e8; }
+.wa-cuerpo { flex: 1; overflow-y: auto; margin: 0; padding: 10px 12px; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.wa-cuerpo .msj { max-width: 82%; padding: 6px 9px 4px; border-radius: 8px; background: #fff; box-shadow: 0 1px .5px rgba(11,20,26,.13); align-self: flex-start; }
+.wa-cuerpo .msj.mio { align-self: flex-end; background: #d9fdd3; }
+.wa-cuerpo .msj.otro { border-top-left-radius: 2px; }
+.wa-cuerpo .msj.mio { border-top-right-radius: 2px; }
+.wa-cuerpo .msj.enviando { opacity: .7; }
+.wa-cuerpo .msj p { margin: 0; font-size: .97rem; }
+.wa-cuerpo .msj time { text-align: right; font-size: .7rem; color: #667781; margin-top: 2px; }
+.wa-dia, .wa-tema { align-self: center; margin: 6px 0 2px; }
+.wa-dia span { display: inline-block; background: #fff; color: #54656f; font-size: .78rem; padding: 4px 10px; border-radius: 8px; box-shadow: 0 1px .5px rgba(11,20,26,.13); text-transform: capitalize; }
+.wa-tema span { display: inline-block; background: #fff5c4; color: #54656f; font-size: .78rem; padding: 3px 10px; border-radius: 8px; max-width: 100%; }
+.wa-escribir { background: #f0f2f5; padding: 8px 10px; margin: 0; border-top: 1px solid #d9dcdf; }
+.wa-destino { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: .82rem; color: var(--gris); margin: 0 0 6px; }
+.wa-destino select { flex: 1 1 100%; width: 100%; min-width: 0; font-size: .85rem; padding: 4px 6px; border-radius: 8px; border: 1px solid #c9cfcc; }
+.wa-caja { display: flex; align-items: flex-end; gap: 8px; }
+.wa-caja textarea { flex: 1; resize: none; border: 0; border-radius: 20px; padding: 10px 14px; font-size: 1rem; line-height: 1.3; max-height: 140px; margin: 0; }
+.wa-enviar { flex: none; width: 46px; height: 46px; border: 0; border-radius: 50%; background: #00a884; color: #fff; font-size: 1.2rem; cursor: pointer; }
+.wa-enviar:disabled { opacity: .5; }
+.wa-escribir .error { margin: 6px 0 0; }
+
+/* ── Calendario desplegable (015) ── */
+.desplegable { margin: 18px 0 8px; border: 2px solid var(--tinta); border-radius: 12px; background: #fff; overflow: hidden; }
+.desplegable-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 0; background: #fff; cursor: pointer; text-align: left; font: inherit; color: var(--tinta); }
+.desplegable-btn:hover, .desplegable-btn:focus-visible { background: #f5f6f6; outline: none; }
+.desplegable-btn .tit { font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 700; text-transform: uppercase; font-size: 1.1rem; letter-spacing: .3px; }
+.desplegable-btn .res { display: block; color: var(--gris); font-size: .85rem; font-family: inherit; text-transform: none; font-weight: 400; }
+.desplegable-btn .flecha { margin-left: auto; font-size: 1.1rem; transition: transform .25s ease; }
+.desplegable-btn[aria-expanded="true"] .flecha { transform: rotate(180deg); }
+.desplegable-cuerpo { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease; }
+.desplegable-cuerpo.abierto { grid-template-rows: 1fr; }
+.desplegable-cuerpo > div { overflow: hidden; padding: 0 14px; }
+.desplegable-cuerpo.abierto > div { padding-bottom: 12px; }
+@media (prefers-reduced-motion: reduce) { .desplegable-cuerpo, .desplegable-btn .flecha { transition: none; } }

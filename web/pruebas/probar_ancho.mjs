@@ -41,6 +41,7 @@ for (const ancho of ANCHOS) {
   await p.click('#volver'); await p.waitForSelector('#consultas');
   await p.click('#btn-salir');
   await entrar('docente@demo', 'Docente2027');
+  await p.click('#desp-calendario .desplegable-btn'); await p.waitForSelector('#cuerpo-calendario.abierto');
   await p.waitForSelector('#calendario .encuentros li');
   await revisar(p, 'docente inicio + calendario', ancho);
   await p.click('#calendario [data-mover]'); await revisar(p, 'docente cambiar fecha encuentro', ancho);
