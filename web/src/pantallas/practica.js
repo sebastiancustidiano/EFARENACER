@@ -51,7 +51,8 @@ export function bloquePracticaAlumno(a, recargar) {
           ${it.tipo === 'corta' ? `<input type="text" name="i${it.id}" autocomplete="off" maxlength="120" placeholder="Escribí tu respuesta">` : ''}
         </fieldset>`).join('')}
         <p class="error" hidden></p>
-        <button class="btn" type="submit">Enviar respuestas</button>
+        <p class="nota">Al tocar "Enviar y corregir" tu nota se guarda y le llega al profe. No tenés que hacer nada más.</p>
+        <button class="btn" type="submit">Enviar y corregir</button>
         <button class="btn sec" type="button" id="cancelar">Cancelar</button>
       </form>`;
     const f = div.querySelector('form');
@@ -65,15 +66,16 @@ export function bloquePracticaAlumno(a, recargar) {
         respuestas[it.id] = it.tipo === 'opcion' ? Number(v) : it.tipo === 'vf' ? v === 'true' : v;
       }
       const err = f.querySelector('.error');
-      if (vacias && !f.dataset.avisado) { err.textContent = `Te falta${vacias > 1 ? 'n' : ''} ${vacias} pregunta${vacias > 1 ? 's' : ''}. Si querés enviar igual, tocá "Enviar" de nuevo.`; err.hidden = false; f.dataset.avisado = '1'; return; }
+      if (vacias && !f.dataset.avisado) { err.textContent = `Te falta${vacias > 1 ? 'n' : ''} ${vacias} pregunta${vacias > 1 ? 's' : ''}. Si querés enviar igual, tocá "Enviar y corregir" de nuevo.`; err.hidden = false; f.dataset.avisado = '1'; return; }
       const b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Corrigiendo…';
       const r = await rendirPractica(a.id, respuestas);
-      if (r.error) { err.textContent = r.error; err.hidden = false; b.disabled = false; b.textContent = 'Enviar respuestas'; return; }
+      if (r.error) { err.textContent = r.error; err.hidden = false; b.disabled = false; b.textContent = 'Enviar y corregir'; return; }
       div.innerHTML = `
         <div class="tarea-cab"><h2>${h(a.titulo)}</h2></div>
+        <p class="guardada">✓ Nota guardada. Ya le llegó al profe.</p>
         <div class="marcador grande"><span>Tu nota</span><b>${h(num(r.data.nota))}</b><small>${h(num(r.data.puntaje))} de ${h(num(r.data.puntaje_max))} puntos</small></div>
         ${correccion(r.data, r.data.detalle.map((d) => ({ ...d, valor: respuestas[d.item_id] })))}
-        <button class="btn" id="listo">Listo</button>`;
+        <button class="btn sec" id="listo">Cerrar la corrección</button>`;
       div.querySelector('#listo').onclick = recargar;
       div.scrollIntoView({ behavior: 'smooth' });
     });

@@ -33,7 +33,7 @@ try {
   await p.screenshot({ path: CAPTURAS + '11_alumna_clases.png', fullPage: true });
   await p.click('#mis-clases .curso');
   await p.waitForSelector('text=Tarea para la carpeta');
-  ok(await p.isVisible('text=Apunte · Oferta y demanda'), 'alumna: ve el apunte');
+  ok(await p.isVisible('.botones-mat >> text=Apunte de clase'), 'alumna: ve el apunte');
   ok((await p.locator('text=Guía docente').count()) === 0, 'alumna: no ve la guía docente');
   ok(await p.isDisabled('.entregar'), 'alumna: no puede entregar sin foto');
   await p.screenshot({ path: CAPTURAS + '12_clase_alumna.png', fullPage: true });
@@ -63,7 +63,7 @@ try {
   await p.click('text=Clase 1 · Oferta y demanda de la mandarina');
   await p.waitForSelector('.fila-entrega');
   ok((await p.locator('button.fila-entrega img.avatar').count()) === 1, 'docente: ve la foto en las entregas');
-  ok(await p.isVisible('text=Guía docente · Clase 1'), 'docente: ve la guía docente');
+  ok(await p.isVisible('.botones-mat >> text=Guía docente'), 'docente: ve la guía docente');
   await p.click('.fila-entrega:not([disabled])');
   await p.waitForSelector('.detalle .fotos img');
   ok(await p.isVisible('text=Hice el gráfico con regla'), 'docente: ve el comentario de la alumna');
@@ -95,7 +95,7 @@ try {
   await p.click('.cuestionario fieldset >> nth=0 >> text=Baja');
   await p.click('.cuestionario fieldset >> nth=1 >> text=Verdadero');
   await p.fill('.cuestionario fieldset >> nth=2 >> input', '  BAJA ');
-  await p.click('text=Enviar respuestas');
+  await p.click('.cuestionario button[type=submit]');
   await p.waitForSelector('.marcador.grande');
   ok((await p.textContent('.marcador.grande b')) === '10', 'alumna: práctica bien respondida = 10 (acepta mayúsculas y espacios)');
   ok((await p.locator('.correccion li.bien').count()) === 3, 'alumna: ve las 3 correcciones');

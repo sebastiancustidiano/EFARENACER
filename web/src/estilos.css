@@ -558,3 +558,6 @@ body.con-visor #chat-lanzador { display: none; }
 .visor-pdf canvas { display: block; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
 .visor-pdf .espera, .visor-pdf .error { color: #fff; }
 .visor-barra a.btn-chico { text-decoration: none; color: inherit; }
+
+/* Práctica enviada (1/12): deja claro que la nota ya se guardó */
+.guardada { margin: 8px 0 10px; padding: 12px 14px; border-radius: 12px; background: var(--verde-claro); border-left: 6px solid var(--verde-2); color: var(--verde); font-weight: 700; font-size: 1.05rem; }
