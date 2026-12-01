@@ -518,3 +518,37 @@ body.con-visor #chat-lanzador { display: none; }
 .tema-form textarea, .tema-form input[name="titulo"] { width: 100%; }
 .tema-form .modalidad { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .encuentros li.feriado { background: #eef6f0; }
+
+/* ── Fecha de la clase (1/12): campo prolijo, botón a la misma altura ── */
+.fecha-clase { margin: 12px 0 6px; padding: 12px 14px; border-radius: var(--radio); background: #f6f9fa; border: 1px solid #dfe6e3; }
+.fecha-clase label { display: block; font-family: Oswald, sans-serif; font-weight: 700; font-size: .9rem; letter-spacing: .02em; text-transform: uppercase; color: var(--gris); margin-bottom: 8px; }
+.fecha-fila { display: flex; flex-direction: column; gap: 8px; }
+.fecha-clase input[type=date] { flex: none; min-width: 0; width: 100%; height: 50px; padding: 0 12px; font-size: 1.05rem; font-weight: 600;
+  color: var(--tinta); border: 2px solid #c9d2ce; border-radius: 12px; background: #fff; -webkit-appearance: none; appearance: none; }
+.fecha-clase input[type=date]:focus { outline: none; border-color: var(--celeste); box-shadow: 0 0 0 3px rgba(0,104,183,.18); }
+.btn-fecha { flex: none; width: 100%; height: 46px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--tinta); color: #fff;
+  font: 700 1rem Oswald, sans-serif; letter-spacing: .03em; text-transform: uppercase; cursor: pointer; transition: opacity .15s, transform .1s; }
+.btn-fecha:active { transform: scale(.97); }
+.btn-fecha[hidden] { display: none; }
+
+/* ── Botones de material (1/12): solo el tipo, sin nombre de archivo ── */
+.botones-mat li { gap: 10px; }
+.botones-mat a { flex: 1; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px;
+  border: 0; border-left: 6px solid var(--tinta); border-radius: 14px; background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.05); transition: transform .1s, box-shadow .15s; }
+.botones-mat a:active { transform: scale(.98); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.botones-mat .icono { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 1.3rem; background: #eef1f0; }
+.botones-mat strong { flex: 1; min-width: 0; overflow-wrap: normal; word-break: normal; hyphens: none; font: 700 1.1rem Oswald, sans-serif; letter-spacing: .02em; text-transform: uppercase; color: var(--tinta); }
+.botones-mat small.estado { flex-basis: 100%; margin-left: 52px; }
+.botones-mat a { position: relative; }
+.botones-mat .solo-vos { position: absolute; top: -8px; right: 10px; padding: 2px 8px; border-radius: 99px; background: var(--rojo); color: #fff; font-size: .72rem; font-weight: 700; text-transform: uppercase; }
+.botones-mat a.mat-apunte { border-left-color: var(--celeste); }
+.botones-mat a.mat-apunte .icono { background: #e3f1fb; }
+.botones-mat a.mat-presentacion { border-left-color: var(--rojo); }
+.botones-mat a.mat-presentacion .icono { background: #fde8e8; }
+.botones-mat a.mat-guia_docente { border-left-color: var(--verde); background: #f4faf2; }
+.botones-mat a.mat-guia_docente .icono { background: var(--verde-claro); }
+.botones-mat a.mat-otro { border-left-color: var(--teal); }
+.quitar-mat { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #c9d2ce; background: #fff; color: var(--gris);
+  font-size: .95rem; font-weight: 700; cursor: pointer; padding: 0; }
+.quitar-mat[data-seguro] { background: var(--rojo); border-color: var(--rojo); color: #fff; font-size: .78rem; }

@@ -173,3 +173,23 @@ export async function verHtml(url, titulo) {
     if (capa.isConnected) capa.querySelector('.espera').outerHTML = '<p class="error">No se pudo abrir la presentación. Probá de nuevo con buena señal.</p>';
   }
 }
+
+// Botones de material: solo el tipo, sin el nombre del archivo. Si hay más de uno del mismo tipo, se numeran.
+const BOTON_MATERIAL = {
+  apunte: { nombre: 'Apunte de clase', icono: '📘', orden: 1 },
+  presentacion: { nombre: 'Presentación', icono: '🎞️', orden: 2 },
+  guia_docente: { nombre: 'Guía docente', icono: '🧑‍🏫', orden: 3 },
+  otro: { nombre: 'Otro material', icono: '📎', orden: 4 },
+};
+export function botonesMaterial(recursos) {
+  const tipo = (x) => BOTON_MATERIAL[x.tipo] ? x.tipo : 'otro';
+  const total = {}; recursos.forEach((x) => { total[tipo(x)] = (total[tipo(x)] ?? 0) + 1; });
+  const visto = {};
+  return [...recursos]
+    .sort((a, b) => BOTON_MATERIAL[tipo(a)].orden - BOTON_MATERIAL[tipo(b)].orden || a.id - b.id)
+    .map((x) => {
+      const t = tipo(x); visto[t] = (visto[t] ?? 0) + 1;
+      return { recurso: x, clase: t, icono: BOTON_MATERIAL[t].icono,
+        nombre: BOTON_MATERIAL[t].nombre + (total[t] > 1 ? ' ' + visto[t] : '') };
+    });
+}

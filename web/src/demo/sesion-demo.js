@@ -466,3 +466,10 @@ export async function eliminarClase(id) {
   if (hay && !MODO.prueba) return { error: 'La clase tiene trabajos o consultas de alumnos: no se puede eliminar. Despublicala o corregila.' };
   CLASES.splice(CLASES.indexOf(c), 1); return {};
 }
+
+// Libro de temas y feriados: en el demo no hacen nada (solo para que compile).
+export async function marcarFeriado() { return {}; }
+export async function libroDelDictado() { return { lista: [], filas: [] }; }
+export async function guardarTemaLibro() { return {}; }
+export async function marcarFeriadoLibro() { return {}; }
+export async function restaurarClaseLibro() { return {}; }

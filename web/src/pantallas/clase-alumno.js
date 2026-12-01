@@ -1,9 +1,7 @@
 import { claseCompleta, urlsFirmadas, abrirEntrega, subirFoto, quitarFoto, entregarTarea } from '../sesion.js';
-import { h, md, fechaCorta, fechaHora, estadoTarea, num, esHtml, verHtml, verFoto, descargarArchivo, nombreArchivo } from '../util.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea, num, esHtml, verHtml, verFoto, descargarArchivo, nombreArchivo, botonesMaterial } from '../util.js';
 import { bloquePracticaAlumno } from './practica.js';
 import { panelConsultas } from './consultas.js';
-
-const NOMBRE_RECURSO = { apunte: 'Apunte', presentacion: 'Presentación', otro: 'Material' };
 
 export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
   raiz.innerHTML = '<section class="tarjeta"><p class="espera">Abriendo la clase…</p></section>';
@@ -19,10 +17,9 @@ export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
       <p class="volanta">Clase ${h(c.numero)}${c.fecha ? ' · ' + h(fechaCorta(c.fecha)) : ''}${c.tema ? ' · ' + h(c.tema) : ''}</p>
       <h1>${h(c.titulo)}</h1>
       ${c.objetivos ? `<div class="objetivos"><b>Para qué es esta clase</b>${md(c.objetivos)}</div>` : ''}
-      ${c.recursos.length ? `<h2>Material</h2><ul class="material">${c.recursos.map((x) => `
-        <li><a href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : `data-archivo="${h(x.ruta)}"`}>
-          <span class="tipo">${h(NOMBRE_RECURSO[x.tipo] ?? 'Material')}${esHtml(x.ruta) ? ' · interactiva' : ''}</span><strong>${h(x.titulo)}</strong>
-          ${x.peso ? `<small>${(x.peso / 1048576).toFixed(1)} MB</small>` : ''}</a></li>`).join('')}</ul>` : ''}
+      ${c.recursos.length ? `<h2>Material</h2><ul class="material botones-mat">${botonesMaterial(c.recursos).map(({ recurso: x, clase, icono, nombre }) => `
+        <li><a class="mat-${clase}" href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : `data-archivo="${h(x.ruta)}"`}>
+          <span class="icono" aria-hidden="true">${icono}</span><strong>${h(nombre)}</strong></a></li>`).join('')}</ul>` : ''}
       ${c.contenido ? `<div class="lectura">${md(c.contenido)}</div>` : ''}
       <div id="actividades"></div>
       <details class="duda"><summary>¿Tenés una duda con esta clase? Consultale al profe</summary><div id="consulta-clase"></div></details>

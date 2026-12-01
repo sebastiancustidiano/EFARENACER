@@ -1,5 +1,5 @@
 import { encuentros, programarClase, fijarVencimiento, fijarFechaClase, claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso, eliminarClase } from '../sesion.js';
-import { h, md, fechaCorta, fechaHora, estadoTarea, avatar, num, leerNum, esHtml, verHtml, verFoto, descargarArchivo, nombreArchivo } from '../util.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea, avatar, num, leerNum, esHtml, verHtml, verFoto, descargarArchivo, nombreArchivo, botonesMaterial } from '../util.js';
 import { bloquePracticaDocente } from './practica.js';
 
 const TIPOS = { apunte: 'Apunte (alumnos)', guia_docente: 'Guía docente (solo vos)', presentacion: 'Presentación (alumnos)', otro: 'Otro material (alumnos)' };
@@ -45,19 +45,22 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
           <button class="btn-chico">Cambiar</button>
         </form>` : ''}
       ${c.estado !== 'programada' || abierta ? `
-        <form class="programar en-linea" id="fecha-clase">
-          <label class="crece">Fecha de la clase<input type="date" name="fecha" value="${h(c.fecha ?? '')}"></label>
-          <button class="btn-chico">Guardar fecha</button>
+        <form class="fecha-clase" id="fecha-clase">
+          <label for="fecha-clase-input">📅 Fecha de la clase</label>
+          <div class="fecha-fila">
+            <input type="date" id="fecha-clase-input" name="fecha" value="${h(c.fecha ?? '')}">
+            <button class="btn-fecha" hidden>Guardar fecha</button>
+          </div>
         </form>` : ''}
       <details class="previa"><summary>Ver el contenido de la clase</summary>
         ${c.objetivos ? `<div class="objetivos"><b>Para qué es esta clase</b>${md(c.objetivos)}</div>` : ''}
         <div class="lectura">${md(c.contenido) || '<p class="nota">Sin texto.</p>'}</div>
       </details>
       <h2>Material</h2>
-      <ul class="material">${c.recursos.map((x) => `
-        <li><a href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : `data-archivo="${h(x.ruta)}"`}>
-          <span class="tipo">${h(TIPOS[x.tipo]?.replace(/ \(.*/, '') ?? x.tipo)}${x.tipo === 'guia_docente' ? ' · solo vos' : ''}</span><strong>${h(x.titulo)}</strong></a>
-          <button class="btn-chico" data-recurso="${x.id}">Quitar</button></li>`).join('') || '<li class="nota">Sin material todavía.</li>'}</ul>
+      <ul class="material botones-mat">${botonesMaterial(c.recursos).map(({ recurso: x, clase, icono, nombre }) => `
+        <li><a class="mat-${clase}" href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : `data-archivo="${h(x.ruta)}"`}>
+          <span class="icono" aria-hidden="true">${icono}</span><strong>${h(nombre)}</strong>${x.tipo === 'guia_docente' ? '<small class="solo-vos">solo vos</small>' : ''}</a>
+          <button class="quitar-mat" data-recurso="${x.id}" aria-label="Quitar ${h(nombre)}" title="Quitar">✕</button></li>`).join('') || '<li class="nota">Sin material todavía.</li>'}</ul>
       <div class="subir-material">
         <select id="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
         <label class="btn sec">Subir archivo (PDF, imagen o HTML)<input type="file" id="archivo" accept=".pdf,.html,image/*" hidden></label>
@@ -99,6 +102,8 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
   raiz.querySelector('#publicar')?.addEventListener('click', () => cambiar(() => publicarClase(c.id, true)));
   raiz.querySelector('#borrador')?.addEventListener('click', () => cambiar(() => publicarClase(c.id, false)));
   raiz.querySelector('#programar')?.addEventListener('submit', (ev) => { ev.preventDefault(); cambiar(() => programarClase(c.id, ev.target.fecha.value)); });
+  const fIn = raiz.querySelector('#fecha-clase-input');
+  fIn?.addEventListener('input', () => { raiz.querySelector('.btn-fecha').hidden = fIn.value === (c.fecha ?? ''); });
   raiz.querySelector('#fecha-clase')?.addEventListener('submit', (ev) => { ev.preventDefault(); cambiar(() => fijarFechaClase(c.id, ev.target.fecha.value)); });
   raiz.querySelector('#archivo').onchange = async (ev) => {
     const f = ev.target.files[0]; if (!f) return;
@@ -107,7 +112,7 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
     x.error ? mostrarError(x.error) : recargar();
   };
   raiz.querySelectorAll('[data-recurso]').forEach((b) => b.addEventListener('click', async () => {
-    if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; return; }
+    if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Sí?'; b.title = 'Tocá otra vez para quitar'; setTimeout(() => { if (b.isConnected) { delete b.dataset.seguro; b.textContent = '✕'; } }, 5000); return; }
     const x = await quitarMaterial(c.recursos.find((y) => y.id === Number(b.dataset.recurso)));
     x.error ? mostrarError(x.error) : recargar();
   }));
