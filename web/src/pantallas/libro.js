@@ -1,17 +1,18 @@
-import { libroDelDictado, guardarTemaLibro, borrarTemaLibro, clasesDelDictado } from '../sesion.js';
+import { libroDelDictado, guardarTemaLibro, borrarTemaLibro, clasesDelDictado, marcarFeriadoLibro, encuentros } from '../sesion.js';
 import { h, fechaCorta } from '../util.js';
 
-const MODALIDADES = { 'teorico': 'Teórico', 'practico': 'Práctico', 'teorico-practico': 'Teórico-práctico' };
+const MODALIDADES = { 'teorico': 'Teórico', 'practico': 'Práctico', 'teorico-practico': 'Teórico-práctico', 'feriado': 'Feriado' };
 
 // Libro de temas del docente: una fila por hora cátedra, agrupada por clase (semana).
 export async function pantallaLibro(caja, { dictadoId, curso, materia }) {
   caja.innerHTML = '<p class="espera">Cargando libro de temas…</p>';
-  const [lib, cl] = await Promise.all([libroDelDictado(dictadoId), clasesDelDictado(dictadoId)]);
+  const [lib, cl, enc] = await Promise.all([libroDelDictado(dictadoId), clasesDelDictado(dictadoId), encuentros()]);
   if (!caja.isConnected) return;
   if (lib.error) { caja.innerHTML = `<p class="error">${h(lib.error)}</p>`; return; }
   const clases = cl.clases ?? [];
   const nombreClase = (id) => { const c = clases.find((x) => x.id === id); return c ? `Clase ${c.numero}${c.titulo ? ' · ' + c.titulo : ''}` : 'Sin clase asignada'; };
   const filas = lib.lista;
+  const feriados = new Set((enc.lista ?? []).filter((e) => e.es_feriado).map((e) => e.fecha));
 
   // Agrupa por clase (semana), manteniendo el orden de fecha descendente que llega de la base.
   const grupos = new Map();
@@ -29,6 +30,8 @@ export async function pantallaLibro(caja, { dictadoId, curso, materia }) {
     <p class="nota">Una fila por hora cátedra (3 por clase). Cargá el tema al terminar cada hora; después copiá el resumen de la clase para el libro.</p>
     <form id="form-tema" class="tema-form">
       <input type="hidden" name="id">
+      <label class="feriado-check"><input type="checkbox" name="feriado"> Feriado: no hubo clase (carga las 3 horas, sin desarrollar nada)</label>
+      <div class="campos-tema">
       <div class="en-linea"><label>Fecha<input type="date" name="fecha" required></label>
         <label>Hora cátedra<select name="hora_catedra">${[1, 2, 3].map((n) => `<option value="${n}">${n}.ª</option>`).join('')}</select></label></div>
       <label>Clase (semana)<select name="clase_id"><option value="">Sin clase asignada</option>
@@ -38,6 +41,7 @@ export async function pantallaLibro(caja, { dictadoId, curso, materia }) {
         ${Object.entries(MODALIDADES).map(([v, n], i) => `<label><input type="radio" name="modalidad" value="${v}"${i === 0 ? ' checked' : ''}> ${n}</label>`).join('')}
       </fieldset>
       <label>Qué se trabajó y cómo <small>(breve)</small><textarea name="descripcion" rows="3" maxlength="600" placeholder="Ej.: Se analizó el precio de la mandarina con datos del TP 5. Trabajo en grupos."></textarea></label>
+      </div>
       <p class="error" id="err-tema" hidden></p>
       <div class="en-linea"><button class="btn" id="guardar-tema">Guardar tema</button><button type="button" class="btn sec" id="limpiar-tema">Limpiar</button></div>
     </form>
@@ -59,11 +63,31 @@ export async function pantallaLibro(caja, { dictadoId, curso, materia }) {
   const form = caja.querySelector('#form-tema');
   const err = caja.querySelector('#err-tema');
   const mostrarError = (m) => { err.textContent = m; err.hidden = false; };
-  const limpiar = () => { form.reset(); form.id.value = ''; form.fecha.value = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }); err.hidden = true; };
+  const limpiar = () => { form.reset(); form.id.value = ''; form.fecha.value = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }); err.hidden = true; form.feriado?.dispatchEvent(new Event('change')); };
   limpiar();
+
+  // Si la fecha es un encuentro marcado como feriado en el calendario, propone cargarlo como feriado.
+  const camposTema = caja.querySelector('.campos-tema');
+  const aplicarFeriado = () => {
+    const es = form.feriado.checked;
+    camposTema.hidden = es;
+    form.titulo.required = !es;
+    form.modalidad.forEach?.((r) => { r.disabled = es; });
+  };
+  form.feriado.addEventListener('change', aplicarFeriado);
+  form.fecha.addEventListener('change', () => { form.feriado.checked = feriados.has(form.fecha.value) && !form.id.value; aplicarFeriado(); });
+  form.feriado.checked = feriados.has(form.fecha.value); aplicarFeriado();
 
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
+    if (form.feriado.checked) {
+      if (!form.fecha.value) return mostrarError('Falta la fecha.');
+      const b = caja.querySelector('#guardar-tema'); b.disabled = true;
+      const rf = await marcarFeriadoLibro(dictadoId, form.fecha.value, form.clase_id.value ? Number(form.clase_id.value) : null);
+      b.disabled = false;
+      if (rf.error) return mostrarError(rf.error);
+      return pantallaLibro(caja, { dictadoId, curso, materia });
+    }
     const datos = {
       id: form.id.value ? Number(form.id.value) : null,
       fecha: form.fecha.value, hora_catedra: Number(form.hora_catedra.value), clase_id: form.clase_id.value ? Number(form.clase_id.value) : null,
@@ -84,7 +108,9 @@ export async function pantallaLibro(caja, { dictadoId, curso, materia }) {
     li.querySelector('[data-accion="editar"]').addEventListener('click', () => {
       form.id.value = t.id; form.fecha.value = t.fecha; form.hora_catedra.value = t.hora_catedra;
       form.clase_id.value = t.clase_id ?? ''; form.titulo.value = t.titulo; form.descripcion.value = t.descripcion ?? '';
-      form.querySelector(`input[name="modalidad"][value="${t.modalidad}"]`).checked = true;
+      form.feriado.checked = t.modalidad === 'feriado';
+      if (t.modalidad !== 'feriado') form.querySelector(`input[name="modalidad"][value="${t.modalidad}"]`).checked = true;
+      aplicarFeriado();
       form.scrollIntoView({ behavior: 'smooth', block: 'start' });
       form.titulo.focus();
     });

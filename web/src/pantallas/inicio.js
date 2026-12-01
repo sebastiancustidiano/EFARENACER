@@ -1,5 +1,5 @@
 import { h, fechaCorta, estadoTarea, avatar, num } from '../util.js';
-import { clasesAlumno, periodosDelDictado, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, moverEncuentro, marcarExamen, modoPrueba, fijarModoPrueba, listaConsultas, misTrabajos } from '../sesion.js';
+import { clasesAlumno, periodosDelDictado, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, moverEncuentro, marcarExamen, marcarFeriado, modoPrueba, fijarModoPrueba, listaConsultas, misTrabajos } from '../sesion.js';
 import { panelConsultas, pendientesDocente } from './consultas.js';
 
 export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAbrirClase }) {
@@ -227,12 +227,13 @@ async function calendario(caja, aviso = '') {
   resumenCalendario(lista);
   const hoy = new Date().toISOString().slice(0, 10);
   caja.innerHTML = `
-    <p class="nota">Cargá el primer día de cada encuentro (el lunes, o el martes si vas solo ese día). Si una fecha cambia, tocá <b>Cambiar fecha</b>: las clases programadas para ese día se mueven solas. Tocá <b>📝 Examen</b> para destacar el encuentro de examen (los alumnos lo ven marcado); tocalo de nuevo para quitarlo.</p>
+    <p class="nota">Cargá el primer día de cada encuentro (el lunes, o el martes si vas solo ese día). Si una fecha cambia, tocá <b>Cambiar fecha</b>: las clases programadas para ese día se mueven solas. Tocá <b>📝 Examen</b> para destacar el encuentro de examen (los alumnos lo ven marcado); tocalo de nuevo para quitarlo. Si la semana es feriado, tocá <b>Feriado</b>: en el libro de temas alcanza con cargar el feriado, sin desarrollar nada.</p>
     ${error ? `<p class="error">${h(error)}</p>` : ''}
     ${aviso ? `<p class="ok-texto">${h(aviso)}</p>` : ''}
-    <ul class="encuentros">${lista.map((e) => `<li class="${e.fecha < hoy ? 'pasado' : ''}${e.es_examen ? ' examen' : ''}" data-id="${e.id}" data-fecha="${e.fecha}">
-      <span class="enc-fecha">${h(fechaEnc(e.fecha))}${e.es_examen ? ' <b class="chip-examen">📝 Examen</b>' : ''}</span>
+    <ul class="encuentros">${lista.map((e) => `<li class="${e.fecha < hoy ? 'pasado' : ''}${e.es_examen ? ' examen' : ''}${e.es_feriado ? ' feriado' : ''}" data-id="${e.id}" data-fecha="${e.fecha}">
+      <span class="enc-fecha">${h(fechaEnc(e.fecha))}${e.es_examen ? ' <b class="chip-examen">📝 Examen</b>' : ''}${e.es_feriado ? ' <b class="chip-examen">Feriado</b>' : ''}</span>
       <span class="enc-botones">
+        <button class="btn-chico ${e.es_feriado ? 'activo' : ''}" data-feriado="${e.id}" aria-pressed="${e.es_feriado}">${e.es_feriado ? '✓ Feriado' : 'Feriado'}</button>
         <button class="btn-chico ${e.es_examen ? 'activo' : ''}" data-examen="${e.id}" aria-pressed="${e.es_examen}">${e.es_examen ? '✓ Examen' : '📝 Examen'}</button>
         <button class="btn-chico" data-mover="${e.id}">Cambiar fecha</button>
         <button class="btn-chico" data-enc="${e.id}" aria-label="Quitar encuentro">Quitar</button>
@@ -249,6 +250,12 @@ async function calendario(caja, aviso = '') {
   caja.querySelectorAll('[data-examen]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
     const r = await marcarExamen(Number(b.dataset.examen), b.getAttribute('aria-pressed') !== 'true');
+    if (r.error) { b.disabled = false; err.textContent = r.error; err.hidden = false; return; }
+    calendario(caja);
+  }));
+  caja.querySelectorAll('[data-feriado]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const r = await marcarFeriado(Number(b.dataset.feriado), b.getAttribute('aria-pressed') !== 'true');
     if (r.error) { b.disabled = false; err.textContent = r.error; err.hidden = false; return; }
     calendario(caja);
   }));

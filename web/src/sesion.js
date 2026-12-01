@@ -316,7 +316,7 @@ export async function misNotas() {
 
 // =================== Encuentros y desbloqueo programado ===================
 export async function encuentros() {
-  const { data, error } = await sb.from('encuentros').select('id, fecha, es_examen').order('fecha');
+  const { data, error } = await sb.from('encuentros').select('id, fecha, es_examen, es_feriado').order('fecha');
   return error ? { error: 'No se pudo leer el calendario.', lista: [] } : { lista: data ?? [] };
 }
 export const agregarEncuentro = (fecha) => rpc('agregar_encuentro', { p_fecha: fecha });
@@ -324,6 +324,7 @@ export const quitarEncuentro = (id) => rpc('quitar_encuentro', { p_encuentro: id
 export const programarClase = (id, fecha) => rpc('programar_clase', { p_clase: id, p_fecha: fecha });
 export const moverEncuentro = (id, fecha) => rpc('mover_encuentro', { p_encuentro: id, p_fecha: fecha });
 export const marcarExamen = (id, examen) => rpc('marcar_examen', { p_encuentro: id, p_examen: examen });
+export const marcarFeriado = (id, feriado) => rpc('marcar_feriado', { p_encuentro: id, p_feriado: feriado });
 
 // =================== Modo prueba y borrados (013) ===================
 export async function modoPrueba() {
@@ -387,6 +388,14 @@ export async function guardarTemaLibro(dictadoId, tema) {
   const { error } = await q;
   if (!error) return {};
   return { error: error.code === '23505' ? 'Ya hay un tema cargado para esa fecha y hora cátedra.' : 'No se pudo guardar el tema.' };
+}
+
+// Feriado: carga las 3 horas cátedra del día como feriado. Si ya había temas cargados para esa fecha, no los pisa.
+export async function marcarFeriadoLibro(dictadoId, fecha, claseId = null) {
+  const filas = [1, 2, 3].map((hora) => ({ dictado_id: dictadoId, clase_id: claseId, fecha, hora_catedra: hora,
+    titulo: 'Feriado', descripcion: '', modalidad: 'feriado' }));
+  const { error } = await sb.from('libro_temas').upsert(filas, { onConflict: 'dictado_id,fecha,hora_catedra', ignoreDuplicates: true });
+  return error ? { error: 'No se pudo cargar el feriado en el libro.' } : {};
 }
 
 export async function borrarTemaLibro(id) {

@@ -511,3 +511,7 @@ body.con-visor #chat-lanzador { display: none; }
 .lista-libro li small { display: block; }
 .lista-libro .acciones { display: flex; flex-direction: column; gap: 6px; }
 .resumen-copiable { width: 100%; margin-top: 8px; font-size: .9rem; }
+.feriado-check { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.feriado-check input { width: auto; }
+.campos-tema[hidden] { display: none; }
+.encuentros li.feriado { background: #eef6f0; }
