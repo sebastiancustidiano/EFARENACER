@@ -500,18 +500,21 @@ body.con-visor #chat-lanzador { display: none; }
 .visor-foto .visor-lienzo { flex: 1; overflow: auto; background: #222; display: flex; align-items: flex-start; justify-content: center; }
 .visor-foto img { max-width: 100%; height: auto; display: block; }
 
-/* Libro de temas (016) */
-.tema-form { display: grid; gap: 10px; margin: 8px 0 18px; }
-.tema-form textarea { width: 100%; }
-.tema-form .modalidad { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 14px; }
-.grupo-libro { margin: 14px 0; border-top: 2px solid #e4e4e4; padding-top: 6px; }
-.grupo-libro h3 { font-family: Oswald, sans-serif; text-transform: uppercase; font-size: 1.05rem; margin: 6px 0; }
-.lista-libro { list-style: none; padding: 0; margin: 0; }
-.lista-libro li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eee; }
-.lista-libro li small { display: block; }
-.lista-libro .acciones { display: flex; flex-direction: column; gap: 6px; }
-.resumen-copiable { width: 100%; margin-top: 8px; font-size: .9rem; }
-.feriado-check { display: flex; gap: 8px; align-items: center; font-weight: 600; }
-.feriado-check input { width: auto; }
-.campos-tema[hidden] { display: none; }
+/* Libro de temas (016/017) */
+.grupo-libro { margin: 16px 0; border-top: 2px solid #e4e4e4; padding-top: 8px; }
+.grupo-libro h3 { font-family: Oswald, sans-serif; text-transform: uppercase; font-size: 1.05rem; margin: 4px 0 8px; }
+.grupo-libro h3 small { display: block; font-family: system-ui, sans-serif; text-transform: none; font-size: .85rem; color: var(--gris); font-weight: 400; }
+.grupo-libro.es-feriado { opacity: .85; }
+.grupo-libro.es-feriado .tabla-libro td { color: var(--gris); }
+.tabla-libro { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tabla-libro th { text-align: left; font-family: Oswald, sans-serif; text-transform: uppercase; font-size: .72rem; color: var(--gris); font-weight: 500; padding: 4px; border-bottom: 1px solid #e3e8e5; }
+.tabla-libro td { vertical-align: top; padding: 8px 4px; border-bottom: 1px solid #eee; }
+.tabla-libro td:first-child { white-space: nowrap; font-weight: 700; width: 2.5em; }
+.tabla-libro td strong { display: block; }
+.tabla-libro .chip { margin-top: 4px; }
+.tabla-libro .btn-chico { margin-top: 4px; }
+.acciones-libro { margin-top: 8px; flex-wrap: wrap; }
+.tema-form { display: grid; gap: 8px; }
+.tema-form textarea, .tema-form input[name="titulo"] { width: 100%; }
+.tema-form .modalidad { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .encuentros li.feriado { background: #eef6f0; }

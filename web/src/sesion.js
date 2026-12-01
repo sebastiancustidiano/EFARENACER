@@ -194,7 +194,7 @@ export const entregarTarea = (entregaId, comentario) => rpc('entregar', { p_entr
 // Docente
 export async function clasesDelDictado(dictadoId) {
   const { data, error } = await sb.from('clases')
-    .select('id, numero, fecha, titulo, tema, objetivos, contenido, estado, desbloquear_el, actividades(id, entregas(estado))')
+    .select('id, numero, fecha, titulo, tema, objetivos, contenido, estado, desbloquear_el, actividades(id, tipo, titulo, entregas(estado))')
     .eq('dictado_id', dictadoId).order('numero', { ascending: false });
   return error ? { error: 'No se pudieron leer las clases.' } : { clases: data ?? [] };
 }
@@ -393,9 +393,15 @@ export async function guardarTemaLibro(dictadoId, tema) {
 // Feriado: carga las 3 horas cátedra del día como feriado. Si ya había temas cargados para esa fecha, no los pisa.
 export async function marcarFeriadoLibro(dictadoId, fecha, claseId = null) {
   const filas = [1, 2, 3].map((hora) => ({ dictado_id: dictadoId, clase_id: claseId, fecha, hora_catedra: hora,
-    titulo: 'Feriado', descripcion: '', modalidad: 'feriado' }));
-  const { error } = await sb.from('libro_temas').upsert(filas, { onConflict: 'dictado_id,fecha,hora_catedra', ignoreDuplicates: true });
+    titulo: 'Feriado', descripcion: 'No se dictó clase.', modalidad: 'feriado' }));
+  const { error } = await sb.from('libro_temas').upsert(filas, { onConflict: 'dictado_id,fecha,hora_catedra' });
   return error ? { error: 'No se pudo cargar el feriado en el libro.' } : {};
+}
+
+// Quita lo guardado a mano (o el feriado) de una clase: el libro vuelve a armarse solo desde el apunte.
+export async function restaurarClaseLibro(dictadoId, claseId) {
+  const { error } = await sb.from('libro_temas').delete().eq('dictado_id', dictadoId).eq('clase_id', claseId);
+  return error ? { error: 'No se pudo restaurar la clase.' } : {};
 }
 
 export async function borrarTemaLibro(id) {
