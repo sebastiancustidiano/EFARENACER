@@ -1,6 +1,10 @@
 import { libroDelDictado, guardarTemaLibro, borrarTemaLibro, clasesDelDictado, marcarFeriadoLibro, encuentros } from '../sesion.js';
 import { h, fechaCorta } from '../util.js';
 
+// Títulos de tema que ya están en el contenido de la clase (encabezados # ## ###): son los temas del apunte.
+const temasDeClase = (c) => (c?.contenido ?? '').split(/\r?\n/)
+  .map((l) => l.match(/^#{1,3}\s+(.+?)\s*$/)?.[1]).filter(Boolean).slice(0, 20);
+
 const MODALIDADES = { 'teorico': 'Teórico', 'practico': 'Práctico', 'teorico-practico': 'Teórico-práctico', 'feriado': 'Feriado' };
 
 // Libro de temas del docente: una fila por hora cátedra, agrupada por clase (semana).
@@ -36,7 +40,9 @@ export async function pantallaLibro(caja, { dictadoId, curso, materia }) {
         <label>Hora cátedra<select name="hora_catedra">${[1, 2, 3].map((n) => `<option value="${n}">${n}.ª</option>`).join('')}</select></label></div>
       <label>Clase (semana)<select name="clase_id"><option value="">Sin clase asignada</option>
         ${clases.map((c) => `<option value="${c.id}">Clase ${h(c.numero)}${c.titulo ? ' · ' + h(c.titulo) : ''}</option>`).join('')}</select></label>
-      <label>Tema dado (título)<input name="titulo" maxlength="150" required placeholder="Ej.: Oferta y demanda en el mercado de la mandarina"></label>
+      <label>Tema dado (título)<input name="titulo" maxlength="150" required list="temas-clase" placeholder="Elegí de la lista o escribí el tema"></label>
+      <datalist id="temas-clase"></datalist>
+      <p class="nota" id="ayuda-clase" hidden></p>
       <fieldset class="modalidad"><legend>Modalidad</legend>
         ${Object.entries(MODALIDADES).map(([v, n], i) => `<label><input type="radio" name="modalidad" value="${v}"${i === 0 ? ' checked' : ''}> ${n}</label>`).join('')}
       </fieldset>
@@ -75,6 +81,22 @@ export async function pantallaLibro(caja, { dictadoId, curso, materia }) {
     form.modalidad.forEach?.((r) => { r.disabled = es; });
   };
   form.feriado.addEventListener('change', aplicarFeriado);
+
+  // Al elegir la clase, el título sale de su apunte (temas del contenido y tema de la clase).
+  const claseElegida = () => clases.find((c) => c.id === Number(form.clase_id.value));
+  const datalist = caja.querySelector('#temas-clase');
+  const ayuda = caja.querySelector('#ayuda-clase');
+  const cargarTemasClase = (forzar) => {
+    const c = claseElegida();
+    const temas = temasDeClase(c);
+    datalist.innerHTML = temas.map((t) => `<option value="${h(t)}">`).join('');
+    if (!c) { ayuda.hidden = true; return; }
+    if (forzar || !form.titulo.value.trim()) form.titulo.value = c.tema || temas[0] || c.titulo || '';
+    ayuda.hidden = false;
+    ayuda.textContent = c.objetivos ? `Objetivos de la clase: ${c.objetivos.replace(/\s*\n\s*/g, ' · ')}` : 'La clase no tiene objetivos cargados.';
+  };
+  form.clase_id.addEventListener('change', () => cargarTemasClase(true));
+  cargarTemasClase(false);
   form.fecha.addEventListener('change', () => { form.feriado.checked = feriados.has(form.fecha.value) && !form.id.value; aplicarFeriado(); });
   form.feriado.checked = feriados.has(form.fecha.value); aplicarFeriado();
 
@@ -108,6 +130,7 @@ export async function pantallaLibro(caja, { dictadoId, curso, materia }) {
     li.querySelector('[data-accion="editar"]').addEventListener('click', () => {
       form.id.value = t.id; form.fecha.value = t.fecha; form.hora_catedra.value = t.hora_catedra;
       form.clase_id.value = t.clase_id ?? ''; form.titulo.value = t.titulo; form.descripcion.value = t.descripcion ?? '';
+      cargarTemasClase(false);
       form.feriado.checked = t.modalidad === 'feriado';
       if (t.modalidad !== 'feriado') form.querySelector(`input[name="modalidad"][value="${t.modalidad}"]`).checked = true;
       aplicarFeriado();

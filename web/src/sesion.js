@@ -194,7 +194,7 @@ export const entregarTarea = (entregaId, comentario) => rpc('entregar', { p_entr
 // Docente
 export async function clasesDelDictado(dictadoId) {
   const { data, error } = await sb.from('clases')
-    .select('id, numero, fecha, titulo, estado, desbloquear_el, actividades(id, entregas(estado))')
+    .select('id, numero, fecha, titulo, tema, objetivos, contenido, estado, desbloquear_el, actividades(id, entregas(estado))')
     .eq('dictado_id', dictadoId).order('numero', { ascending: false });
   return error ? { error: 'No se pudieron leer las clases.' } : { clases: data ?? [] };
 }
