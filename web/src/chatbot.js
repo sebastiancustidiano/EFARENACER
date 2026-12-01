@@ -213,7 +213,7 @@ const NODOS = {
   async consultas() {
     const d = await cargar();
     const qs = d.consultas;
-    const nuevaOp = irA('✍️ Hacer una consulta nueva', '#consultas', () => document.getElementById('nueva-consulta')?.click());
+    const nuevaOp = irA('✍️ Escribirle al profe', '#consultas', () => document.querySelector('#consultas .wa-fila')?.click());
     if (!qs.length) return { texto: '<p>No le hiciste ninguna consulta al profe todavía.</p><p>Si tenés una duda con una clase o una tarea, escribile: <b>la consulta la ve solo él</b>.</p>', opciones: [nuevaOp] };
     const nuevas = qs.filter((q) => !q.leida_alumno), esperando = qs.filter((q) => q.leida_alumno && q.ultimo_autor === 'alumno');
     const linea = (q) => `<li><b>${h(q.asunto)}</b>${q.clases ? `<br><small>Clase ${h(q.clases.numero)}</small>` : ''}</li>`;
@@ -317,7 +317,7 @@ const NODOS = {
       <li>Cuando tengas señal (en la escuela, en el pueblo), sacá las fotos y entregá. Se aceptan aunque estén fuera de término.</li>
       <li>Si no podés sacar fotos, llevá la carpeta al encuentro y mostrásela al profe: él te puede poner la nota a mano.</li>
       <li>Avisale por una consulta o en clase.</li></ul>` ,
-      opciones: [irA('✍️ Avisarle al profe', '#consultas', () => document.getElementById('nueva-consulta')?.click())] };
+      opciones: [irA('✍️ Avisarle al profe', '#consultas', () => document.querySelector('#consultas .wa-fila')?.click())] };
   },
   async h_nota() {
     return { texto: `<p>Cada cuatrimestre tenés 3 notas y la del cuatrimestre es el promedio:</p><ul class="chat-lista">

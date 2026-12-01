@@ -19,7 +19,6 @@ function formNueva(caja, opts) {
     <form class="nueva-consulta">
       ${clase ? `<p class="nota">Consulta sobre la <b>Clase ${h(clase.numero)} · ${h(clase.titulo)}</b>. La ve solo el profe.</p>` : ''}
       ${opciones.length > 1 ? `<label>Materia<select name="dictado">${opciones.map((d) => `<option value="${d.id}">${h(d.materia)}</option>`).join('')}</select></label>` : ''}
-      <label>Asunto <small>(opcional)</small><input name="asunto" maxlength="120" placeholder="Ej.: No entiendo el punto de equilibrio"></label>
       <label>Tu consulta<textarea name="texto" maxlength="1500" rows="5" required placeholder="Contale al profe qué no entendiste o qué te pasó."></textarea></label>
       <p class="error" hidden></p>
       <button class="btn">Enviar consulta</button>
@@ -31,7 +30,7 @@ function formNueva(caja, opts) {
     ev.preventDefault();
     const dictado = clase ? clase.dictado_id : Number(f.dictado?.value ?? opciones[0]?.id);
     const b = f.querySelector('button.btn'); b.disabled = true; b.textContent = 'Enviando…';
-    const r = await nuevaConsulta(dictado, f.asunto.value, f.texto.value, clase?.id ?? null);
+    const r = await nuevaConsulta(dictado, '', f.texto.value, clase?.id ?? null);
     if (r.error) { err.textContent = r.error; err.hidden = false; b.disabled = false; b.textContent = 'Enviar consulta'; return; }
     opts.alCambiar?.();
     abrirChatDe(caja, { ...opts, clase: null, desdeClase: Boolean(clase) }, dictado);
@@ -99,7 +98,7 @@ async function bandeja(caja, opts, filtro = '') {
   const fotos = rol === 'docente' ? await urlsFirmadas('perfiles', grupos.map((g) => g.perfil?.foto_ruta).filter(Boolean)) : {};
   const previa = (g) => {
     const u = g.ultimo;
-    if (!u) return rol === 'alumno' ? 'Tocá para escribirle al profe' : h(g.hilos[0]?.asunto ?? '');
+    if (!u) return rol === 'alumno' ? 'Tocá para escribirle al profe' : '';
     return `${u.autor === rol ? '<span class="wa-vos">Vos:</span> ' : ''}${h(u.texto.replace(/\s+/g, ' ').slice(0, 90))}`;
   };
   caja.innerHTML = `
@@ -115,7 +114,6 @@ async function bandeja(caja, opts, filtro = '') {
         </button></li>`).join('')}</ul>`
         : `<div class="vacio"><p>${rol === 'alumno' ? 'Todavía no hiciste consultas.' : 'No hay consultas en esta materia.'}</p></div>`}
     </div>
-    ${rol === 'alumno' ? '<button class="btn sec" id="nueva-consulta">✍️ Nueva consulta</button>' : ''}
     ${rol === 'docente' && opts.esAdmin && total ? `<div class="zona-borrar"><button class="btn-chico peligro" id="resetear-consultas">Borrar todas las consultas de este curso</button>
       <p class="nota">Solo administrador. Se borran los ${total} hilos con todos sus mensajes, para alumnos y docente. No se puede deshacer.</p><p class="error" hidden></p></div>` : ''}`;
   const buscar = caja.querySelector('.wa-buscar input');
@@ -129,7 +127,6 @@ async function bandeja(caja, opts, filtro = '') {
     if (x.error) { const e = bRes.parentElement.querySelector('.error'); e.textContent = x.error; e.hidden = false; bRes.disabled = false; return; }
     opts.alCambiar?.(); bandeja(caja, opts);
   });
-  caja.querySelector('#nueva-consulta')?.addEventListener('click', () => formNueva(caja, opts));
   caja.querySelectorAll('.wa-fila').forEach((b) => b.addEventListener('click', () => chat(caja, grupos[b.dataset.i], opts, fotos, buscar?.value ?? '')));
 }
 
@@ -147,9 +144,11 @@ async function chat(caja, g, opts, fotos, filtro) {
   const { rol } = opts;
   const marcar = g.hilos.filter((q) => (rol === 'docente' ? !q.leida_docente : !q.leida_alumno));
   if (marcar.length) Promise.all(marcar.map((q) => marcarConsultaLeida(q.id))).then(() => opts.alCambiar?.());
-  // Destino de la respuesta: el tema del último mensaje del otro (o el más reciente). El alumno puede abrir un tema nuevo.
   const ultOtro = [...g.mensajes].reverse().find((m) => m.autor === otro(rol));
-  let destino = g.hilos.length ? (ultOtro?.hilo ?? g.mensajes.at(-1)?.hilo ?? g.hilos[0]).id : NUEVO;
+  // Sin temas: el docente responde en la consulta del último mensaje del alumno; el alumno escribe en su consulta más reciente
+  // (si no tiene ninguna, se crea).
+  const ultima = () => [...g.hilos].sort((a, b) => (b.ultima_en ?? '').localeCompare(a.ultima_en ?? ''))[0];
+  let destino = g.hilos.length ? (rol === 'docente' ? (ultOtro?.hilo ?? ultima()).id : ultima().id) : NUEVO;
   const pintar = () => {
     if (!g.mensajes.length) return `<li class="wa-dia"><span>${rol === 'alumno' ? 'Escribile al profe: la consulta la ve solo él' : 'Sin mensajes'}</span></li>`;
     let dia = '', hiloAnt = null;
@@ -157,15 +156,12 @@ async function chat(caja, g, opts, fotos, filtro) {
       let sep = '';
       const d = new Date(m.creado_en).toDateString();
       if (d !== dia) { dia = d; sep += `<li class="wa-dia"><span>${h(diaChat(m.creado_en))}</span></li>`; }
-      if (m.hilo?.id !== hiloAnt) { hiloAnt = m.hilo?.id; sep += `<li class="wa-tema"><span>📌 ${h(m.hilo?.asunto ?? 'Tema nuevo')}${m.hilo?.clases ? ` · Clase ${h(m.hilo.clases.numero)}` : ''}</span></li>`; }
+      if (m.hilo?.id !== hiloAnt) { hiloAnt = m.hilo?.id; if (m.hilo?.clases) sep += `<li class="wa-tema"><span>📌 Sobre la Clase ${h(m.hilo.clases.numero)} · ${h(m.hilo.clases.titulo ?? '')}</span></li>`; }
       const mio = m.autor === rol;
       return `${sep}<li class="msj ${mio ? 'mio' : 'otro'}${m.pendiente ? ' enviando' : ''}"><p>${h(m.texto).replace(/\n/g, '<br>')}</p><time>${h(horaMsj(m.creado_en))}${mio ? (m.pendiente ? ' 🕓' : ' ✓') : ''}</time></li>`;
     }).join('');
   };
-  const opciones = () => [...g.hilos.map((q) => `<option value="${q.id}" ${q.id === destino ? 'selected' : ''}>${h(q.asunto)}</option>`),
-    ...(rol === 'alumno' ? [`<option value="${NUEVO}" ${destino === NUEVO ? 'selected' : ''}>➕ Tema nuevo</option>`] : [])].join('');
-  const conSelector = () => g.hilos.length > 1 || (rol === 'alumno' && g.hilos.length >= 1);
-  const sub = rol === 'docente' ? `Legajo ${h(g.clave)} · ${g.hilos.length} tema${g.hilos.length !== 1 ? 's' : ''}` : (g.hilos.length ? `${g.hilos.length} tema${g.hilos.length !== 1 ? 's' : ''} · lo ve solo el profe` : 'Lo ve solo el profe');
+  const sub = rol === 'docente' ? `Legajo ${h(g.clave)}` : 'Lo ve solo el profe';
   caja.innerHTML = `
     <div class="wa-chat hilo">
       <header class="wa-cab">
@@ -175,7 +171,6 @@ async function chat(caja, g, opts, fotos, filtro) {
       </header>
       <ol class="mensajes wa-cuerpo" aria-live="polite">${pintar()}</ol>
       <form class="responder wa-escribir">
-        <label class="wa-destino" ${conSelector() ? '' : 'hidden'}>${rol === 'docente' ? 'Respondés en:' : 'Escribís en:'} <select name="hilo">${opciones()}</select></label>
         <div class="wa-caja">
           <textarea name="texto" maxlength="1500" rows="1" required placeholder="${rol === 'docente' ? 'Escribí una respuesta' : 'Escribí tu mensaje'}" aria-label="Tu mensaje"></textarea>
           <button class="wa-enviar" aria-label="Enviar">➤</button>
@@ -189,7 +184,6 @@ async function chat(caja, g, opts, fotos, filtro) {
   caja.querySelector('#volver-consultas')?.addEventListener('click', () => bandeja(caja, opts, filtro));
   const f = caja.querySelector('.responder'); const err = f.querySelector('.error'); const ta = f.texto;
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 140)}px`; });
-  f.hilo.addEventListener('change', () => { destino = f.hilo.value === NUEVO ? NUEVO : Number(f.hilo.value); });
   f.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const texto = ta.value.trim(); if (!texto) return;
@@ -203,7 +197,6 @@ async function chat(caja, g, opts, fotos, filtro) {
     if (destino === NUEVO) {
       hilo = { id: x.data, asunto: texto.slice(0, 120), clases: null, leida_alumno: true, leida_docente: false, ultimo_autor: 'alumno' };
       g.hilos.unshift(hilo); m.hilo = hilo; destino = hilo.id;
-      const l = f.querySelector('.wa-destino'); l.hidden = !conSelector(); f.hilo.innerHTML = opciones();
     } else Object.assign(hilo, rol === 'docente' ? { leida_docente: true, ultimo_autor: 'docente' } : { leida_alumno: true, ultimo_autor: 'alumno' });
     m.pendiente = false; cuerpo.innerHTML = pintar(); alFondo(); opts.alCambiar?.(); ta.focus();
   });
