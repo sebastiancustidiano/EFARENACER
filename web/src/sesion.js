@@ -371,3 +371,25 @@ export const marcarConsultaLeida = (id) => rpc('marcar_consulta_leida', { p_cons
 // =================== Corregir y dar de baja alumnos (admin) ===================
 export const corregirAlumno = (id, apellido, nombre) => rpc('corregir_alumno', { p_alumno: id, p_apellido: apellido, p_nombre: nombre });
 export const bajaAlumno = (id, baja) => rpc('baja_alumno', { p_alumno: id, p_baja: baja });
+
+// Libro de temas (016): una fila por hora cátedra. Solo el docente del dictado.
+export async function libroDelDictado(dictadoId) {
+  const { data, error } = await sb.from('libro_temas')
+    .select('id, clase_id, fecha, hora_catedra, titulo, descripcion, modalidad')
+    .eq('dictado_id', dictadoId).order('fecha', { ascending: false }).order('hora_catedra', { ascending: true });
+  return error ? { error: 'No se pudo leer el libro de temas.' } : { lista: data ?? [] };
+}
+
+export async function guardarTemaLibro(dictadoId, tema) {
+  const fila = { dictado_id: dictadoId, clase_id: tema.clase_id ?? null, fecha: tema.fecha, hora_catedra: tema.hora_catedra,
+    titulo: tema.titulo.trim(), descripcion: (tema.descripcion ?? '').trim(), modalidad: tema.modalidad };
+  const q = tema.id ? sb.from('libro_temas').update(fila).eq('id', tema.id) : sb.from('libro_temas').insert(fila);
+  const { error } = await q;
+  if (!error) return {};
+  return { error: error.code === '23505' ? 'Ya hay un tema cargado para esa fecha y hora cátedra.' : 'No se pudo guardar el tema.' };
+}
+
+export async function borrarTemaLibro(id) {
+  const { error } = await sb.from('libro_temas').delete().eq('id', id);
+  return error ? { error: 'No se pudo borrar el tema.' } : {};
+}

@@ -2,6 +2,7 @@ import { alumnosDelCurso, altaAlumnos, resetearClave, clasesDelDictado, urlsFirm
 import { h, parsearLista, fechaCorta, avatar } from '../util.js';
 import { pantallaClaseDocente } from './clase-docente.js';
 import { pantallaNotas } from './notas.js';
+import { pantallaLibro } from './libro.js';
 import { panelConsultas, pendientesDocente } from './consultas.js';
 import { listaConsultas } from '../sesion.js';
 
@@ -25,6 +26,7 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
       <button role="tab" id="tab-clases" aria-selected="${activa === 'clases'}">Clases</button>
       <button role="tab" id="tab-alumnos" aria-selected="${activa === 'alumnos'}">Alumnos</button>
       <button role="tab" id="tab-notas" aria-selected="${activa === 'notas'}">Notas</button>
+      <button role="tab" id="tab-libro" aria-selected="${activa === 'libro'}">Libro</button>
       <button role="tab" id="tab-consultas" aria-selected="${activa === 'consultas'}">Consultas<b class="globo" data-globo hidden></b></button></div>`;
   const titulo = encabezado;
   // Cada pestaña toma un turno; si el docente cambia de pestaña mientras algo carga, la carga vieja no pisa la nueva.
@@ -33,6 +35,7 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
     raiz.querySelector('#tab-clases')?.addEventListener('click', clases);
     raiz.querySelector('#tab-alumnos')?.addEventListener('click', () => lista());
     raiz.querySelector('#tab-notas')?.addEventListener('click', notas);
+    raiz.querySelector('#tab-libro')?.addEventListener('click', libro);
     raiz.querySelector('#tab-consultas')?.addEventListener('click', consultas);
     globo();
   };
@@ -59,6 +62,15 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
     activarPestanias();
     raiz.querySelector('#volver').addEventListener('click', alVolver);
     pantallaNotas(raiz.querySelector('#notas'), { dictadoId, curso, materia });
+  }
+
+  function libro() {
+    ++turno;
+    raiz.innerHTML = `<section class="tarjeta">${encabezado}${pestanias('libro')}<div id="libro"></div>
+      <button class="btn sec" id="volver">Volver</button></section>`;
+    activarPestanias();
+    raiz.querySelector('#volver').addEventListener('click', alVolver);
+    pantallaLibro(raiz.querySelector('#libro'), { dictadoId, curso, materia });
   }
 
   async function clases() {

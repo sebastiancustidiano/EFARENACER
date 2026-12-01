@@ -499,3 +499,15 @@ body.con-visor #chat-lanzador { display: none; }
 .material small.estado { color: var(--verde, #1F6F43); font-weight: 700; }
 .visor-foto .visor-lienzo { flex: 1; overflow: auto; background: #222; display: flex; align-items: flex-start; justify-content: center; }
 .visor-foto img { max-width: 100%; height: auto; display: block; }
+
+/* Libro de temas (016) */
+.tema-form { display: grid; gap: 10px; margin: 8px 0 18px; }
+.tema-form textarea { width: 100%; }
+.tema-form .modalidad { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.grupo-libro { margin: 14px 0; border-top: 2px solid #e4e4e4; padding-top: 6px; }
+.grupo-libro h3 { font-family: Oswald, sans-serif; text-transform: uppercase; font-size: 1.05rem; margin: 6px 0; }
+.lista-libro { list-style: none; padding: 0; margin: 0; }
+.lista-libro li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eee; }
+.lista-libro li small { display: block; }
+.lista-libro .acciones { display: flex; flex-direction: column; gap: 6px; }
+.resumen-copiable { width: 100%; margin-top: 8px; font-size: .9rem; }

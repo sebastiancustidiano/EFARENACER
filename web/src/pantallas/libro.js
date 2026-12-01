@@ -1,0 +1,110 @@
+import { libroDelDictado, guardarTemaLibro, borrarTemaLibro, clasesDelDictado } from '../sesion.js';
+import { h, fechaCorta } from '../util.js';
+
+const MODALIDADES = { 'teorico': 'Teórico', 'practico': 'Práctico', 'teorico-practico': 'Teórico-práctico' };
+
+// Libro de temas del docente: una fila por hora cátedra, agrupada por clase (semana).
+export async function pantallaLibro(caja, { dictadoId, curso, materia }) {
+  caja.innerHTML = '<p class="espera">Cargando libro de temas…</p>';
+  const [lib, cl] = await Promise.all([libroDelDictado(dictadoId), clasesDelDictado(dictadoId)]);
+  if (!caja.isConnected) return;
+  if (lib.error) { caja.innerHTML = `<p class="error">${h(lib.error)}</p>`; return; }
+  const clases = cl.clases ?? [];
+  const nombreClase = (id) => { const c = clases.find((x) => x.id === id); return c ? `Clase ${c.numero}${c.titulo ? ' · ' + c.titulo : ''}` : 'Sin clase asignada'; };
+  const filas = lib.lista;
+
+  // Agrupa por clase (semana), manteniendo el orden de fecha descendente que llega de la base.
+  const grupos = new Map();
+  for (const t of filas) {
+    const k = t.clase_id ?? 'sin';
+    if (!grupos.has(k)) grupos.set(k, { clave: k, nombre: nombreClase(t.clase_id), temas: [] });
+    grupos.get(k).temas.push(t);
+  }
+
+  const resumenTexto = (g) => [`${g.nombre}`, ...g.temas.slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || a.hora_catedra - b.hora_catedra)
+    .map((t) => `${fechaCorta(t.fecha)} · Hora ${t.hora_catedra} · ${t.titulo} (${MODALIDADES[t.modalidad]}): ${t.descripcion || '—'}`)].join('\n');
+
+  caja.innerHTML = `
+    <h2>Libro de temas</h2>
+    <p class="nota">Una fila por hora cátedra (3 por clase). Cargá el tema al terminar cada hora; después copiá el resumen de la clase para el libro.</p>
+    <form id="form-tema" class="tema-form">
+      <input type="hidden" name="id">
+      <div class="en-linea"><label>Fecha<input type="date" name="fecha" required></label>
+        <label>Hora cátedra<select name="hora_catedra">${[1, 2, 3].map((n) => `<option value="${n}">${n}.ª</option>`).join('')}</select></label></div>
+      <label>Clase (semana)<select name="clase_id"><option value="">Sin clase asignada</option>
+        ${clases.map((c) => `<option value="${c.id}">Clase ${h(c.numero)}${c.titulo ? ' · ' + h(c.titulo) : ''}</option>`).join('')}</select></label>
+      <label>Tema dado (título)<input name="titulo" maxlength="150" required placeholder="Ej.: Oferta y demanda en el mercado de la mandarina"></label>
+      <fieldset class="modalidad"><legend>Modalidad</legend>
+        ${Object.entries(MODALIDADES).map(([v, n], i) => `<label><input type="radio" name="modalidad" value="${v}"${i === 0 ? ' checked' : ''}> ${n}</label>`).join('')}
+      </fieldset>
+      <label>Qué se trabajó y cómo <small>(breve)</small><textarea name="descripcion" rows="3" maxlength="600" placeholder="Ej.: Se analizó el precio de la mandarina con datos del TP 5. Trabajo en grupos."></textarea></label>
+      <p class="error" id="err-tema" hidden></p>
+      <div class="en-linea"><button class="btn" id="guardar-tema">Guardar tema</button><button type="button" class="btn sec" id="limpiar-tema">Limpiar</button></div>
+    </form>
+    ${grupos.size ? [...grupos.values()].map((g) => `
+      <section class="grupo-libro">
+        <div class="en-linea"><h3 class="crece">${h(g.nombre)}</h3>
+          <button class="btn-chico" data-copiar="${h(g.clave)}">Copiar resumen</button></div>
+        <ul class="lista-libro">${g.temas.map((t) => `
+          <li data-id="${t.id}">
+            <div><strong>${h(fechaCorta(t.fecha))} · Hora ${t.hora_catedra}: ${h(t.titulo)}</strong>
+              <span class="chip ${t.modalidad === 'teorico' ? 'info' : t.modalidad === 'practico' ? 'ok' : 'neutro'}">${MODALIDADES[t.modalidad]}</span>
+              ${t.descripcion ? `<small class="gris">${h(t.descripcion)}</small>` : ''}</div>
+            <div class="acciones"><button class="btn-chico" data-accion="editar">Editar</button><button class="btn-chico" data-accion="borrar">Borrar</button></div>
+          </li>`).join('')}</ul>
+        <textarea class="resumen-copiable" hidden readonly rows="6">${h(resumenTexto(g))}</textarea>
+      </section>`).join('') : '<div class="vacio"><p>Todavía no cargaste temas en el libro.</p></div>'}
+    <p class="gris">${h(materia)} · ${h(curso.nombre)}</p>`;
+
+  const form = caja.querySelector('#form-tema');
+  const err = caja.querySelector('#err-tema');
+  const mostrarError = (m) => { err.textContent = m; err.hidden = false; };
+  const limpiar = () => { form.reset(); form.id.value = ''; form.fecha.value = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }); err.hidden = true; };
+  limpiar();
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const datos = {
+      id: form.id.value ? Number(form.id.value) : null,
+      fecha: form.fecha.value, hora_catedra: Number(form.hora_catedra.value), clase_id: form.clase_id.value ? Number(form.clase_id.value) : null,
+      titulo: form.titulo.value, modalidad: form.modalidad.value, descripcion: form.descripcion.value,
+    };
+    if (!datos.fecha) return mostrarError('Falta la fecha.');
+    if (!datos.titulo.trim()) return mostrarError('Falta el título del tema.');
+    const b = caja.querySelector('#guardar-tema'); b.disabled = true;
+    const r = await guardarTemaLibro(dictadoId, datos);
+    b.disabled = false;
+    if (r.error) return mostrarError(r.error);
+    pantallaLibro(caja, { dictadoId, curso, materia });
+  });
+  caja.querySelector('#limpiar-tema').addEventListener('click', limpiar);
+
+  caja.querySelectorAll('.lista-libro li').forEach((li) => {
+    const t = filas.find((x) => x.id === Number(li.dataset.id));
+    li.querySelector('[data-accion="editar"]').addEventListener('click', () => {
+      form.id.value = t.id; form.fecha.value = t.fecha; form.hora_catedra.value = t.hora_catedra;
+      form.clase_id.value = t.clase_id ?? ''; form.titulo.value = t.titulo; form.descripcion.value = t.descripcion ?? '';
+      form.querySelector(`input[name="modalidad"][value="${t.modalidad}"]`).checked = true;
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      form.titulo.focus();
+    });
+    const borrar = li.querySelector('[data-accion="borrar"]');
+    borrar.addEventListener('click', async () => {
+      if (!borrar.dataset.seguro) {
+        borrar.dataset.seguro = '1'; borrar.textContent = '¿Seguro?';
+        setTimeout(() => { if (borrar.isConnected) { delete borrar.dataset.seguro; borrar.textContent = 'Borrar'; } }, 4000);
+        return;
+      }
+      const r = await borrarTemaLibro(t.id);
+      if (r.error) return mostrarError(r.error);
+      pantallaLibro(caja, { dictadoId, curso, materia });
+    });
+  });
+
+  caja.querySelectorAll('[data-copiar]').forEach((b) => b.addEventListener('click', async () => {
+    const area = b.closest('.grupo-libro').querySelector('.resumen-copiable');
+    area.hidden = false; area.select();
+    try { await navigator.clipboard.writeText(area.value); b.textContent = 'Copiado'; }
+    catch { b.textContent = 'Seleccionado: copialo a mano'; }
+  }));
+}
