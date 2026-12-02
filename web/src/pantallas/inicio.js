@@ -1,45 +1,75 @@
-import { h, fechaCorta, estadoTarea, avatar, num } from '../util.js';
+import { h, fechaCorta, estadoTarea, avatar, num, OLA, fotoMateria } from '../util.js';
 import { clasesAlumno, periodosDelDictado, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, moverEncuentro, marcarExamen, marcarFeriado, modoPrueba, fijarModoPrueba, listaConsultas, misTrabajos } from '../sesion.js';
 import { panelConsultas, pendientesDocente } from './consultas.js';
 
 export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAbrirClase }) {
   const { perfil } = datos;
-  const cuerpo = perfil.rol === 'alumno'
-    ? `
-      <div class="ficha">
-        <div><span>Legajo</span><strong>${h(datos.legajo)}</strong></div>
-        <div><span>Curso</span><strong>${h(datos.curso ?? 'Sin curso asignado')}</strong></div>
-      </div>
-      ${datos.materias?.length ? `<p class="materia">${datos.materias.map(h).join(' · ')}</p>` : ''}
+  const B = import.meta.env.BASE_URL;
+  const ICONO = {
+    clases: '<path d="M3 5.5C6 4 9 4 12 6c3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5Z"/><path d="M12 6v13.5"/>',
+    consultas: '<path d="M4 5h16v11H9l-5 4Z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>',
+    progreso: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  };
+  const acceso = (ir, icono, texto) => `<li><button type="button" data-ir="${ir}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONO[icono]}</svg><span>${texto}</span><span class="flecha-der" aria-hidden="true">›</span></button></li>`;
+  const saludo = (foto, sub) => `
+    <section class="hero saludo-hero">
+      <div class="foto" style="background-image: url(${foto})"></div>
+      ${OLA}
+      <div class="panel"><h1>¡Hola, ${h(perfil.nombre)}!</h1><p>${sub}</p></div>
+    </section>`;
+
+  if (perfil.rol === 'alumno') {
+    const materias = datos.materias ?? [];
+    raiz.innerHTML = `
+      ${saludo(materias.length ? fotoMateria(materias[0]) : `${B}fotos/flores.webp`,
+        `${materias.length ? `Tu aula de <b>${materias.map(h).join(' · ')}</b>` : 'Tu aula virtual'}${datos.curso ? ` · ${h(datos.curso)}` : ''}`)}
+      <ul class="accesos">
+        ${acceso('#mis-clases', 'clases', 'Mis clases y material')}
+        ${acceso('#consultas', 'consultas', 'Consultas al profe')}
+        ${acceso('#mi-progreso', 'progreso', 'Mi progreso y notas')}
+      </ul>
       <div id="proximo"></div>
-      <h2>Mis clases</h2>
-      <div id="mis-clases"><p class="espera">Cargando clases…</p></div>
-      <h2>Consultas al profe</h2>
-      <div id="consultas"></div>
-      <h2>Mi progreso</h2>
-      <div id="mi-progreso"><p class="espera">Cargando…</p></div>`
-    : `
+      <section class="tarjeta">
+        <h2>Mis clases</h2>
+        <div id="mis-clases"><p class="espera">Cargando clases…</p></div>
+        <h2>Consultas al profe</h2>
+        <div id="consultas"></div>
+        <h2>Mi progreso</h2>
+        <div id="mi-progreso"><p class="espera">Cargando…</p></div>
+        <h2>Mis datos</h2>
+        <div class="saludo"><div id="mi-foto"></div></div>
+        <div class="ficha">
+          <div><span>Legajo</span><strong>${h(datos.legajo)}</strong></div>
+          <div><span>Curso</span><strong>${h(datos.curso ?? 'Sin curso asignado')}</strong></div>
+        </div>
+        <button class="btn sec" id="cambiar">Cambiar mi clave</button>
+      </section>`;
+  } else {
+    raiz.innerHTML = `
+      ${saludo(`${B}fotos/flores.webp`, 'Tus materias en la <b>E.F.A. Renacer</b>')}
       <h2>Mis materias</h2>
-      <ul class="lista">
-        ${datos.dictados.map((d, i) => `<li><button class="curso" data-i="${i}">
-            <strong>${h(d.cursos?.nombre)}</strong><span>${h(d.materias?.nombre)} <em class="chip alerta" data-pend="${d.id}" hidden></em></span><i aria-hidden="true">›</i>
+      <ul class="lista materias">
+        ${datos.dictados.map((d, i) => `<li><button class="curso materia-card" data-i="${i}">
+            <span class="foto" style="background-image: url(${fotoMateria(d.materias?.nombre)})"></span>${OLA}
+            <span class="cuerpo"><strong>${h(d.materias?.nombre)}</strong><span>${h(d.cursos?.nombre)}</span>
+              <em class="chip alerta" data-pend="${d.id}" hidden></em><span class="entrar">Ingresar al aula →</span></span>
           </button></li>`).join('')
           || '<li>No tenés materias asignadas.</li>'}
       </ul>
-      <p class="nota">Tocá un curso para ver sus clases, alumnos, notas y consultas.</p>
+      <p class="nota">Tocá una materia para ver sus clases, alumnos, notas y consultas.</p>
+      <section class="tarjeta">
       ${datos.esAdmin ? `<div class="desplegable" id="desp-calendario">
         <button class="desplegable-btn" aria-expanded="false" aria-controls="cuerpo-calendario">
           <span aria-hidden="true">📅</span><span><span class="tit">Calendario de encuentros</span><span class="res" id="res-calendario">Cargando…</span></span><span class="flecha" aria-hidden="true">▾</span>
         </button>
         <div class="desplegable-cuerpo" id="cuerpo-calendario" inert><div><div id="calendario"></div></div></div>
-      </div><h2>Modo prueba</h2><div id="modo-prueba"></div>` : ''}`;
-
-  raiz.innerHTML = `
-    <section class="tarjeta">
-      <div class="saludo">${perfil.rol === 'alumno' ? '<div id="mi-foto"></div>' : ''}<h1>Hola, ${h(perfil.nombre)}</h1></div>
-      ${cuerpo}
-      <button class="btn sec" id="cambiar">Cambiar mi clave</button>
-    </section>`;
+      </div><h2>Modo prueba</h2><div id="modo-prueba"></div>` : ''}
+        <button class="btn sec" id="cambiar">Cambiar mi clave</button>
+      </section>`;
+  }
+  raiz.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () =>
+    raiz.querySelector(b.dataset.ir)?.closest('section, div')?.previousElementSibling?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
   raiz.querySelector('#cambiar').addEventListener('click', alCambiarClave);
   if (perfil.rol === 'alumno') {
     cargarClases(raiz.querySelector('#mis-clases'), alAbrirClase, datos.dictados?.[0]?.id);

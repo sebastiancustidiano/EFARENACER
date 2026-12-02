@@ -1,12 +1,14 @@
 /* GENERADO por herramientas/tema_oscuro.py a partir de estilos.css. No editar a mano: volver a generar. */
 html[data-tema="oscuro"] { color-scheme: dark;
-  --tinta: #ebe8e5; --texto: #e6e4e2; --gris: #aeaba8; --rojo: #e3363d; --verde: #8fd19b; --verde-2: #4cc23a;
-  --verde-claro: #1c2e1f; --teal: #3fb7ab; --azul: #86aef0; --celeste: #5aa9ea; --sol: #f07a55; --error: #ff8a80; }
+  --tinta: #ebe8e5; --texto: #e6e4e2; --gris: #aeaba8; --rojo: #f0a04b; --verde: #8fd19b; --verde-2: #4cc23a;
+  --verde-claro: #1c2e1f; --teal: #3fb7ab; --azul: #86aef0; --celeste: #5aa9ea; --sol: #f07a55; --error: #ff8a80;
+  --crema: #191d17; --crema-2: #262f20; --monte: #24401d; }
 html[data-tema="oscuro"] input, html[data-tema="oscuro"] select, html[data-tema="oscuro"] textarea { color: var(--texto); }
-html[data-tema="oscuro"] .pasto { opacity: .55; }
-html[data-tema="oscuro"] { background: #1b3338; }
+html[data-tema="oscuro"] .pie { opacity: .8; }
+html[data-tema="oscuro"] { background: #191d17; }
 html[data-tema="oscuro"] .escudo, html[data-tema="oscuro"] .logo { filter: drop-shadow(0 0 6px rgba(255,255,255,.25)); }
-html[data-tema="oscuro"] body { background: linear-gradient(180deg, #1c1c1c 0%, #162a2e 45%, #1b3338 100%) fixed; }
+html[data-tema="oscuro"] .pie { background: linear-gradient(180deg, rgba(199,225,192,0) 0%, rgba(199,225,192,.55) 55%, #c7e1c0 100%), url(/fotos/campo.webp) center 35% / cover no-repeat; }
+html[data-tema="oscuro"] .pie span { color: #fff; }
 html[data-tema="oscuro"] .barra { background: #1c1c1c; color: var(--tinta); }
 html[data-tema="oscuro"] .marca small { color: var(--gris); }
 html[data-tema="oscuro"] .btn-salir { background: #1c1c1c; color: var(--tinta); }
@@ -15,7 +17,7 @@ html[data-tema="oscuro"] .ayuda-instalar { background: #1c1c1c; }
 html[data-tema="oscuro"] .bajada { color: var(--rojo); }
 html[data-tema="oscuro"] .lema { color: var(--tinta); }
 html[data-tema="oscuro"] .espera { color: var(--gris); }
-html[data-tema="oscuro"] .tarjeta { background: rgba(28,28,28,.94); box-shadow: 0 2px 14px rgba(209,227,233,.08); }
+html[data-tema="oscuro"] .tarjeta { background: #2a2414; border: 1px solid #524627; box-shadow: 0 2px 14px rgba(209,227,233,.08); }
 html[data-tema="oscuro"] h1 { color: var(--tinta); }
 html[data-tema="oscuro"] h2 { color: var(--tinta); }
 html[data-tema="oscuro"] .sub { color: var(--gris); }
@@ -30,7 +32,7 @@ html[data-tema="oscuro"] .reglas { color: var(--gris); }
 html[data-tema="oscuro"] .ficha span { color: var(--gris); }
 html[data-tema="oscuro"] .materia { color: var(--rojo); }
 html[data-tema="oscuro"] .vacio { border: 2px dashed #424a46; color: var(--gris); }
-html[data-tema="oscuro"] .curso { color: inherit; background: #182b2f; }
+html[data-tema="oscuro"] .curso { color: inherit; background: #3d341d; }
 html[data-tema="oscuro"] .curso span { color: var(--gris); }
 html[data-tema="oscuro"] .curso i { color: var(--rojo); }
 html[data-tema="oscuro"] .demo { background: #36301a; color: #ebe6d5; }
@@ -211,4 +213,23 @@ html[data-tema="oscuro"] .visor-pdf canvas { background: #1c1c1c; }
 html[data-tema="oscuro"] .visor-pdf .espera, html[data-tema="oscuro"] .visor-pdf .error { color: #fff; }
 html[data-tema="oscuro"] .visor-barra a.btn-chico { color: inherit; }
 html[data-tema="oscuro"] .guardada { color: var(--verde); }
+html[data-tema="oscuro"] .barra { background: #2a2414; box-shadow: 0 2px 12px rgba(199,225,192,.12); }
+html[data-tema="oscuro"] .marca strong { color: var(--tinta); }
+html[data-tema="oscuro"] .btn-salir { color: var(--tinta); }
+html[data-tema="oscuro"] .btn-instalar { color: #1c1c1c; }
+html[data-tema="oscuro"] .hero { box-shadow: 0 6px 22px rgba(199,225,192,.22); color: #fff; }
+html[data-tema="oscuro"] .hero h1, html[data-tema="oscuro"] .hero .titulo { color: #fff; }
+html[data-tema="oscuro"] .hero p { color: #2f3a1c; }
+html[data-tema="oscuro"] .hero p b { color: #fff; }
+html[data-tema="oscuro"] .hero .lema-hero { color: #fff; }
+html[data-tema="oscuro"] .curso.materia-card { color: #fff; box-shadow: 0 4px 14px rgba(199,225,192,.2); }
+html[data-tema="oscuro"] .materia-card span { color: #364627; }
+html[data-tema="oscuro"] .materia-card .entrar { color: var(--monte); }
+html[data-tema="oscuro"] .accesos button { border: 1px solid #554a29; background: #2a2414; color: var(--tinta); box-shadow: 0 1px 4px rgba(199,225,192,.08); }
+html[data-tema="oscuro"] .accesos .flecha-der { color: var(--tinta); }
+html[data-tema="oscuro"] .hero, html[data-tema="oscuro"] .hero h1, html[data-tema="oscuro"] .hero .titulo, html[data-tema="oscuro"] .hero p b, html[data-tema="oscuro"] .curso.materia-card, html[data-tema="oscuro"] .materia-card strong { color: #fff; }
+html[data-tema="oscuro"] .hero p { color: #eef3e6; }
+html[data-tema="oscuro"] .materia-card span { color: #dfe8d6; }
+html[data-tema="oscuro"] .materia-card .entrar { background: #f7f3e8; color: #2b4a23; }
+html[data-tema="oscuro"] .barra { background: #20251d; }
 html[data-tema="oscuro"] .wa-chat { background: #0b141a radial-gradient(#1a252c 1px, transparent 1px) 0 0 / 18px 18px; }

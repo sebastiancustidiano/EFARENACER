@@ -106,16 +106,22 @@ def procesar(css):
     return '\n'.join(out)
 
 # Ajustes a mano que van al final (ganan sobre lo generado)
-EXTRA = f'''{PRE} .wa-chat {{ background: #0b141a radial-gradient(#1a252c 1px, transparent 1px) 0 0 / 18px 18px; }}
+EXTRA = f'''{PRE} .hero, {PRE} .hero h1, {PRE} .hero .titulo, {PRE} .hero p b, {PRE} .curso.materia-card, {PRE} .materia-card strong {{ color: #fff; }}
+{PRE} .hero p {{ color: #eef3e6; }}
+{PRE} .materia-card span {{ color: #dfe8d6; }}
+{PRE} .materia-card .entrar {{ background: #f7f3e8; color: #2b4a23; }}
+{PRE} .barra {{ background: #20251d; }}
+{PRE} .wa-chat {{ background: #0b141a radial-gradient(#1a252c 1px, transparent 1px) 0 0 / 18px 18px; }}
 '''
 css = (RAIZ / 'estilos.css').read_text()
 cab = f'''/* GENERADO por herramientas/tema_oscuro.py a partir de estilos.css. No editar a mano: volver a generar. */
 {PRE} {{ color-scheme: dark;
-  --tinta: #ebe8e5; --texto: #e6e4e2; --gris: #aeaba8; --rojo: #e3363d; --verde: #8fd19b; --verde-2: #4cc23a;
-  --verde-claro: #1c2e1f; --teal: #3fb7ab; --azul: #86aef0; --celeste: #5aa9ea; --sol: #f07a55; --error: #ff8a80; }}
+  --tinta: #ebe8e5; --texto: #e6e4e2; --gris: #aeaba8; --rojo: #f0a04b; --verde: #8fd19b; --verde-2: #4cc23a;
+  --verde-claro: #1c2e1f; --teal: #3fb7ab; --azul: #86aef0; --celeste: #5aa9ea; --sol: #f07a55; --error: #ff8a80;
+  --crema: #191d17; --crema-2: #262f20; --monte: #24401d; }}
 {PRE} input, {PRE} select, {PRE} textarea {{ color: var(--texto); }}
-{PRE} .pasto {{ opacity: .55; }}
-{PRE} {{ background: #1b3338; }}
+{PRE} .pie {{ opacity: .8; }}
+{PRE} {{ background: #191d17; }}
 {PRE} .escudo, {PRE} .logo {{ filter: drop-shadow(0 0 6px rgba(255,255,255,.25)); }}
 '''
 (RAIZ / 'oscuro.css').write_text(cab + procesar(css) + '\n' + EXTRA)

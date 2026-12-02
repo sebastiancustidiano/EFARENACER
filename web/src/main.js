@@ -1,6 +1,7 @@
-import '@fontsource/rubik-dirt/latin-400.css';
-import '@fontsource/oswald/latin-500.css';
-import '@fontsource/oswald/latin-700.css';
+import '@fontsource/nunito/latin-700.css';
+import '@fontsource/nunito/latin-800.css';
+import '@fontsource/nunito/latin-900.css';
+import '@fontsource/caveat/latin-700.css';
 import './estilos.css';
 import './oscuro.css';
 import { prepararTema } from './tema.js';

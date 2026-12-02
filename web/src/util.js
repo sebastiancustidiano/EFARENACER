@@ -223,3 +223,14 @@ export function botonesMaterial(recursos) {
         nombre: BOTON_MATERIAL[t].nombre + (total[t] > 1 ? ' ' + visto[t] : '') };
     });
 }
+
+// Ola verde que separa la foto del panel (portada, saludo y tarjetas de materia).
+export const OLA = '<svg class="ola" viewBox="0 0 400 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46V22C70 4 150 2 220 16S350 40 400 10V46Z"/></svg>';
+
+// Foto de cada materia (fotos propias de la escuela y la zona, en public/fotos).
+export function fotoMateria(nombre = '') {
+  const n = nombre.toLowerCase();
+  const f = /agropecuaria solidaria|economía agropecuaria|economia agropecuaria/.test(n) ? 'eas7'
+    : /econom/.test(n) ? 'eco4' : /derecho/.test(n) ? 'der5' : /comercializ/.test(n) ? 'com6' : 'campo';
+  return `${import.meta.env.BASE_URL}fotos/${f}.webp`;
+}

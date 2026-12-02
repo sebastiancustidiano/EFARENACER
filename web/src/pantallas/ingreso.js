@@ -1,17 +1,18 @@
 import { entrar } from '../sesion.js';
-import { h } from '../util.js';
+import { h, OLA } from '../util.js';
 
 export function pantallaIngreso(raiz, alEntrar) {
   raiz.innerHTML = `
-    <section class="portada">
-      <div>
-        <h1 class="grande">¿Y si el conocimiento entra en acción?</h1>
-        <p class="bajada">Aula virtual · E.F.A. Renacer</p>
-        <p class="lema">Aprendiendo en comunidad</p>
+    <section class="hero portada-ingreso">
+      <div class="foto" style="background-image: url(${import.meta.env.BASE_URL}fotos/escuela.webp)"></div>
+      ${OLA}
+      <div class="panel">
+        <p class="titulo">¿Y si el conocimiento entra en acción?</p>
+        <p>Aula virtual de la <b>E.F.A. Renacer</b> · <span class="lema-hero">Aprendiendo en comunidad</span></p>
       </div>
-      <img class="logo-ingreso" src="${import.meta.env.BASE_URL}logo.webp" width="480" height="406" alt="Logo E.F.A. Renacer">
     </section>
     <section class="tarjeta">
+      <img class="logo-ingreso" src="${import.meta.env.BASE_URL}logo.webp" width="480" height="406" alt="Logo E.F.A. Renacer">
       <h2>Ingresar</h2>
       <p class="sub">Entrá con tu legajo y tu clave.</p>
       <form id="f-ingreso" novalidate>
