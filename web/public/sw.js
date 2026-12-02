@@ -1,10 +1,10 @@
 // Service worker del Aula EFA Renacer.
 // Solo guarda la "cáscara" de la app (páginas, código, imágenes y fuentes propias).
 // NUNCA guarda datos de Supabase (notas, entregas, fotos): esos siempre van por la red.
-const VERSION = 'aula-v1';
+const VERSION = 'aula-v2'; // v2: logo nuevo (1/12/2026)
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(['./', 'manifest.webmanifest', 'icono-192.png'])));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(['./', 'manifest.webmanifest', 'app-192.png', 'emblema.webp', 'logo.webp'])));
   self.skipWaiting();
 });
 

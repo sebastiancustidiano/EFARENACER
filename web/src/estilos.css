@@ -37,7 +37,7 @@ body { margin: 0; min-height: 100vh; position: relative;
 .marca { display: flex; align-items: center; gap: 10px; line-height: 1.15; }
 .marca strong { font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 700; font-size: 1.1rem; text-transform: uppercase; letter-spacing: .3px; }
 .marca small { display: block; color: var(--gris); font-size: .78rem; }
-.escudo { width: 80px; height: auto; }
+.escudo { height: 46px; width: auto; }
 .btn-salir { background: #fff; color: var(--tinta); border: 2px solid var(--tinta); border-radius: 10px;
   padding: 8px 14px; font-family: Oswald, sans-serif; font-weight: 500; text-transform: uppercase; font-size: .95rem; cursor: pointer; }
 .acciones-barra { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
@@ -48,6 +48,7 @@ body { margin: 0; min-height: 100vh; position: relative;
 .ayuda-instalar ol { margin: 6px 0 12px; padding-left: 20px; line-height: 1.5; }
 .portada { display: grid; grid-template-columns: 1fr 120px; align-items: end; gap: 6px; margin: 4px 0 14px; }
 .portada img { width: 100%; height: auto; }
+.portada { grid-template-columns: 1fr 130px; align-items: center; }
 h1.grande { font-size: 1.9rem; margin-bottom: 8px; }
 .bajada { margin: 0; font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 700; color: var(--rojo); text-transform: uppercase; font-size: 1.15rem; letter-spacing: .3px; }
 .lema { margin: 0; color: var(--tinta); font-size: 1.05rem; }
@@ -314,7 +315,7 @@ h1, h2, h3, strong, .volanta { overflow-wrap: anywhere; }
 table { max-width: 100%; }
 @media (max-width: 420px) {
   .barra { padding: 8px 10px; gap: 8px; }
-  .escudo { width: 56px; }
+  .escudo { height: 38px; width: auto; }
   .marca { gap: 6px; }
   .marca strong { font-size: .95rem; }
   .marca small { font-size: .68rem; }

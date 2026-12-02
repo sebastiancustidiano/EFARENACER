@@ -9,7 +9,7 @@ export function pantallaIngreso(raiz, alEntrar) {
         <p class="bajada">Aula virtual · E.F.A. Renacer</p>
         <p class="lema">Aprendiendo en comunidad</p>
       </div>
-      <img src="${import.meta.env.BASE_URL}silla.webp" width="321" height="287" alt="">
+      <img class="logo-ingreso" src="${import.meta.env.BASE_URL}logo.webp" width="480" height="406" alt="Logo E.F.A. Renacer">
     </section>
     <section class="tarjeta">
       <h2>Ingresar</h2>
