@@ -13,6 +13,11 @@
   <meta name="apple-mobile-web-app-title" content="Aula EFA">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Aula · E.F.A. Renacer</title>
+  <script>
+    // Tema antes de pintar (sin parpadeo): lo elegido en el aula o, si nunca eligió, el del celular.
+    try { var t = localStorage.getItem('aula-tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
+      document.documentElement.dataset.tema = t; } catch (e) {}
+  </script>
 </head>
 <body class="cargando">
   <header class="barra">
@@ -24,6 +29,7 @@
       </div>
     </div>
     <div class="acciones-barra">
+      <button id="btn-tema" class="btn-salir btn-tema" type="button" aria-label="Cambiar a modo oscuro" title="Modo claro / oscuro">🌙</button>
       <button id="btn-instalar" class="btn-salir btn-instalar" hidden>Instalar app</button>
       <button id="btn-salir" class="btn-salir" hidden>Salir</button>
     </div>

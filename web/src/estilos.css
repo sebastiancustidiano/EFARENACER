@@ -561,3 +561,6 @@ body.con-visor #chat-lanzador { display: none; }
 
 /* Práctica enviada (1/12): deja claro que la nota ya se guardó */
 .guardada { margin: 8px 0 10px; padding: 12px 14px; border-radius: 12px; background: var(--verde-claro); border-left: 6px solid var(--verde-2); color: var(--verde); font-weight: 700; font-size: 1.05rem; }
+
+/* Botón de modo claro/oscuro (1/12) */
+.btn-tema { padding: 6px 10px; font-size: 1.1rem; line-height: 1; min-width: 44px; }

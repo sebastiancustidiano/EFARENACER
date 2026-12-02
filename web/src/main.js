@@ -2,6 +2,8 @@ import '@fontsource/rubik-dirt/latin-400.css';
 import '@fontsource/oswald/latin-500.css';
 import '@fontsource/oswald/latin-700.css';
 import './estilos.css';
+import './oscuro.css';
+import { prepararTema } from './tema.js';
 import { sb, salir, debeCambiarClave, misDatos, sesionVigente } from './sesion.js';
 import { pantallaIngreso } from './pantallas/ingreso.js';
 import { pantallaCambiarClave } from './pantallas/cambiar-clave.js';
@@ -13,6 +15,7 @@ import { prepararInstalacion } from './instalar.js';
 import { iniciarChat, quitarChat } from './chatbot.js';
 
 prepararInstalacion();
+prepararTema();
 
 const raiz = document.getElementById('app');
 
