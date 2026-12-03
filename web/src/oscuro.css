@@ -233,3 +233,6 @@ html[data-tema="oscuro"] .materia-card span { color: #dfe8d6; }
 html[data-tema="oscuro"] .materia-card .entrar { background: #f7f3e8; color: #2b4a23; }
 html[data-tema="oscuro"] .barra { background: #20251d; }
 html[data-tema="oscuro"] .wa-chat { background: #0b141a radial-gradient(#1a252c 1px, transparent 1px) 0 0 / 18px 18px; }
+html[data-tema="oscuro"] .programar.en-linea { background: #18272b; border: 1px solid #2d3a34; }
+html[data-tema="oscuro"] .programar.en-linea label { color: var(--gris); }
+html[data-tema="oscuro"] .programar.en-linea select { color: var(--tinta); border: 2px solid #3e4b45; background: #1c1c1c; }

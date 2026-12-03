@@ -34,13 +34,13 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
       </div>
       ${c.estado === 'borrador' ? (futuros.length ? `
         <form class="programar en-linea" id="programar">
-          <label class="crece">Que se abra sola el día del encuentro
+          <label class="crece">⏰ Que se abra sola el día del encuentro
             <select name="fecha">${futuros.map((e) => `<option value="${e.fecha}">${h(fechaLarga(e.fecha))}${e.es_examen ? ' · 📝 examen' : ''}</option>`).join('')}</select></label>
           <button class="btn-chico">Programar</button>
         </form>` : '<p class="nota">Para programar la clase, cargá las fechas de los encuentros en el calendario (pantalla de inicio).</p>') : ''}
       ${c.estado === 'programada' && !abierta && futuros.length ? `
         <form class="programar en-linea" id="programar">
-          <label class="crece">Pasarla a otro encuentro
+          <label class="crece">⏰ Pasarla a otro encuentro
             <select name="fecha">${futuros.map((e) => `<option value="${e.fecha}" ${e.fecha === c.fecha ? 'selected' : ''}>${h(fechaLarga(e.fecha))}${e.es_examen ? ' · 📝 examen' : ''}</option>`).join('')}</select></label>
           <button class="btn-chico">Cambiar</button>
         </form>` : ''}
