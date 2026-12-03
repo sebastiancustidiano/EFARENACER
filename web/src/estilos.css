@@ -19,13 +19,16 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; position: relative;
   background: var(--crema); }
-/* Pie: foto de campo con una ola verde y el lema en letra manuscrita. */
-.pie { position: absolute; left: 0; right: 0; bottom: 0; height: 112px; z-index: -1; pointer-events: none; overflow: hidden;
-  background: linear-gradient(180deg, rgba(43,74,35,0) 0%, rgba(43,74,35,.55) 55%, #2b4a23 100%), url(/fotos/campo.webp) center 35% / cover no-repeat;
-  -webkit-mask: radial-gradient(140% 70px at 50% 0, transparent 98%, #000 100%) top / 100% 100% no-repeat;
-          mask: radial-gradient(140% 70px at 50% 0, transparent 98%, #000 100%) top / 100% 100% no-repeat; }
-.pie span { position: absolute; right: 18px; bottom: 16px; font-family: Caveat, cursive; font-weight: 700; font-size: 1.6rem; color: #fff;
-  text-shadow: 0 1px 6px rgba(0,0,0,.45); border-bottom: 3px solid var(--oro); line-height: 1.1; }
+/* Pie: atardecer de la escuela con ola verde y el lema "Educación con raíces en el campo". */
+.pie { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; z-index: -1; pointer-events: none; overflow: hidden;
+  background: linear-gradient(180deg, rgba(31,66,27,0) 0%, rgba(31,66,27,.5) 45%, #1f421b 92%), url(/fotos/atardecer.webp) center 60% / cover no-repeat;
+  -webkit-mask: radial-gradient(150% 76px at 30% 0, transparent 98%, #000 100%) top / 100% 100% no-repeat;
+          mask: radial-gradient(150% 76px at 30% 0, transparent 98%, #000 100%) top / 100% 100% no-repeat; }
+.pie span { position: absolute; right: 18px; bottom: 14px; display: flex; align-items: flex-end; gap: 8px; font-family: Caveat, cursive; font-weight: 700;
+  font-size: 1.7rem; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.5); line-height: 1.1; }
+.pie span::after { content: ""; position: absolute; left: 0; right: 46px; bottom: -5px; height: 3px; border-radius: 3px; background: var(--oro); transform: rotate(-1deg); }
+.pie svg { width: 40px; height: 34px; flex: none; }
+@media (max-width: 420px) { .pie span { font-size: 1.4rem; right: 12px; } .pie svg { width: 32px; height: 28px; } }
 .barra { display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: #fff; color: var(--tinta); padding: 10px 16px; border-bottom: 0; }
 .marca { display: flex; align-items: center; gap: 10px; line-height: 1.15; }
@@ -622,3 +625,89 @@ h2 { font-weight: 900; font-size: 1.25rem; }
 .programar.en-linea .btn-chico { width: 100%; height: 46px; margin: 0; padding: 0 18px; border: 0; border-radius: 12px; background: var(--tinta);
   color: #fff; font: 700 1rem Nunito, system-ui, sans-serif; letter-spacing: .03em; cursor: pointer; }
 .programar.en-linea .btn-chico:active { transform: scale(.97); }
+
+
+/* ===== Estética "Bienvenidos" (3/12/2026): marca profeseba.com.ar, portada con collage, tarjetas de acceso de color ===== */
+.barra { border-radius: 0; box-shadow: none; padding: 10px 18px 14px; position: relative; }
+.barra::after { content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 14px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 24' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%236cbf3a'/%3E%3Cstop offset='.6' stop-color='%232e7d32'/%3E%3Cstop offset='1' stop-color='%23e3a52b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 4C260 26 620 24 1200 2V9C640 30 250 32 0 12Z' fill='url(%23g)'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.marca strong { font-size: 1.35rem; font-weight: 900; color: #1f4a1c; letter-spacing: -.2px; }
+.marca strong span { color: #2e7d32; }
+.marca small { color: #1f4a1c; font-weight: 700; font-size: .85rem; }
+.marca small i { font-style: normal; color: #6cbf3a; margin: 0 4px; }
+.escudo { height: 50px; }
+main:has(> .bienv) { max-width: 1120px; }
+.bienv { position: relative; margin: 0 -4px; min-height: 250px; border-radius: 22px; overflow: hidden; background: #cfe6f5; box-shadow: 0 6px 22px rgba(31,74,28,.18); }
+.bienv-fondo { position: absolute; inset: 0; background: center 30% / cover no-repeat; }
+.bienv-fondo::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.88) 0%, rgba(255,255,255,.62) 46%, rgba(255,255,255,.05) 78%); }
+.bienv-texto { position: relative; padding: 20px 20px 64px; color: #1f4a1c; }
+.bienv-titulo { margin: 0; font-family: Caveat, cursive; font-weight: 700; font-size: 3.1rem; line-height: .95; color: #1f4a1c; letter-spacing: 0;
+  text-shadow: 0 2px 0 rgba(255,255,255,.7); text-wrap: balance; }
+.bienv-lema { margin: 4px 0 0; display: inline-block; font-family: Caveat, cursive; font-weight: 700; font-size: 1.6rem; line-height: 1.1; color: #26301f; position: relative; }
+.bienv-lema::after { content: ""; position: absolute; left: 10%; right: 4%; bottom: -6px; height: 4px; border-radius: 4px; background: var(--oro); transform: rotate(-1.4deg); }
+.bienv-sub { margin: 12px 0 0; font-size: .95rem; color: #26301f; max-width: 34rem; }
+.bienv-sub b { color: #1f4a1c; }
+.bienv-fotos { display: none; }
+.ola-crema { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 40px; fill: var(--crema); }
+/* Tarjetas de acceso: montadas sobre la ola de la portada */
+.accesos2 { list-style: none; padding: 0; margin: -30px 6px 18px; position: relative; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.accesos2 li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.accesos2 button { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 8px 12px;
+  border-radius: 16px; border: 1px solid #e6dec9; background: rgba(255,253,248,.97); font: inherit; text-align: center; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(31,74,28,.14); transition: transform .15s ease, box-shadow .15s ease; }
+.accesos2 button:hover, .accesos2 button:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(31,74,28,.2); outline: 3px solid var(--oro); outline-offset: 1px; }
+.accesos2 .ic { width: 52px; height: 52px; border-radius: 50%; background: var(--c); display: grid; place-items: center; margin-bottom: 4px;
+  box-shadow: inset 0 -4px 0 rgba(0,0,0,.16), 0 3px 8px rgba(0,0,0,.12); }
+.accesos2 svg { width: 28px; height: 28px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.accesos2 strong { font-family: Nunito, system-ui, sans-serif; font-weight: 900; font-size: 1.06rem; color: #1f4a1c; line-height: 1.15; }
+.accesos2 small { color: var(--gris); font-size: .82rem; line-height: 1.25; }
+.accesos2 .chip { position: absolute; top: 8px; right: 10px; margin: 0; min-width: 24px; text-align: center; }
+.accesos2 .chip[hidden] { display: none; }
+.inicio-cols { display: grid; gap: 16px; }
+.inicio-cols .tarjeta h2:first-child { margin-top: 0; }
+.col-der { display: grid; gap: 16px; align-content: start; }
+.col-der #proximo:empty { display: none; }
+.col-der .proximo { margin: 0; }
+.tarjeta-ingreso { max-width: 470px; margin: -24px auto 0; position: relative; z-index: 3; }
+#mis-materias { scroll-margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .accesos2 button { transition: none; } }
+@media (min-width: 820px) {
+  .bienv { min-height: 360px; }
+  .bienv-fondo::after { background: linear-gradient(90deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.7) 34%, rgba(255,255,255,0) 62%); }
+  .bienv-texto { padding: 46px 40px 96px; max-width: 58%; }
+  .bienv-titulo { font-size: 4.6rem; }
+  .bienv-lema { font-size: 2.1rem; }
+  .bienv-sub { font-size: 1.02rem; }
+  .bienv-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; position: absolute; right: 22px; top: 22px; width: 38%; height: 230px; }
+  .bienv-fotos span { border-radius: 18px; border: 4px solid #fffdf8; background: center / cover no-repeat; box-shadow: 0 8px 22px rgba(0,0,0,.22); }
+  .bienv-fotos span:nth-child(1) { transform: rotate(-2deg); }
+  .bienv-fotos span:nth-child(2) { transform: rotate(2deg) translateY(14px); }
+  .ola-crema { height: 64px; }
+  .accesos2 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: -64px 22px 26px; gap: 14px; }
+  .accesos2 li:last-child:nth-child(odd) { grid-column: auto; }
+  .accesos2 button { padding: 18px 10px 16px; }
+  .accesos2 .ic { width: 60px; height: 60px; }
+  .inicio-cols { grid-template-columns: 1.35fr 1fr; align-items: start; }
+  .lista.materias { grid-template-columns: repeat(4, 1fr); }
+  main:has(> .bienv) > .tarjeta:not(.tarjeta-ingreso) { max-width: 760px; margin-left: auto; margin-right: auto; }
+}
+@media (max-width: 819px) {
+  .accesos2 { grid-template-columns: repeat(3, 1fr); gap: 8px; margin: -30px 4px 16px; }
+  .accesos2 li:last-child:nth-child(odd) { grid-column: auto; }
+  .accesos2 button { padding: 12px 4px 10px; border-radius: 14px; }
+  .accesos2 .ic { width: 44px; height: 44px; }
+  .accesos2 svg { width: 24px; height: 24px; }
+  .accesos2 strong { font-size: .9rem; }
+  .accesos2 small { display: none; }
+  .bienv-fondo::after { background: linear-gradient(180deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.78) 62%, rgba(255,255,255,.2) 90%); }
+  .bienv-lema { font-size: 1.4rem; }
+}
+@media (max-width: 480px) {
+  .marca strong { font-size: 1.08rem; white-space: nowrap; }
+  .marca small { font-size: .78rem; white-space: nowrap; }
+  .escudo { height: 40px; }
+  .acciones-barra { flex-wrap: nowrap; }
+  .barra { padding: 8px 12px 12px; gap: 8px; }
+}
+@media (max-width: 380px) { .bienv-titulo { font-size: 2.6rem; } .marca small { display: none; } }

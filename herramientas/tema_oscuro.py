@@ -106,7 +106,18 @@ def procesar(css):
     return '\n'.join(out)
 
 # Ajustes a mano que van al final (ganan sobre lo generado)
-EXTRA = f'''{PRE} .hero, {PRE} .hero h1, {PRE} .hero .titulo, {PRE} .hero p b, {PRE} .curso.materia-card, {PRE} .materia-card strong {{ color: #fff; }}
+EXTRA = f'''{PRE} .pie {{ background: linear-gradient(180deg, rgba(31,66,27,0) 0%, rgba(31,66,27,.5) 45%, #1f421b 92%), url(/fotos/atardecer.webp) center 60% / cover no-repeat; opacity: 1; }}
+{PRE} .marca strong, {PRE} .marca small {{ color: #e9f0e2; }}
+{PRE} .marca strong span {{ color: #8fd19b; }}
+{PRE} .bienv {{ background: #24401d; }}
+@media (max-width: 819px) {{ {PRE} .bienv-fondo::after {{ background: linear-gradient(180deg, rgba(20,24,18,.9) 0%, rgba(20,24,18,.75) 62%, rgba(20,24,18,.25) 90%); }} }}
+{PRE} .bienv-fondo::after {{ background: linear-gradient(180deg, rgba(20,24,18,.86) 0%, rgba(20,24,18,.6) 50%, rgba(20,24,18,.1) 82%); }}
+{PRE} .bienv-titulo, {PRE} .bienv-lema, {PRE} .bienv-sub, {PRE} .bienv-sub b {{ color: #f2f5ec; text-shadow: 0 2px 6px rgba(0,0,0,.5); }}
+{PRE} .accesos2 button {{ background: #20251d; border-color: #33402b; }}
+{PRE} .accesos2 strong {{ color: #e9f0e2; }}
+@media (min-width: 820px) {{ {PRE} .bienv-fondo::after {{ background: linear-gradient(90deg, rgba(20,24,18,.9) 0%, rgba(20,24,18,.65) 36%, rgba(20,24,18,0) 64%); }}
+  {PRE} .bienv-fotos span {{ border-color: #20251d; }} }}
+{PRE} .hero, {PRE} .hero h1, {PRE} .hero .titulo, {PRE} .hero p b, {PRE} .curso.materia-card, {PRE} .materia-card strong {{ color: #fff; }}
 {PRE} .hero p {{ color: #eef3e6; }}
 {PRE} .materia-card span {{ color: #dfe8d6; }}
 {PRE} .materia-card .entrar {{ background: #f7f3e8; color: #2b4a23; }}

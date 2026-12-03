@@ -1,54 +1,63 @@
-import { h, fechaCorta, estadoTarea, avatar, num, OLA, fotoMateria } from '../util.js';
+import { h, fechaCorta, estadoTarea, avatar, num, OLA, fotoMateria, bienvenida, tarjetasAcceso } from '../util.js';
 import { clasesAlumno, periodosDelDictado, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, moverEncuentro, marcarExamen, marcarFeriado, modoPrueba, fijarModoPrueba, listaConsultas, misTrabajos } from '../sesion.js';
 import { panelConsultas, pendientesDocente } from './consultas.js';
 
 export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAbrirClase }) {
   const { perfil } = datos;
-  const B = import.meta.env.BASE_URL;
-  const ICONO = {
-    clases: '<path d="M3 5.5C6 4 9 4 12 6c3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5Z"/><path d="M12 6v13.5"/>',
-    consultas: '<path d="M4 5h16v11H9l-5 4Z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>',
-    progreso: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
-    calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-  };
-  const acceso = (ir, icono, texto) => `<li><button type="button" data-ir="${ir}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONO[icono]}</svg><span>${texto}</span><span class="flecha-der" aria-hidden="true">›</span></button></li>`;
-  const saludo = (foto, sub) => `
-    <section class="hero saludo-hero">
-      <div class="foto" style="background-image: url(${foto})"></div>
-      ${OLA}
-      <div class="panel"><h1>¡Hola, ${h(perfil.nombre)}!</h1><p>${sub}</p></div>
-    </section>`;
+  const lema = 'Aprender, trabajar y crecer juntos…';
 
   if (perfil.rol === 'alumno') {
     const materias = datos.materias ?? [];
     raiz.innerHTML = `
-      ${saludo(materias.length ? fotoMateria(materias[0]) : `${B}fotos/flores.webp`,
-        `${materias.length ? `Tu aula de <b>${materias.map(h).join(' · ')}</b>` : 'Tu aula virtual'}${datos.curso ? ` · ${h(datos.curso)}` : ''}`)}
-      <ul class="accesos">
-        ${acceso('#mis-clases', 'clases', 'Mis clases y material')}
-        ${acceso('#consultas', 'consultas', 'Consultas al profe')}
-        ${acceso('#mi-progreso', 'progreso', 'Mi progreso y notas')}
-      </ul>
-      <div id="proximo"></div>
-      <section class="tarjeta">
-        <h2>Mis clases</h2>
-        <div id="mis-clases"><p class="espera">Cargando clases…</p></div>
-        <h2>Consultas al profe</h2>
-        <div id="consultas"></div>
-        <h2>Mi progreso</h2>
-        <div id="mi-progreso"><p class="espera">Cargando…</p></div>
-        <h2>Mis datos</h2>
-        <div class="saludo"><div id="mi-foto"></div></div>
-        <div class="ficha">
-          <div><span>Legajo</span><strong>${h(datos.legajo)}</strong></div>
-          <div><span>Curso</span><strong>${h(datos.curso ?? 'Sin curso asignado')}</strong></div>
+      ${bienvenida({ titulo: `¡Hola, ${h(perfil.nombre)}!`, lema, fondo: 'cancha.webp', fotos: ['olla.webp', 'huerta.webp'],
+        sub: `${materias.length ? `Tu aula de <b>${materias.map(h).join(' · ')}</b>` : 'Tu aula virtual'}${datos.curso ? ` · ${h(datos.curso)}` : ''}` })}
+      ${tarjetasAcceso([
+        { ir: '#mis-clases', icono: 'libro', color: 'verde', titulo: 'Mis clases', bajada: 'Accedé a tus clases', cuenta: 'pend' },
+        { ir: '#proximo', icono: 'calendario', color: 'naranja', titulo: 'Encuentros', bajada: 'Próxima vuelta a la escuela' },
+        { ir: '#consultas', icono: 'chat', color: 'marino', titulo: 'Consultas', bajada: 'Escribile al profe' },
+        { ir: '#mi-progreso', icono: 'notas', color: 'azul', titulo: 'Mis notas', bajada: 'Tu progreso' },
+        { ir: '#mi-foto', icono: 'persona', color: 'pasto', titulo: 'Mis datos', bajada: 'Foto y clave' },
+      ])}
+      <div class="inicio-cols">
+        <section class="tarjeta">
+          <h2>Mis clases</h2>
+          <div id="mis-clases"><p class="espera">Cargando clases…</p></div>
+        </section>
+        <div class="col-der">
+          <div id="proximo"></div>
+          <section class="tarjeta">
+            <h2>Consultas al profe</h2>
+            <div id="consultas"></div>
+          </section>
+          <section class="tarjeta">
+            <h2>Mi progreso</h2>
+            <div id="mi-progreso"><p class="espera">Cargando…</p></div>
+          </section>
+          <section class="tarjeta">
+            <h2>Mis datos</h2>
+            <div class="saludo"><div id="mi-foto"></div></div>
+            <div class="ficha">
+              <div><span>Legajo</span><strong>${h(datos.legajo)}</strong></div>
+              <div><span>Curso</span><strong>${h(datos.curso ?? 'Sin curso asignado')}</strong></div>
+            </div>
+            <button class="btn sec" id="cambiar">Cambiar mi clave</button>
+          </section>
         </div>
-        <button class="btn sec" id="cambiar">Cambiar mi clave</button>
-      </section>`;
+      </div>`;
   } else {
     raiz.innerHTML = `
-      ${saludo(`${B}fotos/flores.webp`, 'Tus materias en la <b>E.F.A. Renacer</b>')}
-      <h2>Mis materias</h2>
+      ${bienvenida({ titulo: `¡Hola, ${h(perfil.nombre)}!`, lema, fondo: 'cancha.webp', fotos: ['cartel.webp', 'mesas.webp'],
+        sub: 'Tus materias en la <b>E.F.A. Renacer</b>' })}
+      ${tarjetasAcceso([
+        { ir: '#mis-materias', icono: 'libro', color: 'verde', titulo: 'Materias', bajada: 'Clases, alumnos y notas' },
+        { ir: '#mis-materias', icono: 'chat', color: 'marino', titulo: 'Consultas', bajada: 'Pendientes por curso', cuenta: 'consultas' },
+        ...(datos.esAdmin ? [
+          { accion: 'calendario', icono: 'calendario', color: 'naranja', titulo: 'Calendario', bajada: 'Encuentros y exámenes' },
+          { ir: '#modo-prueba', icono: 'prueba', color: 'azul', titulo: 'Modo prueba', bajada: 'Pruebas y bajas' },
+        ] : []),
+        { accion: 'clave', icono: 'llave', color: 'pasto', titulo: 'Mi clave', bajada: 'Cambiar contraseña' },
+      ])}
+      <h2 id="mis-materias">Mis materias</h2>
       <ul class="lista materias">
         ${datos.dictados.map((d, i) => `<li><button class="curso materia-card" data-i="${i}">
             <span class="foto" style="background-image: url(${fotoMateria(d.materias?.nombre)})"></span>${OLA}
@@ -68,8 +77,18 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
         <button class="btn sec" id="cambiar">Cambiar mi clave</button>
       </section>`;
   }
-  raiz.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () =>
-    raiz.querySelector(b.dataset.ir)?.closest('section, div')?.previousElementSibling?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
+  // Tarjetas de acceso: llevan a su sección (o la abren).
+  const irA = (el) => el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  raiz.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => {
+    const el = raiz.querySelector(b.dataset.ir);
+    irA(el?.id === 'proximo' || el?.tagName === 'H2' ? el : el?.closest('section') ?? el);
+  }));
+  raiz.querySelector('[data-accion="clave"]')?.addEventListener('click', alCambiarClave);
+  raiz.querySelector('[data-accion="calendario"]')?.addEventListener('click', () => {
+    const d = raiz.querySelector('#desp-calendario'); const btn = d?.querySelector('.desplegable-btn');
+    if (btn?.getAttribute('aria-expanded') === 'false') btn.click();
+    irA(d);
+  });
   raiz.querySelector('#cambiar').addEventListener('click', alCambiarClave);
   if (perfil.rol === 'alumno') {
     cargarClases(raiz.querySelector('#mis-clases'), alAbrirClase, datos.dictados?.[0]?.id);
@@ -96,7 +115,11 @@ function periodoDeClase(c, periodos) {
 
 async function cargarClases(caja, alAbrirClase, dictadoId) {
   const [r, periodos] = await Promise.all([clasesAlumno(), dictadoId ? periodosDelDictado(dictadoId) : Promise.resolve([])]);
-  progreso(caja.parentElement.querySelector('#mi-progreso'), r.clases ?? []);
+  progreso(caja.ownerDocument.querySelector('#mi-progreso'), r.clases ?? []);
+  const nPend = (r.clases ?? []).flatMap((c) => c.actividades.filter((a) => a.tipo !== 'practica').map((a) => estadoTarea(a.entregas?.[0], a.vence_en)))
+    .filter(([, k]) => k === 'alerta').length;
+  const t = caja.ownerDocument.querySelector('[data-cuenta="pend"]');
+  if (t) { t.hidden = !nPend; t.textContent = String(nPend); t.title = `${nPend} tarea${nPend === 1 ? '' : 's'} pendiente${nPend === 1 ? '' : 's'}`; }
   if (r.error) { caja.innerHTML = `<p class="error">${h(r.error)}</p>`; return; }
   if (!r.clases.length) {
     caja.innerHTML = '<div class="vacio"><p><strong>Tus clases y tareas van a aparecer acá.</strong></p><p>Por ahora no hay nada publicado.</p></div>';
@@ -230,6 +253,9 @@ async function contarConsultas(raiz) {
     const n = pendientesDocente(lista.filter((q) => q.dictado_id === Number(chip.dataset.pend)));
     chip.hidden = !n; chip.textContent = `${n} consulta${n > 1 ? 's' : ''}`;
   });
+  const total = pendientesDocente(lista);
+  const t = raiz.querySelector('[data-cuenta="consultas"]');
+  if (t) { t.hidden = !total; t.textContent = String(total); }
 }
 
 // Admin: el calendario va en un desplegable (se abre y se cierra con el botón; recuerda el estado en este navegador).

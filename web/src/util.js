@@ -234,3 +234,43 @@ export function fotoMateria(nombre = '') {
     : /econom/.test(n) ? 'eco4' : /derecho/.test(n) ? 'der5' : /comercializ/.test(n) ? 'com6' : 'campo';
   return `${import.meta.env.BASE_URL}fotos/${f}.webp`;
 }
+
+// ===== Estética "Bienvenidos" (3/12/2026): portada con foto, collage y tarjetas de acceso con ícono de color =====
+const OLA_CREMA = '<svg class="ola-crema" viewBox="0 0 400 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46V26C80 6 160 4 230 18S350 42 400 14V46Z"/></svg>';
+
+// Portada: foto de fondo (cielo arriba), título manuscrito, lema con subrayado dorado y, en pantalla ancha, dos fotos al costado.
+export function bienvenida({ titulo, lema, sub = '', fondo, fotos = [], etiqueta = 'h1' }) {
+  const B = import.meta.env.BASE_URL;
+  return `<section class="bienv">
+    <div class="bienv-fondo" style="background-image: url(${B}fotos/${fondo})"></div>
+    <div class="bienv-texto">
+      <${etiqueta} class="bienv-titulo">${titulo}</${etiqueta}>
+      ${lema ? `<p class="bienv-lema">${lema}</p>` : ''}
+      ${sub ? `<p class="bienv-sub">${sub}</p>` : ''}
+    </div>
+    ${fotos.length ? `<div class="bienv-fotos" aria-hidden="true">${fotos.map((f) => `<span style="background-image: url(${B}fotos/${f})"></span>`).join('')}</div>` : ''}
+    ${OLA_CREMA}
+  </section>`;
+}
+
+const ICONOS = {
+  libro: '<path d="M3 5.5C6 4 9 4 12 6c3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5Z"/><path d="M12 6v13.5"/>',
+  hoja: '<path d="M7 3h7l4 4v14H7Z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
+  calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M12 14h2M16 14h.01M8 17.5h2"/>',
+  chat: '<path d="M4 5h11v8H8l-4 3Z"/><path d="M15 9h5v8l-3-2h-6v-2"/>',
+  notas: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  persona: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-6.5 8-6.5s7 2 8 6.5"/>',
+  grupo: '<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c.8-3.8 3.3-5.6 6-5.6s5.2 1.8 6 5.6M15.5 14.6c2.6-.3 4.8 1.2 5.5 4.4"/>',
+  llave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
+  prueba: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>',
+};
+export const COLORES = { verde: '#2e7d32', azul: '#1f6fb5', naranja: '#e5761b', pasto: '#5c9e2c', marino: '#1d4f8f' };
+
+// Tarjetas de acceso: [{ ir: '#selector' | accion: 'nombre', icono, color, titulo, bajada }]
+export function tarjetasAcceso(lista) {
+  return `<ul class="accesos2">${lista.map((a) => `<li><button type="button" ${a.ir ? `data-ir="${a.ir}"` : `data-accion="${a.accion}"`}>
+      <span class="ic" style="--c: ${COLORES[a.color] ?? a.color}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[a.icono]}</svg></span>
+      <strong>${a.titulo}</strong>${a.bajada ? `<small>${a.bajada}</small>` : ''}
+      <em class="chip alerta" data-cuenta="${a.cuenta ?? ''}" hidden></em>
+    </button></li>`).join('')}</ul>`;
+}
