@@ -1,6 +1,7 @@
 import { h, fechaCorta, estadoTarea, avatar, num, OLA, fotoMateria, bienvenida, tarjetasAcceso } from '../util.js';
 import { clasesAlumno, periodosDelDictado, urlsFirmadas, subirFotoPerfil, quitarFotoPerfil, misNotas, encuentros, agregarEncuentro, quitarEncuentro, moverEncuentro, marcarExamen, marcarFeriado, modoPrueba, fijarModoPrueba, listaConsultas, misTrabajos } from '../sesion.js';
 import { panelConsultas, pendientesDocente } from './consultas.js';
+import { abrirIru } from '../chatbot.js';
 
 export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAbrirClase }) {
   const { perfil } = datos;
@@ -17,6 +18,7 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
         { ir: '#consultas', icono: 'chat', color: 'marino', titulo: 'Consultas', bajada: 'Escribile al profe' },
         { ir: '#mi-progreso', icono: 'notas', color: 'azul', titulo: 'Mis notas', bajada: 'Tu progreso' },
         { ir: '#mi-foto', icono: 'persona', color: 'pasto', titulo: 'Mis datos', bajada: 'Foto y clave' },
+        { accion: 'iru', img: 'iru.webp', color: '#e5761b', titulo: 'Irũ', bajada: 'Tu asistente' },
       ])}
       <div class="inicio-cols">
         <section class="tarjeta">
@@ -56,6 +58,7 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
           { ir: '#modo-prueba', icono: 'prueba', color: 'azul', titulo: 'Modo prueba', bajada: 'Pruebas y bajas' },
         ] : []),
         { accion: 'clave', icono: 'llave', color: 'pasto', titulo: 'Mi clave', bajada: 'Cambiar contraseña' },
+        { accion: 'iru', img: 'iru.webp', color: '#e5761b', titulo: 'Irũ', bajada: 'Guía del aula' },
       ])}
       <h2 id="mis-materias">Mis materias</h2>
       <ul class="lista materias">
@@ -84,6 +87,7 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
     irA(el?.id === 'proximo' || el?.tagName === 'H2' ? el : el?.closest('section') ?? el);
   }));
   raiz.querySelector('[data-accion="clave"]')?.addEventListener('click', alCambiarClave);
+  raiz.querySelector('[data-accion="iru"]')?.addEventListener('click', abrirIru);
   raiz.querySelector('[data-accion="calendario"]')?.addEventListener('click', () => {
     const d = raiz.querySelector('#desp-calendario'); const btn = d?.querySelector('.desplegable-btn');
     if (btn?.getAttribute('aria-expanded') === 'false') btn.click();

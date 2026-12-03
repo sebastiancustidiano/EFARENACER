@@ -711,3 +711,7 @@ main:has(> .bienv) { max-width: 1120px; }
   .barra { padding: 8px 12px 12px; gap: 8px; }
 }
 @media (max-width: 380px) { .bienv-titulo { font-size: 2.6rem; } .marca small { display: none; } }
+/* Irũ como tarjeta de acceso: en el inicio no se muestra el botón flotante. */
+.accesos2 .ic-foto { overflow: hidden; background: var(--c); }
+.accesos2 .ic-foto img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+body:has(.accesos2) #chat-lanzador { display: none; }

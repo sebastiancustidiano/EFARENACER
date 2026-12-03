@@ -64,6 +64,9 @@ export function quitarChat() {
   estado = null;
 }
 
+// Abre a Irũ desde afuera (tarjeta de acceso del inicio).
+export function abrirIru() { if (estado && document.getElementById('chat-panel')) abrir(); }
+
 async function abrir() {
   const panel = document.getElementById('chat-panel');
   panel.hidden = false; document.getElementById('chat-lanzador').hidden = true;
