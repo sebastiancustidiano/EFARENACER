@@ -163,6 +163,35 @@ export function nombreArchivo(titulo, ruta) {
 // Presentaciones HTML: Supabase Storage entrega los .html como texto plano (por seguridad), así que no se pueden
 // abrir directo. Se descargan y se muestran en un marco aislado (sandbox sin acceso a la sesión del aula).
 export const esHtml = (ruta) => /\.html?$/i.test(ruta ?? '');
+
+// Videos: el recurso guarda el link de YouTube (no hay archivo en el almacenamiento).
+export const esVideo = (x) => x?.tipo === 'video';
+export function idYoutube(url = '') {
+  const m = String(url).trim().match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?:[?&#/].*)?$/i);
+  return m ? m[1] : null;
+}
+// Rutas de archivos para firmar (los videos no tienen archivo).
+export const rutasArchivos = (recursos) => recursos.filter((x) => !esVideo(x)).map((x) => x.ruta);
+// Atributos del botón de material según el tipo.
+export function attrMaterial(x, urlMat) {
+  if (esVideo(x)) return `href="${h(x.ruta)}" target="_blank" rel="noopener" data-video="${h(idYoutube(x.ruta) ?? '')}"`;
+  return `href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : `data-archivo="${h(x.ruta)}"`}`;
+}
+export function verVideo(id, titulo) {
+  const capa = document.createElement('div');
+  capa.className = 'visor-html visor-video';
+  capa.innerHTML = `<div class="visor-barra"><strong>${h(titulo)}</strong><button class="btn-chico" type="button">✕ Cerrar</button></div>
+    <div class="marco-video"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&modestbranding=1&playsinline=1"
+      title="${h(titulo)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen
+      referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <p class="nota">¿No carga? Probá con mejor señal o <a href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener">abrilo en YouTube</a>.</p>`;
+  document.body.appendChild(capa);
+  document.body.classList.add('con-visor');
+  const cerrar = () => { capa.remove(); document.body.classList.remove('con-visor'); document.removeEventListener('keydown', esc); };
+  const esc = (ev) => { if (ev.key === 'Escape') cerrar(); };
+  capa.querySelector('button').onclick = cerrar;
+  document.addEventListener('keydown', esc);
+}
 // Fotos de carpeta: se ven dentro del aula (en la app instalada, una pestaña externa se reusa y muestra la foto anterior).
 export function verFoto(url, titulo = 'Foto de la carpeta') {
   const capa = document.createElement('div');
@@ -208,8 +237,9 @@ export async function verHtml(url, titulo) {
 const BOTON_MATERIAL = {
   apunte: { nombre: 'Apunte de clase', icono: '📘', orden: 1 },
   presentacion: { nombre: 'Presentación', icono: '🎞️', orden: 2 },
-  guia_docente: { nombre: 'Guía docente', icono: '🧑‍🏫', orden: 3 },
-  otro: { nombre: 'Otro material', icono: '📎', orden: 4 },
+  video: { nombre: 'Video', icono: '🎬', orden: 3 },
+  guia_docente: { nombre: 'Guía docente', icono: '🧑‍🏫', orden: 4 },
+  otro: { nombre: 'Otro material', icono: '📎', orden: 5 },
 };
 export function botonesMaterial(recursos) {
   const tipo = (x) => BOTON_MATERIAL[x.tipo] ? x.tipo : 'otro';

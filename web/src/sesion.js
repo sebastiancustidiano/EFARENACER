@@ -216,10 +216,21 @@ export async function subirMaterial(clase, archivo, tipo) {
   return {};
 }
 
+export async function agregarVideo(clase, url, titulo) {
+  const { idYoutube } = await import('./util.js');
+  const id = idYoutube(url);
+  if (!id) return { error: 'Ese link no es de un video de YouTube. Copialo desde el botón Compartir del video.' };
+  // La ruta es única en la tabla: se le agrega la clase para poder usar el mismo video en otra clase.
+  const ruta = `https://www.youtube.com/watch?v=${id}&clase=${clase.id}`;
+  const { error } = await sb.from('recursos').insert({ clase_id: clase.id, tipo: 'video', titulo: (titulo || '').trim() || 'Video de la clase', ruta, peso: 0 });
+  if (error) return { error: /duplicate|unique/i.test(error.message) ? 'Ese video ya está en esta clase.' : 'No se pudo agregar el video.' };
+  return {};
+}
+
 export async function quitarMaterial(recurso) {
   const { error } = await sb.from('recursos').delete().eq('id', recurso.id);
   if (error) return { error: 'No se pudo quitar el material.' };
-  await sb.storage.from('material').remove([recurso.ruta]);
+  if (recurso.tipo !== 'video') await sb.storage.from('material').remove([recurso.ruta]);
   return {};
 }
 

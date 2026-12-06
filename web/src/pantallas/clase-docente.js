@@ -1,8 +1,8 @@
-import { encuentros, programarClase, fijarVencimiento, fijarFechaClase, claseCompleta, urlsFirmadas, publicarClase, subirMaterial, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso, eliminarClase } from '../sesion.js';
-import { h, md, fechaCorta, fechaHora, estadoTarea, avatar, num, leerNum, esHtml, verHtml, verFoto, descargarArchivo, nombreArchivo, botonesMaterial } from '../util.js';
+import { encuentros, programarClase, fijarVencimiento, fijarFechaClase, claseCompleta, urlsFirmadas, publicarClase, subirMaterial, agregarVideo, quitarMaterial, entregasDeActividad, devolverEntrega, alumnosDelCurso, eliminarClase } from '../sesion.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea, avatar, num, leerNum, esHtml, verHtml, verFoto, descargarArchivo, nombreArchivo, botonesMaterial, attrMaterial, rutasArchivos, verVideo } from '../util.js';
 import { bloquePracticaDocente } from './practica.js';
 
-const TIPOS = { apunte: 'Apunte (alumnos)', guia_docente: 'Guía docente (solo vos)', presentacion: 'Presentación (alumnos)', otro: 'Otro material (alumnos)' };
+const TIPOS = { apunte: 'Apunte (alumnos)', guia_docente: 'Guía docente (solo vos)', presentacion: 'Presentación (alumnos)', video: 'Video de YouTube (alumnos)', otro: 'Otro material (alumnos)' };
 
 export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
   const recargar = () => pantallaClaseDocente(raiz, { claseId, curso }, alVolver);
@@ -10,7 +10,7 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
   const [r, enc] = await Promise.all([claseCompleta(claseId), encuentros()]);
   if (r.error) { raiz.innerHTML = `<section class="tarjeta"><p class="error">${h(r.error)}</p></section>`; return; }
   const c = r.clase;
-  const urlMat = await urlsFirmadas('material', c.recursos.map((x) => x.ruta));
+  const urlMat = await urlsFirmadas('material', rutasArchivos(c.recursos));
   if (!raiz.querySelector('.espera')) return; // se navegó a otra pantalla mientras cargaba
   const hoy = new Date().toISOString().slice(0, 10);
   const futuros = enc.lista.filter((e) => e.fecha >= hoy);
@@ -58,12 +58,18 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
       </details>
       <h2>Material</h2>
       <ul class="material botones-mat">${botonesMaterial(c.recursos).map(({ recurso: x, clase, icono, nombre }) => `
-        <li><a class="mat-${clase}" href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : `data-archivo="${h(x.ruta)}"`}>
+        <li><a class="mat-${clase}" ${attrMaterial(x, urlMat)}>
           <span class="icono" aria-hidden="true">${icono}</span><strong>${h(nombre)}</strong>${x.tipo === 'guia_docente' ? '<small class="solo-vos">solo vos</small>' : ''}</a>
           <button class="quitar-mat" data-recurso="${x.id}" aria-label="Quitar ${h(nombre)}" title="Quitar">✕</button></li>`).join('') || '<li class="nota">Sin material todavía.</li>'}</ul>
       <div class="subir-material">
         <select id="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-        <label class="btn sec">Subir archivo (PDF, imagen o HTML)<input type="file" id="archivo" accept=".pdf,.html,image/*" hidden></label>
+        <label class="btn sec" id="subir-archivo">Subir archivo (PDF, imagen o HTML)<input type="file" id="archivo" accept=".pdf,.html,image/*" hidden></label>
+        <form id="form-video" class="form-video" hidden>
+          <input type="url" id="url-video" placeholder="Pegá el link del video de YouTube" inputmode="url" autocomplete="off">
+          <input type="text" id="titulo-video" placeholder="Título (opcional), por ejemplo: Introducción a la clase 1" maxlength="80">
+          <button class="btn" type="submit">Agregar video</button>
+          <p class="nota">Subilo a YouTube como «No listado»: lo ven solo quienes tienen el link.</p>
+        </form>
       </div>
       <p class="error" id="err" hidden></p>
       <div id="actividades"></div>
@@ -94,6 +100,11 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
     const rec = c.recursos.find((x) => x.ruta === a.dataset.archivo);
     descargarArchivo(urlMat[a.dataset.archivo], nombreArchivo(rec?.titulo, rec?.ruta), a);
   }));
+  raiz.querySelectorAll('[data-video]').forEach((a) => a.addEventListener('click', (ev) => {
+    if (!a.dataset.video) return; // link raro: que lo abra YouTube
+    ev.preventDefault();
+    verVideo(a.dataset.video, c.recursos.find((x) => x.ruta === a.getAttribute('href'))?.titulo ?? 'Video');
+  }));
   raiz.querySelectorAll('[data-html]').forEach((a) => a.addEventListener('click', (ev) => {
     ev.preventDefault();
     verHtml(urlMat[a.dataset.html], c.recursos.find((x) => x.ruta === a.dataset.html)?.titulo ?? 'Presentación');
@@ -105,6 +116,18 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
   const fIn = raiz.querySelector('#fecha-clase-input');
   fIn?.addEventListener('input', () => { raiz.querySelector('.btn-fecha').hidden = fIn.value === (c.fecha ?? ''); });
   raiz.querySelector('#fecha-clase')?.addEventListener('submit', (ev) => { ev.preventDefault(); cambiar(() => fijarFechaClase(c.id, ev.target.fecha.value)); });
+  const selTipo = raiz.querySelector('#tipo');
+  selTipo.addEventListener('change', () => {
+    const v = selTipo.value === 'video';
+    raiz.querySelector('#subir-archivo').hidden = v; raiz.querySelector('#form-video').hidden = !v;
+  });
+  raiz.querySelector('#form-video').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const b = ev.target.querySelector('button'); b.disabled = true; b.textContent = 'Agregando…';
+    const x = await agregarVideo(c, raiz.querySelector('#url-video').value, raiz.querySelector('#titulo-video').value);
+    if (x.error) { b.disabled = false; b.textContent = 'Agregar video'; return mostrarError(x.error); }
+    recargar();
+  });
   raiz.querySelector('#archivo').onchange = async (ev) => {
     const f = ev.target.files[0]; if (!f) return;
     ev.target.closest('label').firstChild.textContent = 'Subiendo… ';

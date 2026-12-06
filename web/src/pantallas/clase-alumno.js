@@ -1,5 +1,5 @@
 import { claseCompleta, urlsFirmadas, abrirEntrega, subirFoto, quitarFoto, entregarTarea } from '../sesion.js';
-import { h, md, fechaCorta, fechaHora, estadoTarea, num, esHtml, verHtml, verFoto, descargarArchivo, nombreArchivo, botonesMaterial } from '../util.js';
+import { h, md, fechaCorta, fechaHora, estadoTarea, num, esHtml, verHtml, verFoto, descargarArchivo, nombreArchivo, botonesMaterial, attrMaterial, rutasArchivos, verVideo } from '../util.js';
 import { bloquePracticaAlumno } from './practica.js';
 import { panelConsultas } from './consultas.js';
 
@@ -9,7 +9,7 @@ export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
   if (r.error) { raiz.innerHTML = `<section class="tarjeta"><p class="error">${h(r.error)}</p><button class="btn sec" id="volver">Volver</button></section>`; raiz.querySelector('#volver').onclick = alVolver; return; }
   const c = r.clase;
   const fotos = c.actividades.flatMap((a) => a.entregas?.[0]?.entrega_fotos ?? []).map((f) => f.ruta);
-  const [urlMat, urlFot] = await Promise.all([urlsFirmadas('material', c.recursos.map((x) => x.ruta)), urlsFirmadas('carpetas', fotos)]);
+  const [urlMat, urlFot] = await Promise.all([urlsFirmadas('material', rutasArchivos(c.recursos)), urlsFirmadas('carpetas', fotos)]);
   if (!raiz.querySelector('.espera')) return; // se navegó a otra pantalla mientras cargaba
 
   raiz.innerHTML = `
@@ -18,7 +18,7 @@ export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
       <h1>${h(c.titulo)}</h1>
       ${c.objetivos ? `<div class="objetivos"><b>Para qué es esta clase</b>${md(c.objetivos)}</div>` : ''}
       ${c.recursos.length ? `<h2>Material</h2><ul class="material botones-mat">${botonesMaterial(c.recursos).map(({ recurso: x, clase, icono, nombre }) => `
-        <li><a class="mat-${clase}" href="${h(urlMat[x.ruta] ?? '#')}" target="_blank" rel="noopener" ${esHtml(x.ruta) ? `data-html="${h(x.ruta)}"` : `data-archivo="${h(x.ruta)}"`}>
+        <li><a class="mat-${clase}" ${attrMaterial(x, urlMat)}>
           <span class="icono" aria-hidden="true">${icono}</span><strong>${h(nombre)}</strong></a></li>`).join('')}</ul>` : ''}
       ${c.contenido ? `<div class="lectura">${md(c.contenido)}</div>` : ''}
       <div id="actividades"></div>
@@ -30,6 +30,11 @@ export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
     ev.preventDefault();
     const rec = c.recursos.find((x) => x.ruta === a.dataset.archivo);
     descargarArchivo(urlMat[a.dataset.archivo], nombreArchivo(rec?.titulo, rec?.ruta), a);
+  }));
+  raiz.querySelectorAll('[data-video]').forEach((a) => a.addEventListener('click', (ev) => {
+    if (!a.dataset.video) return; // link raro: que lo abra YouTube
+    ev.preventDefault();
+    verVideo(a.dataset.video, c.recursos.find((x) => x.ruta === a.getAttribute('href'))?.titulo ?? 'Video');
   }));
   raiz.querySelectorAll('[data-html]').forEach((a) => a.addEventListener('click', (ev) => {
     ev.preventDefault();

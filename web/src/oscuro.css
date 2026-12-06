@@ -271,3 +271,5 @@ html[data-tema="oscuro"] .materia-card span { color: #dfe8d6; }
 html[data-tema="oscuro"] .materia-card .entrar { background: #f7f3e8; color: #2b4a23; }
 html[data-tema="oscuro"] .barra { background: #20251d; }
 html[data-tema="oscuro"] .wa-chat { background: #0b141a radial-gradient(#1a252c 1px, transparent 1px) 0 0 / 18px 18px; }
+html[data-tema="oscuro"] .botones-mat a.mat-video .icono { background: #3a2c10; }
+html[data-tema="oscuro"] .form-video input { background: #1c1c1c; color: #eee; border-color: #444; }

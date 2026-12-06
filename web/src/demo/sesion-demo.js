@@ -240,6 +240,13 @@ export async function subirMaterial(clase, archivo, tipo) {
   CLASES.find((c) => c.id === clase.id).recursos.push({ id: ++sec, tipo, titulo: archivo.name.replace(/\.[^.]+$/, ''), ruta: URL.createObjectURL(archivo), peso: archivo.size, orden: sec });
   return {};
 }
+export async function agregarVideo(clase, url, titulo) {
+  const { idYoutube } = await import('../util.js');
+  const id = idYoutube(url);
+  if (!id) return { error: 'Ese link no es de un video de YouTube. Copialo desde el botón Compartir del video.' };
+  CLASES.find((c) => c.id === clase.id).recursos.push({ id: ++sec, tipo: 'video', titulo: (titulo || '').trim() || 'Video de la clase', ruta: `https://www.youtube.com/watch?v=${id}&clase=${clase.id}`, peso: 0, orden: sec });
+  return {};
+}
 export async function quitarMaterial(recurso) {
   for (const c of CLASES) { const i = c.recursos.findIndex((r) => r.id === recurso.id); if (i >= 0) c.recursos.splice(i, 1); }
   return {};
