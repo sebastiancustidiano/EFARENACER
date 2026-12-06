@@ -180,7 +180,7 @@ export function attrMaterial(x, urlMat) {
 export function verVideo(id, titulo) {
   const capa = document.createElement('div');
   capa.className = 'visor-html visor-video';
-  capa.innerHTML = `<div class="visor-barra"><strong>${h(titulo)}</strong><button class="btn-chico" type="button">✕ Cerrar</button></div>
+  capa.innerHTML = `<div class="visor-barra"><strong>${h(titulo)}</strong>${document.fullscreenEnabled ? '<button class="btn-chico pantalla-completa" type="button">⛶ Ampliar</button>' : ''}<button class="btn-chico cerrar" type="button">✕ Cerrar</button></div>
     <div class="marco-video"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&modestbranding=1&playsinline=1"
       title="${h(titulo)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen
       referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
@@ -189,7 +189,9 @@ export function verVideo(id, titulo) {
   document.body.classList.add('con-visor');
   const cerrar = () => { capa.remove(); document.body.classList.remove('con-visor'); document.removeEventListener('keydown', esc); };
   const esc = (ev) => { if (ev.key === 'Escape') cerrar(); };
-  capa.querySelector('button').onclick = cerrar;
+  capa.querySelector('.cerrar').onclick = () => { if (document.fullscreenElement) document.exitFullscreen?.(); cerrar(); };
+  const bPc = capa.querySelector('.pantalla-completa');
+  if (bPc) bPc.onclick = () => capa.querySelector('.marco-video').requestFullscreen?.().catch(() => {});
   document.addEventListener('keydown', esc);
 }
 // Fotos de carpeta: se ven dentro del aula (en la app instalada, una pestaña externa se reusa y muestra la foto anterior).

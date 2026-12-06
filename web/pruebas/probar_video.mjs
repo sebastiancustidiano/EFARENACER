@@ -32,9 +32,11 @@ try {
   await p.click('.botones-mat a.mat-video');
   await p.waitForSelector('.visor-video iframe');
   ok((await p.locator('.visor-video iframe').getAttribute('src')).startsWith('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'), 'visor: embebe el video correcto');
+  await p.screenshot({ path: '/tmp/video_docente.png' });
   ok((await p.locator('.visor-barra strong').textContent()) === 'Introducción a la clase 1', 'visor: muestra el título');
   await p.screenshot({ path: '/tmp/video_docente.png' });
-  await p.click('.visor-barra button');
+  ok(await p.isVisible('.visor-barra .pantalla-completa'), 'visor: tiene botón de pantalla completa');
+  await p.click('.visor-barra .cerrar');
   ok((await p.locator('.visor-video').count()) === 0, 'visor: se cierra');
   await p.screenshot({ path: '/tmp/material_docente.png', fullPage: true });
   await p.click('#btn-salir');
@@ -48,6 +50,8 @@ try {
   await p.click('.botones-mat a.mat-video');
   await p.waitForSelector('.visor-video iframe');
   ok(true, 'alumna: el video se abre dentro del aula');
+  const caja = await p.locator('.visor-video iframe').boundingBox();
+  ok(caja.height > 600 && caja.width > 350, 'visor: el video ocupa toda la pantalla del celular');
   await p.screenshot({ path: '/tmp/video_alumna.png' });
 } catch (e) { ok(false, 'excepción: ' + e.message.split('\n')[0]); }
 for (const [c, n] of res) console.log(c ? 'ok   ' : 'FALLA', n);
