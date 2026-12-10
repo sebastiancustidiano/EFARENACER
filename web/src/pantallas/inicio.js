@@ -3,7 +3,16 @@ import { clasesAlumno, periodosDelDictado, urlsFirmadas, subirFotoPerfil, quitar
 import { panelConsultas, pendientesDocente } from './consultas.js';
 import { abrirIru } from '../chatbot.js';
 
-export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAbrirClase }) {
+// Cada tarjeta del inicio abre su propia pantalla (10/12): se arman todas juntas y se muestra una por vez.
+const pantalla = (id, titulo, cuerpo) => `<section class="tarjeta vista" data-vista="${id}" hidden>
+    <button type="button" class="volver-inicio" data-abrir="inicio"><span aria-hidden="true">‹</span> Inicio</button>
+    <h1>${titulo}</h1>${cuerpo}</section>`;
+export function verVista(raiz, vista) {
+  const hay = raiz.querySelector(`:scope > [data-vista="${vista}"]`);
+  raiz.querySelectorAll(':scope > [data-vista]').forEach((el) => { el.hidden = el.dataset.vista !== (hay ? vista : 'inicio'); });
+}
+
+export function pantallaInicio(raiz, datos, { vista = 'inicio', alAbrirVista, alCambiarClave, alAbrirCurso, alAbrirClase }) {
   const { perfil } = datos;
   const lema = 'Aprender, trabajar y crecer juntos…';
 
@@ -13,54 +22,38 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
       ${bienvenida({ titulo: `¡Hola, ${h(perfil.nombre)}!`, lema, fondo: 'cancha.webp', fotos: ['olla.webp', 'huerta.webp'],
         sub: `${materias.length ? `Tu aula de <b>${materias.map(h).join(' · ')}</b>` : 'Tu aula virtual'}${datos.curso ? ` · ${h(datos.curso)}` : ''}` })}
       ${tarjetasAcceso([
-        { ir: '#mis-clases', icono: 'libro', color: 'verde', titulo: 'Mis clases', bajada: 'Accedé a tus clases', cuenta: 'pend' },
-        { ir: '#proximo', icono: 'calendario', color: 'naranja', titulo: 'Encuentros', bajada: 'Próxima vuelta a la escuela' },
-        { ir: '#consultas', icono: 'chat', color: 'marino', titulo: 'Consultas', bajada: 'Escribile al profe' },
-        { ir: '#mi-progreso', icono: 'notas', color: 'azul', titulo: 'Mis notas', bajada: 'Tu progreso' },
-        { ir: '#mi-foto', icono: 'persona', color: 'pasto', titulo: 'Mis datos', bajada: 'Foto y clave' },
+        { abrir: 'clases', icono: 'libro', color: 'verde', titulo: 'Mis clases', bajada: 'Accedé a tus clases', cuenta: 'pend' },
+        { abrir: 'encuentros', icono: 'calendario', color: 'naranja', titulo: 'Encuentros', bajada: 'Vuelta a la escuela', id: 'bajada-encuentros' },
+        { abrir: 'consultas', icono: 'chat', color: 'marino', titulo: 'Consultas', bajada: 'Escribile al profe' },
+        { abrir: 'notas', icono: 'notas', color: 'azul', titulo: 'Mis notas', bajada: 'Tu progreso' },
+        { abrir: 'datos', icono: 'persona', color: 'pasto', titulo: 'Mis datos', bajada: 'Foto y clave' },
         { accion: 'iru', img: 'iru.webp', color: '#e5761b', titulo: 'Irũ', bajada: 'Tu asistente' },
       ])}
-      <div class="inicio-cols">
-        <section class="tarjeta">
-          <h2>Mis clases</h2>
-          <div id="mis-clases"><p class="espera">Cargando clases…</p></div>
-        </section>
-        <div class="col-der">
-          <div id="proximo"></div>
-          <section class="tarjeta">
-            <h2>Consultas al profe</h2>
-            <div id="consultas"></div>
-          </section>
-          <section class="tarjeta">
-            <h2>Mi progreso</h2>
-            <div id="mi-progreso"><p class="espera">Cargando…</p></div>
-          </section>
-          <section class="tarjeta">
-            <h2>Mis datos</h2>
-            <div class="saludo"><div id="mi-foto"></div></div>
-            <div class="ficha">
-              <div><span>Legajo</span><strong>${h(datos.legajo)}</strong></div>
-              <div><span>Curso</span><strong>${h(datos.curso ?? 'Sin curso asignado')}</strong></div>
-            </div>
-            <button class="btn sec" id="cambiar">Cambiar mi clave</button>
-          </section>
+      ${pantalla('clases', 'Mis clases', '<div id="mis-clases"><p class="espera">Cargando clases…</p></div>')}
+      ${pantalla('encuentros', 'Encuentros', '<div id="proximo"><p class="espera">Cargando…</p></div>')}
+      ${pantalla('consultas', 'Consultas al profe', '<div id="consultas"></div>')}
+      ${pantalla('notas', 'Mis notas', '<div id="mi-progreso"><p class="espera">Cargando…</p></div>')}
+      ${pantalla('datos', 'Mis datos', `<div class="saludo"><div id="mi-foto"></div></div>
+        <div class="ficha">
+          <div><span>Legajo</span><strong>${h(datos.legajo)}</strong></div>
+          <div><span>Curso</span><strong>${h(datos.curso ?? 'Sin curso asignado')}</strong></div>
         </div>
-      </div>`;
+        <button class="btn sec" id="cambiar">Cambiar mi clave</button>`)}`;
   } else {
     raiz.innerHTML = `
       ${bienvenida({ titulo: `¡Hola, ${h(perfil.nombre)}!`, lema, fondo: 'cancha.webp', fotos: ['cartel.webp', 'mesas.webp'],
         sub: 'Tus materias en la <b>E.F.A. Renacer</b>' })}
       ${tarjetasAcceso([
-        { ir: '#mis-materias', icono: 'libro', color: 'verde', titulo: 'Materias', bajada: 'Clases, alumnos y notas' },
-        { ir: '#mis-materias', icono: 'chat', color: 'marino', titulo: 'Consultas', bajada: 'Pendientes por curso', cuenta: 'consultas' },
+        { abrir: 'materias', icono: 'libro', color: 'verde', titulo: 'Materias', bajada: 'Clases, alumnos y notas' },
+        { abrir: 'consultas', icono: 'chat', color: 'marino', titulo: 'Consultas', bajada: 'Pendientes por curso', cuenta: 'consultas' },
         ...(datos.esAdmin ? [
-          { accion: 'calendario', icono: 'calendario', color: 'naranja', titulo: 'Calendario', bajada: 'Encuentros y exámenes' },
-          { ir: '#modo-prueba', icono: 'prueba', color: 'azul', titulo: 'Modo prueba', bajada: 'Pruebas y bajas' },
+          { abrir: 'calendario', icono: 'calendario', color: 'naranja', titulo: 'Calendario', bajada: 'Encuentros y exámenes' },
+          { abrir: 'prueba', icono: 'prueba', color: 'azul', titulo: 'Modo prueba', bajada: 'Pruebas y bajas' },
         ] : []),
         { accion: 'clave', icono: 'llave', color: 'pasto', titulo: 'Mi clave', bajada: 'Cambiar contraseña' },
         { accion: 'iru', img: 'iru.webp', color: '#e5761b', titulo: 'Irũ', bajada: 'Guía del aula' },
       ])}
-      <h2 id="mis-materias">Mis materias</h2>
+      ${pantalla('materias', 'Mis materias', `<p class="sub">Tocá una materia para ver sus clases, alumnos, notas y consultas.</p>
       <ul class="lista materias">
         ${datos.dictados.map((d, i) => `<li><button class="curso materia-card" data-i="${i}">
             <span class="foto" style="background-image: url(${fotoMateria(d.materias?.nombre)})"></span>${OLA}
@@ -68,32 +61,20 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
               <em class="chip alerta" data-pend="${d.id}" hidden></em><span class="entrar">Ingresar al aula →</span></span>
           </button></li>`).join('')
           || '<li>No tenés materias asignadas.</li>'}
-      </ul>
-      <p class="nota">Tocá una materia para ver sus clases, alumnos, notas y consultas.</p>
-      <section class="tarjeta">
-      ${datos.esAdmin ? `<div class="desplegable" id="desp-calendario">
-        <button class="desplegable-btn" aria-expanded="false" aria-controls="cuerpo-calendario">
-          <span aria-hidden="true">📅</span><span><span class="tit">Calendario de encuentros</span><span class="res" id="res-calendario">Cargando…</span></span><span class="flecha" aria-hidden="true">▾</span>
-        </button>
-        <div class="desplegable-cuerpo" id="cuerpo-calendario" inert><div><div id="calendario"></div></div></div>
-      </div><h2>Modo prueba</h2><div id="modo-prueba"></div>` : ''}
-        <button class="btn sec" id="cambiar">Cambiar mi clave</button>
-      </section>`;
+      </ul>`)}
+      ${pantalla('consultas', 'Consultas', `<p class="sub">Elegí el curso para ver y responder sus consultas.</p>
+      <ul class="lista">${datos.dictados.map((d, i) => `<li><button class="curso" data-i="${i}" data-pestania="consultas">
+          <strong>${h(d.cursos?.nombre)}</strong><span>${h(d.materias?.nombre)} <em class="chip alerta" data-pend="${d.id}" hidden></em></span><i aria-hidden="true">›</i>
+        </button></li>`).join('') || '<li>No tenés materias asignadas.</li>'}</ul>`)}
+      ${datos.esAdmin ? pantalla('calendario', 'Calendario de encuentros', '<p class="sub" id="res-calendario">Cargando…</p><div id="calendario"></div>')
+        + pantalla('prueba', 'Modo prueba', '<div id="modo-prueba"></div>') : ''}`;
   }
-  // Tarjetas de acceso: llevan a su sección (o la abren).
-  const irA = (el) => el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  raiz.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => {
-    const el = raiz.querySelector(b.dataset.ir);
-    irA(el?.id === 'proximo' || el?.tagName === 'H2' ? el : el?.closest('section') ?? el);
-  }));
+  raiz.querySelectorAll(':scope > .bienv, :scope > .accesos2').forEach((el) => { el.dataset.vista = 'inicio'; });
+  verVista(raiz, vista);
+  raiz.querySelectorAll('[data-abrir]').forEach((b) => b.addEventListener('click', () => alAbrirVista(b.dataset.abrir)));
   raiz.querySelector('[data-accion="clave"]')?.addEventListener('click', alCambiarClave);
   raiz.querySelector('[data-accion="iru"]')?.addEventListener('click', abrirIru);
-  raiz.querySelector('[data-accion="calendario"]')?.addEventListener('click', () => {
-    const d = raiz.querySelector('#desp-calendario'); const btn = d?.querySelector('.desplegable-btn');
-    if (btn?.getAttribute('aria-expanded') === 'false') btn.click();
-    irA(d);
-  });
-  raiz.querySelector('#cambiar').addEventListener('click', alCambiarClave);
+  raiz.querySelector('#cambiar')?.addEventListener('click', alCambiarClave);
   if (perfil.rol === 'alumno') {
     cargarClases(raiz.querySelector('#mis-clases'), alAbrirClase, datos.dictados?.[0]?.id);
     miFoto(raiz.querySelector('#mi-foto'), perfil);
@@ -101,9 +82,9 @@ export function pantallaInicio(raiz, datos, { alCambiarClave, alAbrirCurso, alAb
     panelConsultas(raiz.querySelector('#consultas'), { rol: 'alumno', dictados: datos.dictados ?? [] });
   } else {
     contarConsultas(raiz);
-    if (datos.esAdmin) { desplegableCalendario(raiz.querySelector('#desp-calendario')); calendario(raiz.querySelector('#calendario')); panelModoPrueba(raiz.querySelector('#modo-prueba')); }
+    if (datos.esAdmin) { calendario(raiz.querySelector('#calendario')); panelModoPrueba(raiz.querySelector('#modo-prueba')); }
+    raiz.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () => alAbrirCurso(Number(b.dataset.i), b.dataset.pestania)));
   }
-  raiz.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () => alAbrirCurso(datos.dictados[b.dataset.i])));
 }
 
 // Cuatrimestre de una clase: el de sus actividades (lo fija el profe); si no tiene, el de la fecha de la clase.
@@ -236,15 +217,21 @@ async function progreso(caja, clases) {
       : '<p class="nota">Tus notas aparecen acá cuando el profe las publique.</p>'}`;
 }
 
-// Alumno: cuándo es el próximo encuentro en la escuela.
+// Alumno: próximo encuentro destacado y las fechas que siguen.
 async function proximoEncuentro(caja) {
   const { lista } = await encuentros();
   const hoy = new Date().toISOString().slice(0, 10);
-  const prox = lista.find((e) => e.fecha >= hoy);
-  if (!caja.isConnected || !prox) return;
-  caja.innerHTML = prox.es_examen
+  const futuros = lista.filter((e) => e.fecha >= hoy);
+  const prox = futuros[0];
+  if (!caja.isConnected) return;
+  if (!prox) { caja.innerHTML = '<div class="vacio"><p>Todavía no hay fechas de encuentro cargadas.</p></div>'; return; }
+  const bajada = document.getElementById('bajada-encuentros');
+  if (bajada) bajada.textContent = `Próximo: ${fechaCorta(prox.fecha)}${prox.es_examen ? ' (examen)' : ''}`;
+  caja.innerHTML = (prox.es_examen
     ? `<p class="proximo examen">📝 Próximo encuentro: <b>${h(fechaLarga(prox.fecha))}</b> · <b>¡Es examen!</b> Repasá el apunte y las prácticas.</p>`
-    : `<p class="proximo">📅 Próximo encuentro en la escuela: <b>${h(fechaLarga(prox.fecha))}</b></p>`;
+    : `<p class="proximo">📅 Próximo encuentro en la escuela: <b>${h(fechaLarga(prox.fecha))}</b></p>`)
+    + (futuros.length > 1 ? `<h2>Los que siguen</h2><ul class="encuentros">${futuros.slice(1).map((e) => `<li class="${e.es_examen ? 'examen' : ''}${e.es_feriado ? ' feriado' : ''}">
+      <span class="enc-fecha">${h(fechaEnc(e.fecha))}${e.es_examen ? ' <b class="chip-examen">📝 Examen</b>' : ''}${e.es_feriado ? ' <b class="chip-examen">Feriado</b>' : ''}</span></li>`).join('')}</ul>` : '');
 }
 const fechaEnc = (f) => { const t = new Date(`${f}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).replace(',', '');
   return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -262,17 +249,6 @@ async function contarConsultas(raiz) {
   if (t) { t.hidden = !total; t.textContent = String(total); }
 }
 
-// Admin: el calendario va en un desplegable (se abre y se cierra con el botón; recuerda el estado en este navegador).
-function desplegableCalendario(caja) {
-  const btn = caja.querySelector('.desplegable-btn'); const cuerpo = caja.querySelector('.desplegable-cuerpo');
-  const fijar = (abierto) => {
-    btn.setAttribute('aria-expanded', String(abierto)); cuerpo.classList.toggle('abierto', abierto); cuerpo.inert = !abierto;
-    try { localStorage.setItem('aula.calendario', abierto ? '1' : '0'); } catch { /* sin almacenamiento */ }
-  };
-  let inicial = false; try { inicial = localStorage.getItem('aula.calendario') === '1'; } catch { /* sin almacenamiento */ }
-  fijar(inicial);
-  btn.addEventListener('click', () => fijar(btn.getAttribute('aria-expanded') !== 'true'));
-}
 function resumenCalendario(lista) {
   const r = document.getElementById('res-calendario'); if (!r) return;
   const hoy = new Date().toISOString().slice(0, 10);

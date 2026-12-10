@@ -1,5 +1,6 @@
 // Encuentros, desbloqueo programado y consultas al profe. Modo demo.
 // Uso: npx vite build --mode demo && node pruebas/probar_encuentros_consultas.mjs
+import { ir } from './ir.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 const srv = spawn('python3', ['-m', 'http.server', '4184', '-d', 'dist-demo'], { stdio: 'ignore' });
@@ -14,8 +15,9 @@ try {
   // ── Alumna ──
   await entrar('203001', 'Inicial23');
   await p.waitForSelector('#f-clave'); await p.fill('#nueva', 'Mandarina27'); await p.fill('#repetida', 'Mandarina27'); await p.click('text=Guardar clave');
-  await p.waitForSelector('.proximo');
+  await ir(p, 'encuentros'); await p.waitForSelector('.proximo');
   ok((await p.textContent('.proximo')).includes('Próximo encuentro'), 'alumna: ve el próximo encuentro');
+  await ir(p, 'consultas');
   await p.waitForSelector('#consultas .consulta');
   ok(await p.isVisible('#consultas .wa-fila.sin-leer .wa-globo'), 'alumna: ve que el profe le respondió (globo verde)');
   ok((await p.textContent('#consultas .wa-fila')).includes('Economía · Profe'), 'alumna: una fila por materia, como WhatsApp');
@@ -38,7 +40,7 @@ try {
   await p.screenshot({ path: '/tmp/c2b_chat_alumna.png', fullPage: true });
   await p.click('#volver-consultas'); await p.waitForSelector('#consultas .wa-fila');
   // consulta desde la clase
-  await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
+  await ir(p, 'clases'); await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
   await p.waitForSelector('.duda'); await p.click('.duda summary');
   await p.waitForSelector('.nueva-consulta');
   ok(await p.isVisible('.nueva-consulta >> text=Clase 1') && (await p.locator('input[name=asunto]').count()) === 0, 'alumna: consulta ligada a la clase, sin asunto');
@@ -48,21 +50,19 @@ try {
   await p.click('#btn-salir');
   // ── Docente ──
   await entrar('docente@demo', 'Docente2027');
-  await p.waitForSelector('[data-pend="1"]:not([hidden])');
-  ok((await p.textContent('[data-pend="1"]')).includes('consultas'), 'docente: ve consultas pendientes en el curso');
-  ok(await p.getAttribute('#desp-calendario .desplegable-btn', 'aria-expanded') === 'false', 'docente: el calendario arranca cerrado');
+  await ir(p, 'consultas'); await p.waitForSelector('[data-vista=consultas] [data-pend="1"]:not([hidden])');
+  ok((await p.textContent('[data-vista=consultas] [data-pend="1"]')).includes('consultas'), 'docente: ve consultas pendientes en el curso');
+  await ir(p, 'calendario');
   await p.waitForFunction(() => /encuentro/.test(document.getElementById('res-calendario')?.textContent ?? ''));
-  ok(true, 'docente: el botón del calendario muestra el resumen');
-  await p.click('#desp-calendario .desplegable-btn');
-  await p.waitForSelector('#cuerpo-calendario.abierto');
+  ok(true, 'docente: el calendario muestra el resumen');
   await p.waitForSelector('#calendario .encuentros li');
-  ok(await p.isVisible('#nuevo-encuentro input'), 'docente: al tocarlo se despliega el calendario');
+  ok(await p.isVisible('#nuevo-encuentro input'), 'docente: el calendario abre en su pantalla');
   const n0 = await p.locator('#calendario .encuentros li').count();
   await p.fill('#nuevo-encuentro input', new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10)); await p.click('#nuevo-encuentro button');
   await p.waitForFunction((n) => document.querySelectorAll('#calendario .encuentros li').length === n + 1, n0);
   ok(true, 'docente: agrega un encuentro al calendario');
   await p.screenshot({ path: '/tmp/c3_docente_inicio.png', fullPage: true });
-  await p.click('.curso >> nth=0');
+  await ir(p, 'materias'); await p.click('.curso >> nth=0');
   await p.waitForSelector('#tab-consultas');
   await p.waitForSelector('[data-globo]:not([hidden])');
   ok(Number(await p.textContent('[data-globo]')) === 3, 'docente: la pestaña muestra 3 consultas pendientes');
@@ -116,8 +116,7 @@ try {
   ok(true, 'docente: corrige la fecha de una clase publicada');
   // mover el encuentro donde quedó programada la clase 2
   await p.click('#volver'); await p.waitForSelector('#tab-clases'); await p.click('#volver');
-  await p.waitForSelector('#calendario .encuentros li');
-  ok(await p.getAttribute('#desp-calendario .desplegable-btn', 'aria-expanded') === 'true', 'docente: el calendario recuerda que quedó abierto');
+  await p.waitForSelector('.lista.materias'); await ir(p, 'calendario'); await p.waitForSelector('#calendario .encuentros li');
   const li = p.locator(`#calendario li[data-fecha="${opciones[1]}"]`);
   await li.locator('[data-mover]').click();
   await p.fill(`#calendario li form input`, '2027-11-15'); await p.click('#calendario li form >> text=Guardar');

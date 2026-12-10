@@ -277,7 +277,7 @@ textarea:focus { outline: 3px solid var(--celeste); border-color: var(--verde); 
 .encuentros li.pasado { opacity: .55; }
 .encuentros li { flex-wrap: wrap; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; }
 .encuentros .enc-fecha { font-weight: 600; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.encuentros .enc-botones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.encuentros .enc-botones { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .encuentros .enc-botones .btn-chico { width: 100%; margin: 0; padding: 8px 4px; font-size: .85rem; line-height: 1.15; min-height: 40px; white-space: normal; }
 .encuentros .enc-botones .btn-chico.activo { background: var(--rojo); border-color: var(--rojo); color: #fff; }
 .encuentros li.examen { background: #fdecec; border: 2px solid var(--rojo, #d4141c); }
@@ -402,7 +402,6 @@ body.con-visor { overflow: hidden; }
 body.con-visor #chat-lanzador { display: none; }
 #chat-ocultar { position: absolute; top: -8px; left: -8px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff;
   background: var(--tinta); color: #fff; font-size: .8rem; line-height: 1; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
-.marca.llama-iru { cursor: pointer; }
 #chat-aviso { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 960; width: min(380px, calc(100vw - 32px)); text-align: center;
   background: var(--tinta); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: .95rem; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
 
@@ -675,13 +674,7 @@ main:has(> .bienv) { max-width: 1120px; }
 .accesos2 small { color: var(--gris); font-size: .82rem; line-height: 1.25; }
 .accesos2 .chip { position: absolute; top: 8px; right: 10px; margin: 0; min-width: 24px; text-align: center; }
 .accesos2 .chip[hidden] { display: none; }
-.inicio-cols { display: grid; gap: 16px; }
-.inicio-cols .tarjeta h2:first-child { margin-top: 0; }
-.col-der { display: grid; gap: 16px; align-content: start; }
-.col-der #proximo:empty { display: none; }
-.col-der .proximo { margin: 0; }
 .tarjeta-ingreso { max-width: 470px; margin: -24px auto 0; position: relative; z-index: 3; }
-#mis-materias { scroll-margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .accesos2 button { transition: none; } }
 @media (min-width: 820px) {
   .bienv { min-height: 360px; }
@@ -695,11 +688,10 @@ main:has(> .bienv) { max-width: 1120px; }
   .bienv-fotos span:nth-child(1) { transform: rotate(-2deg); }
   .bienv-fotos span:nth-child(2) { transform: rotate(2deg) translateY(14px); }
   .ola-crema { height: 64px; }
-  .accesos2 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: -64px 22px 26px; gap: 14px; }
+  .accesos2 { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: -64px 22px 26px; gap: 14px; }
   .accesos2 li:last-child:nth-child(odd) { grid-column: auto; }
   .accesos2 button { padding: 18px 10px 16px; }
   .accesos2 .ic { width: 60px; height: 60px; }
-  .inicio-cols { grid-template-columns: 1.35fr 1fr; align-items: start; }
   .lista.materias { grid-template-columns: repeat(4, 1fr); }
   main:has(> .bienv) > .tarjeta:not(.tarjeta-ingreso) { max-width: 760px; margin-left: auto; margin-right: auto; }
 }
@@ -725,4 +717,102 @@ main:has(> .bienv) { max-width: 1120px; }
 /* Irũ como tarjeta de acceso: en el inicio no se muestra el botón flotante. */
 .accesos2 .ic-foto { overflow: hidden; background: var(--c); }
 .accesos2 .ic-foto img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
-body:has(.accesos2) #chat-lanzador { display: none; }
+body:has(.accesos2:not([hidden])) #chat-lanzador { display: none; }
+
+/* ===== Cabecera fija (10/12/2026): queda arriba al bajar la pantalla; el logo es el botón de inicio ===== */
+html { scroll-padding-top: 100px; } /* al ir a una sección, el título no queda tapado por la cabecera */
+.barra { position: sticky; top: 0; z-index: 40; }
+button.marca { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+button.marca:focus-visible { outline: 3px solid var(--oro); outline-offset: 3px; }
+
+/* ===== Cada tarjeta del inicio abre su pantalla (10/12/2026) ===== */
+[data-vista][hidden] { display: none !important; }
+.volver-inicio { display: inline-flex; align-items: center; gap: 8px; margin: -8px 0 10px -8px; padding: 8px 14px 8px 10px; min-height: 44px; border: 0; border-radius: 999px;
+  background: none; color: var(--tinta); font: 800 1rem Nunito, system-ui, sans-serif; cursor: pointer; }
+.volver-inicio span { font-size: 1.6rem; line-height: .8; color: var(--rojo); }
+.volver-inicio:hover, .volver-inicio:focus-visible { outline: 2px solid var(--oro); }
+@media (max-width: 699px) { /* el inicio quedó solo con los botones: más grandes y con su descripción */
+  .accesos2 { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .accesos2 .ic { width: 50px; height: 50px; }
+  .accesos2 strong { font-size: 1.02rem; }
+  .accesos2 small { display: block; }
+}
+
+/* ===== Tablet y PC (10/12/2026): las pantallas internas aprovechan el ancho. El celular (menos de 700 px) no cambia. ===== */
+@media screen and (min-width: 700px) {
+  main, main:has(> .bienv) { max-width: 1152px; }
+  main { padding-top: 26px; }
+  .tarjeta { padding: 26px 30px; }
+  .tarjeta.angosta { max-width: 520px; margin-left: auto; margin-right: auto; }
+  main:has(> .bienv) > .tarjeta:not(.tarjeta-ingreso) { max-width: none; }
+  /* Botones: del tamaño de su texto y uno al lado del otro, no a todo lo ancho */
+  .btn { display: inline-block; width: auto; min-width: 200px; padding: 12px 26px; font-size: 1.05rem; margin: 18px 10px 0 0; text-align: center; }
+  .btn.sec { margin-top: 18px; padding: 10px 24px; }
+  .btn:hover:not(:disabled), .btn-chico:hover:not(:disabled) { box-shadow: 0 0 0 3px rgba(227,165,43,.5); }
+  .angosta .btn, .tarjeta-ingreso .btn { display: block; width: 100%; margin-right: 0; }
+  .botones-dos { display: flex; flex-wrap: wrap; }
+  .botones-dos .btn { margin-right: 0; }
+  .pestanias button { padding: 12px 8px; white-space: nowrap; }
+  .pestanias button:hover { color: var(--tinta); }
+  .pestanias.chicas { max-width: 560px; }
+  /* Textos largos: renglones cómodos de leer */
+  .lectura, .consigna, .tarjeta .nota, .tarjeta .sub { max-width: 74ch; }
+  /* Listas en columnas */
+  section > .lista:not(.materias), .cuatri .lista, .alumnos, .entregas, .encuentros { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 10px 24px; align-items: start; }
+  section > .lista:not(.materias) { gap: 12px; align-items: stretch; }
+  section > .lista:not(.materias) li { margin: 0; }
+  section > .lista:not(.materias) .curso { height: 100%; padding: 16px 18px; }
+  .alumnos li:has(.panel-alumno:not([hidden])), .entregas li:has(.detalle:not([hidden])) { grid-column: 1 / -1; }
+  .encuentros .enc-botones { grid-template-columns: repeat(4, 1fr); }
+  .fotos { grid-template-columns: repeat(auto-fill, 170px); }
+  .fotos.grandes { grid-template-columns: repeat(auto-fill, minmax(200px, 260px)); }
+  /* Clase: fecha, programación y material en renglones o en grilla */
+  .fecha-clase, .programar.en-linea { display: flex; flex-flow: row wrap; align-items: center; gap: 14px; }
+  .fecha-clase label { margin: 0; flex: none; }
+  .fecha-fila { flex-direction: row; }
+  .fecha-clase input[type=date] { width: 220px; }
+  .btn-fecha { width: auto; height: 50px; }
+  .programar.en-linea label.crece { flex: none; flex-direction: row; align-items: center; gap: 14px; margin: 0; }
+  .programar.en-linea select { width: auto; min-width: 0; }
+  .programar.en-linea .btn-chico { width: auto; height: 50px; }
+  .botones-mat { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .botones-mat li { margin: 0; }
+  .botones-mat a:hover { box-shadow: 0 4px 14px rgba(0,0,0,.14), 0 0 0 2px var(--oro); }
+  .subir-material { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .subir-material .btn { margin: 0; }
+  .form-video { flex: 1 1 100%; max-width: 640px; align-items: flex-start; }
+  .form-video input { width: 100%; }
+  /* Notas */
+  .grilla-notas { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px 24px; align-items: start; }
+  .editor-nota { padding: 10px 16px 22px; }
+  .planilla summary { padding: 12px 8px; border-radius: 10px; }
+  .planilla summary:hover { box-shadow: inset 0 0 0 2px var(--oro); }
+  .finales { width: auto; }
+  .trabajos-bar .en-linea, #nuevo-encuentro { max-width: 560px; }
+  .tabla-libro { font-size: .95rem; table-layout: fixed; }
+  .tabla-libro th:first-child { width: 4em; }
+  .tabla-libro th:nth-child(2) { width: 36%; }
+  .tabla-libro td { padding: 10px 12px 10px 4px; }
+  .acciones-libro { justify-content: flex-start; }
+  /* Práctica y chat */
+  .cuestionario { max-width: 820px; }
+  .correccion { max-width: 820px; }
+  .wa-cuerpo { padding: 16px 24px; }
+  .wa-cuerpo .msj { max-width: min(70%, 620px); }
+}
+@media screen and (min-width: 1000px) {
+  /* Clase del alumno: lectura y actividades a la izquierda; objetivos y material siempre a mano a la derecha */
+  .clase-cols:has(> .clase-lado) { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 0 40px; align-items: start; }
+  .clase-cuerpo { grid-column: 1; grid-row: 1; min-width: 0; }
+  .clase-lado { grid-column: 2; grid-row: 1; position: sticky; top: 104px; }
+  .clase-lado .botones-mat { grid-template-columns: 1fr; gap: 10px; }
+  .clase-cuerpo > .lectura > :first-child { margin-top: 12px; }
+  /* Ingreso: portada y formulario lado a lado, sin bajar la pantalla */
+  main:has(> .tarjeta-ingreso) { display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 24px; align-items: stretch; }
+  .tarjeta-ingreso { max-width: none; width: 100%; margin: 0; padding: 20px 28px; }
+  .tarjeta-ingreso .logo-ingreso { width: 110px; }
+  .tarjeta-ingreso .sub { margin-bottom: 8px; }
+  .tarjeta-ingreso label { margin-top: 12px; }
+  main:has(> .tarjeta-ingreso) .bienv-texto { max-width: none; padding: 36px 36px 0; }
+  main:has(> .tarjeta-ingreso) .bienv-fotos { top: auto; bottom: 76px; right: 36px; width: 60%; height: 210px; }
+}

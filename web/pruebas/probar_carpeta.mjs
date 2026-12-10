@@ -1,5 +1,6 @@
 // Pestaña Notas: Carpeta automática (promedio de tareas visadas con nota) y Carpeta a mano que la reemplaza (012). Modo demo.
 // Uso: npx vite build --mode demo && node pruebas/probar_carpeta.mjs
+import { ir } from './ir.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 const srv = spawn('python3', ['-m', 'http.server', '4183', '-d', 'dist-demo'], { stdio: 'ignore' });
@@ -11,7 +12,7 @@ p.on('pageerror', (e) => errores.push(e.message));
 try {
   await p.goto('http://localhost:4183/');
   await p.waitForSelector('#f-ingreso'); await p.fill('#usuario', 'docente@demo'); await p.fill('#clave', 'Docente2027'); await p.click('text=Entrar');
-  await p.waitForSelector('.curso'); await p.locator('.curso').first().click();
+  await ir(p, 'materias'); await p.locator('.curso').first().click();
   await p.waitForSelector('#tab-notas'); await p.click('#tab-notas');
   await p.waitForSelector('.planilla details');
   ok((await p.locator('.estrellas').count()) === 0, 'ya no hay estrellas');

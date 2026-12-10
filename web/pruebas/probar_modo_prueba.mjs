@@ -1,5 +1,6 @@
 // 013: encuentro de examen destacado, modo prueba, eliminar clase, resetear consultas, eliminar alumno con actividad. Modo demo.
 // Uso: npx vite build --mode demo && node pruebas/probar_modo_prueba.mjs
+import { ir } from './ir.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 const srv = spawn('python3', ['-m', 'http.server', '4186', '-d', 'dist-demo'], { stdio: 'ignore' });
@@ -13,7 +14,7 @@ const anchoOk = () => p.evaluate(() => document.documentElement.scrollWidth <= w
 try {
   await p.goto('http://localhost:4186/');
   await p.waitForSelector('#f-ingreso'); await p.fill('#usuario', 'docente@demo'); await p.fill('#clave', 'Docente2027'); await p.click('text=Entrar');
-  await p.click('#desp-calendario .desplegable-btn'); await p.waitForSelector('#cuerpo-calendario.abierto');
+  await ir(p, 'calendario');
   await p.waitForSelector('#calendario .encuentros li');
   ok(await p.locator('#calendario li.examen').count() === 1, 'calendario: el encuentro de examen se ve destacado');
   await p.locator('#calendario [data-examen]').first().click();
@@ -23,7 +24,7 @@ try {
   await p.waitForFunction(() => document.querySelectorAll('#calendario li.examen').length === 1);
   ok(true, 'calendario: "Quitar examen" lo desmarca');
   ok(await anchoOk(), 'calendario con botón Examen entra en 360 px');
-  await p.waitForSelector('#modo-prueba #cambiar-modo');
+  await ir(p, 'prueba'); await p.waitForSelector('#modo-prueba #cambiar-modo');
   ok((await p.textContent('#modo-prueba')).includes('apagado'), 'modo prueba: se ve apagado');
   await p.click('#cambiar-modo');
   ok((await p.textContent('#cambiar-modo')).includes('¿Seguro?'), 'prenderlo pide confirmación');
@@ -34,7 +35,7 @@ try {
   await p.click('#cambiar-modo'); await p.click('#cambiar-modo'); await p.waitForFunction(() => document.querySelector('#modo-prueba')?.textContent.includes('PRENDIDO'));
 
   // Eliminar una clase
-  await p.locator('.curso').first().click(); await p.waitForSelector('#tab-clases');
+  await ir(p, 'materias'); await p.locator('.curso').first().click(); await p.waitForSelector('#tab-clases');
   await p.waitForSelector('.lista .curso');
   const antes = await p.locator('.lista .curso').count();
   const titulo = await p.locator('.lista .curso strong').first().textContent();
@@ -65,7 +66,7 @@ try {
   await p2.goto('http://localhost:4186/');
   await p2.evaluate(() => localStorage.clear()); await p2.reload();
   await p2.waitForSelector('#f-ingreso'); await p2.fill('#usuario', '202801'); await p2.fill('#clave', 'Mandioca28'); await p2.click('text=Entrar');
-  await p2.waitForSelector('#proximo .proximo', { timeout: 5000 }).catch(() => {});
+  await ir(p2, 'encuentros'); await p2.waitForSelector('#proximo .proximo', { timeout: 5000 }).catch(() => {});
   ok(await p2.isVisible('#proximo .proximo'), 'alumna: ve el próximo encuentro');
 } catch (e) { ok(false, 'excepción: ' + e.message.split('\n')[0]); }
 for (const [c, n] of res) console.log((c ? 'OK    ' : 'FALLA ') + n);

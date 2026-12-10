@@ -1,5 +1,6 @@
 // Chatbot del aula (sin IA): árbol de opciones con datos del alumno; guía para el docente. Modo demo.
 // Uso: npx vite build --mode demo && node pruebas/probar_chatbot.mjs
+import { ir } from './ir.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 const srv = spawn('python3', ['-m', 'http.server', '4185', '-d', 'dist-demo'], { stdio: 'ignore' });
@@ -13,7 +14,7 @@ const burbuja = () => p.locator('.chat-burbuja').textContent();
 const op = (t) => p.click(`.chat-op:has-text("${t}")`);
 // En el inicio Irũ es una tarjeta de acceso; en las demás pantallas, el botón flotante.
 const abrirIru = async () => { if (await p.isVisible('[data-accion="iru"]')) await p.click('[data-accion="iru"]'); else await p.click('#chat-boton'); };
-const aUnaClase = async () => { await p.evaluate(() => { const d = document.querySelector('#mis-clases .cuatri'); if (d) d.open = true; });
+const aUnaClase = async () => { await ir(p, 'clases'); await p.evaluate(() => { const d = document.querySelector('#mis-clases .cuatri'); if (d) d.open = true; });
   await p.click('#mis-clases .curso'); await p.waitForSelector('.clase h1'); };
 try {
   await p.goto('http://localhost:4185/');
@@ -22,7 +23,7 @@ try {
   await p.waitForSelector('#f-clave');
   ok((await p.locator('#chat-boton').count()) === 0, 'durante el cambio de clave obligatorio no hay chatbot');
   await p.fill('#nueva', 'Mandarina27'); await p.fill('#repetida', 'Mandarina27'); await p.click('text=Guardar clave');
-  await p.waitForSelector('#mis-clases .cuatri');
+  await p.waitForSelector('#mis-clases .cuatri', { state: 'attached' });
   ok(await p.isVisible('[data-accion="iru"]') && await p.isHidden('#chat-boton'), 'inicio: Irũ está en las tarjetas de acceso y no flota');
   await abrirIru();
   await p.waitForSelector('.chat-op');
@@ -50,37 +51,46 @@ try {
   await p.click('.chat-nav [data-n=volver]'); await op('presentación');
   ok((await burbuja()).includes('interactiva'), 'ayuda: cómo ver la presentación');
   await p.click('.chat-nav [data-n=volver]'); await op('escondo a Irũ');
-  ok((await burbuja()).includes('logo de la EFA'), 'ayuda: cómo esconder y volver a llamar a Irũ');
+  ok((await burbuja()).includes('tarjeta en el inicio'), 'ayuda: cómo esconder y volver a llamar a Irũ');
   await p.click('.chat-nav [data-n=volver]'); await op('Me faltó una clase'); await op('Ir a Mis clases');
   await p.waitForFunction(() => document.querySelector('#mis-clases .cuatri[open] .curso'));
   ok(await p.isHidden('#chat-panel'), 'respuesta → "Ir a Mis clases" lleva a la lista y despliega el cuatrimestre');
-  await abrirIru(); await p.waitForSelector('.chat-op'); await op('Cómo hago'); await op('Cómo se arma mi nota'); await op('Ver Mi progreso');
-  ok(await p.isHidden('#chat-panel'), 'respuesta → "Ver Mi progreso" lleva a la sección');
+  await abrirIru(); await p.waitForSelector('.chat-op'); await op('Cómo hago'); await op('Cómo se arma mi nota'); await op('Ver Mis notas');
+  ok(await p.isHidden('#chat-panel'), 'respuesta → "Ver Mis notas" abre esa pantalla');
+  ok(await p.isVisible('#mi-progreso'), 'queda en Mis notas');
   await abrirIru(); await p.waitForSelector('.chat-op'); await op('Cómo hago'); await op('Me faltó una clase');
   await p.click('.chat-nav [data-n=volver]'); await op('Mi clave'); await op('Cambiar mi clave ahora');
   await p.waitForSelector('#f-clave'); ok(true, 'ayuda: lleva a cambiar la clave');
   const ancho = await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   ok(ancho, 'nada se sale del ancho a 360 px');
-  // Esconder y volver a llamar desde el logo
+  // Esconder y volver a llamar desde la tarjeta del inicio; el logo lleva al inicio
   await p.click('.chat-nav [data-n=inicio]').catch(() => {});
   if (await p.isVisible('#chat-panel')) await p.click('.chat-cerrar');
-  await p.click('text=Volver'); await p.waitForSelector('#mis-clases .cuatri'); await aUnaClase();
+  await p.click('#cancelar'); await p.waitForSelector('#mis-clases .cuatri', { state: 'attached' }); await aUnaClase();
   await p.click('#chat-ocultar');
   ok(await p.isHidden('#chat-lanzador') && await p.isVisible('#chat-aviso'), 'la ✕ esconde a Irũ y avisa cómo volver a llamarlo');
   await p.waitForTimeout(1500); await p.click('#btn-salir');
-  await entrar('203001', 'Mandarina27'); await p.waitForSelector('#mis-clases .cuatri');
+  await entrar('203001', 'Mandarina27'); await p.waitForSelector('#mis-clases .cuatri', { state: 'attached' });
   await aUnaClase();
   ok(await p.isHidden('#chat-lanzador'), 'sigue escondido al volver a entrar (queda guardado en el celular)');
   await p.click('.barra .marca');
-  ok(await p.isVisible('#chat-boton'), 'tocar el logo de la EFA lo vuelve a mostrar');
-  await p.click('.barra .marca'); await p.waitForSelector('.chat-op');
-  ok(await p.isVisible('#chat-panel'), 'con Irũ visible, el logo abre el chat');
-  await p.click('.chat-cerrar');
+  await p.waitForSelector('.accesos2');
+  ok(await p.isHidden('#chat-panel'), 'el logo lleva al inicio y no abre a Irũ');
+  await p.click('[data-accion=iru]'); await p.waitForSelector('.chat-op'); await p.click('.chat-cerrar');
+  await p.waitForSelector('#mis-clases .cuatri', { state: 'attached' }); await aUnaClase();
+  ok(await p.isVisible('#chat-boton'), 'abrirlo desde su tarjeta lo vuelve a mostrar en las demás pantallas');
+  await p.evaluate(() => window.scrollTo(0, 400)); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => window.scrollY > 100 && Math.abs(document.querySelector('.barra').getBoundingClientRect().top) < 1), 'la cabecera queda fija al bajar');
+  await p.click('.duda summary'); await p.fill('.duda textarea', 'Una duda a medio escribir');
+  await p.click('.barra .marca'); await p.waitForTimeout(300);
+  ok(await p.isVisible('.duda textarea') && await p.isVisible('#chat-aviso'), 'con algo sin enviar, el logo avisa antes de salir');
+  await p.click('.barra .marca'); await p.waitForSelector('.accesos2');
+  ok(await p.evaluate(() => window.scrollY === 0), 'el segundo toque va al inicio, arriba de todo');
   await p.waitForTimeout(1500); // la demo falla si se sale mientras el inicio sigue cargando (en la base real no pasa)
   await p.click('#btn-salir');
   ok((await p.locator('#chat-boton').count()) === 0, 'al salir desaparece el chatbot');
   // Alumno con tarea visada
-  await entrar('202801', 'Mandioca28'); await p.waitForSelector('#mis-clases');
+  await entrar('202801', 'Mandioca28'); await p.waitForSelector('.accesos2');
   await abrirIru(); await p.waitForSelector('.chat-op');
   await op('¿Qué ya entregué?'); await p.waitForSelector('.chat-lista');
   ok((await burbuja()).includes('visada'), 'entregas: muestra la tarea visada');

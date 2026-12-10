@@ -5,25 +5,32 @@ import { panelConsultas } from './consultas.js';
 
 export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
   raiz.innerHTML = '<section class="tarjeta"><p class="espera">Abriendo la clase…</p></section>';
+  const cargando = raiz.firstElementChild;
   const r = await claseCompleta(claseId);
+  if (!cargando.isConnected) return;
   if (r.error) { raiz.innerHTML = `<section class="tarjeta"><p class="error">${h(r.error)}</p><button class="btn sec" id="volver">Volver</button></section>`; raiz.querySelector('#volver').onclick = alVolver; return; }
   const c = r.clase;
   const fotos = c.actividades.flatMap((a) => a.entregas?.[0]?.entrega_fotos ?? []).map((f) => f.ruta);
   const [urlMat, urlFot] = await Promise.all([urlsFirmadas('material', rutasArchivos(c.recursos)), urlsFirmadas('carpetas', fotos)]);
-  if (!raiz.querySelector('.espera')) return; // se navegó a otra pantalla mientras cargaba
+  if (!cargando.isConnected) return; // se navegó a otra pantalla mientras cargaba
 
   raiz.innerHTML = `
     <section class="tarjeta clase">
       <p class="volanta">Clase ${h(c.numero)}${c.fecha ? ' · ' + h(fechaCorta(c.fecha)) : ''}${c.tema ? ' · ' + h(c.tema) : ''}</p>
       <h1>${h(c.titulo)}</h1>
+      <div class="clase-cols">
+      ${c.objetivos || c.recursos.length ? '<div class="clase-lado">' : ''}
       ${c.objetivos ? `<div class="objetivos"><b>Para qué es esta clase</b>${md(c.objetivos)}</div>` : ''}
       ${c.recursos.length ? `<h2>Material</h2><ul class="material botones-mat">${botonesMaterial(c.recursos).map(({ recurso: x, clase, icono, nombre }) => `
         <li><a class="mat-${clase}" ${attrMaterial(x, urlMat)}>
           <span class="icono" aria-hidden="true">${icono}</span><strong>${h(nombre)}</strong></a></li>`).join('')}</ul>` : ''}
+      ${c.objetivos || c.recursos.length ? '</div>' : ''}
+      <div class="clase-cuerpo">
       ${c.contenido ? `<div class="lectura">${md(c.contenido)}</div>` : ''}
       <div id="actividades"></div>
       <details class="duda"><summary>¿Tenés una duda con esta clase? Consultale al profe</summary><div id="consulta-clase"></div></details>
       <button class="btn sec" id="volver">Volver a mis clases</button>
+      </div></div>
     </section>`;
   raiz.querySelector('#volver').onclick = alVolver;
   raiz.querySelectorAll('[data-archivo]').forEach((a) => a.addEventListener('click', (ev) => {
@@ -45,7 +52,7 @@ export async function pantallaClaseAlumno(raiz, claseId, alVolver) {
     if (ev.target.open && !caja.childElementCount) panelConsultas(caja, { rol: 'alumno', clase: c });
   });
   const cont = raiz.querySelector('#actividades');
-  const recargar = () => pantallaClaseAlumno(raiz, claseId, alVolver);
+  const recargar = () => cont.isConnected && pantallaClaseAlumno(raiz, claseId, alVolver); // si ya se fue, no lo trae de vuelta
   c.actividades.forEach((a) => cont.appendChild(a.tipo === 'practica' ? bloquePracticaAlumno(a, recargar) : bloqueTarea(a, urlFot, recargar)));
 }
 

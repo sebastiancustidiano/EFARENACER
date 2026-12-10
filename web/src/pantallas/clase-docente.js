@@ -5,13 +5,16 @@ import { bloquePracticaDocente } from './practica.js';
 const TIPOS = { apunte: 'Apunte (alumnos)', guia_docente: 'Guía docente (solo vos)', presentacion: 'Presentación (alumnos)', video: 'Video de YouTube (alumnos)', otro: 'Otro material (alumnos)' };
 
 export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
-  const recargar = () => pantallaClaseDocente(raiz, { claseId, curso }, alVolver);
+  let seccion;
+  const recargar = () => seccion.isConnected && pantallaClaseDocente(raiz, { claseId, curso }, alVolver); // si ya se fue, no lo trae de vuelta
   raiz.innerHTML = '<section class="tarjeta"><p class="espera">Abriendo la clase…</p></section>';
+  const cargando = raiz.firstElementChild;
   const [r, enc] = await Promise.all([claseCompleta(claseId), encuentros()]);
+  if (!cargando.isConnected) return;
   if (r.error) { raiz.innerHTML = `<section class="tarjeta"><p class="error">${h(r.error)}</p></section>`; return; }
   const c = r.clase;
   const urlMat = await urlsFirmadas('material', rutasArchivos(c.recursos));
-  if (!raiz.querySelector('.espera')) return; // se navegó a otra pantalla mientras cargaba
+  if (!cargando.isConnected) return; // se navegó a otra pantalla mientras cargaba
   const hoy = new Date().toISOString().slice(0, 10);
   const futuros = enc.lista.filter((e) => e.fecha >= hoy);
   // Próximo encuentro después de esta clase: ahí vence la tarea de la estadía.
@@ -80,6 +83,7 @@ export async function pantallaClaseDocente(raiz, { claseId, curso }, alVolver) {
       </div>
     </section>`;
 
+  seccion = raiz.firstElementChild;
   const err = raiz.querySelector('#err');
   const mostrarError = (m) => { err.textContent = m; err.hidden = false; };
   raiz.querySelector('#volver').onclick = alVolver;

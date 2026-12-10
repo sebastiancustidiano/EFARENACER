@@ -1,5 +1,6 @@
 // Pestaña Notas: agregar, renombrar (y nombre repetido) y eliminar trabajos. Modo demo.
 // Uso: npx vite build --mode demo && node pruebas/probar_trabajos.mjs
+import { ir } from './ir.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 const srv = spawn('python3', ['-m', 'http.server', '4182', '-d', 'dist-demo'], { stdio: 'ignore' });
@@ -12,7 +13,7 @@ const titulos = () => p.locator('.lista-trabajos .titulo-trabajo').allTextConten
 try {
   await p.goto('http://localhost:4182/');
   await p.waitForSelector('#f-ingreso'); await p.fill('#usuario', 'docente@demo'); await p.fill('#clave', 'Docente2027'); await p.click('text=Entrar');
-  await p.waitForSelector('.curso'); await p.locator('.curso').first().click();
+  await ir(p, 'materias'); await p.locator('.curso').first().click();
   await p.waitForSelector('#tab-notas'); await p.click('#tab-notas');
   await p.waitForSelector('#nuevo-trabajo');
   for (const t of ['Carpeta', 'TP de campo']) { await p.fill('#nuevo-trabajo input', t); await p.click('#nuevo-trabajo button'); await p.waitForSelector(`.titulo-trabajo:text-is("${t}")`); }

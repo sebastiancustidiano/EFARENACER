@@ -12,7 +12,7 @@ let estado = null; // { rol, acciones, datos, pila }
 export function iniciarChat(rol, acciones) {
   quitarChat();
   estado = { rol, acciones, datos: null, pila: [] };
-  // Lanzador: botón con la foto + una ✕ chica para esconder a Irũ. Se vuelve a mostrar tocando el logo de la EFA.
+  // Lanzador: botón con la foto + una ✕ chica para esconder a Irũ. Vuelve al abrirlo desde su tarjeta del inicio (el logo lleva al inicio, 10/12).
   const lanzador = document.createElement('div');
   lanzador.id = 'chat-lanzador';
   const btn = document.createElement('button');
@@ -24,14 +24,12 @@ export function iniciarChat(rol, acciones) {
     <div class="chat-cuerpo" aria-live="polite"></div><nav class="chat-nav"></nav>`;
   const ocultarBtn = document.createElement('button');
   ocultarBtn.id = 'chat-ocultar'; ocultarBtn.type = 'button'; ocultarBtn.textContent = '✕';
-  ocultarBtn.setAttribute('aria-label', 'Esconder a Irũ (vuelve tocando el logo de la EFA)');
+  ocultarBtn.setAttribute('aria-label', 'Esconder a Irũ (vuelve desde su tarjeta del inicio)');
   lanzador.append(btn, ocultarBtn);
   document.body.append(lanzador, panel);
   btn.onclick = abrir;
   ocultarBtn.onclick = esconder;
   panel.querySelector('.chat-cerrar').onclick = cerrar;
-  const logo = document.querySelector('.barra .marca');
-  if (logo) { logo.classList.add('llama-iru'); logo.onclick = mostrarDeNuevo; logo.title = 'Mostrar a Irũ'; }
   lanzador.hidden = leerOculto();
 }
 const leerOculto = () => { try { return localStorage.getItem('iru-oculto') === '1'; } catch { return false; } };
@@ -40,15 +38,9 @@ function esconder() {
   guardarOculto(true);
   document.getElementById('chat-lanzador').hidden = true;
   document.getElementById('chat-panel').hidden = true;
-  aviso('Irũ se fue a tomar un mate 🧉. Tocá el logo de la EFA (arriba) para llamarlo de nuevo.');
+  aviso('Irũ se fue a tomar un mate 🧉. Para llamarlo de nuevo, tocá su tarjeta en el inicio.');
 }
-function mostrarDeNuevo() {
-  if (!estado) return;
-  const l = document.getElementById('chat-lanzador');
-  if (l.hidden) { guardarOculto(false); l.hidden = false; aviso('¡Irũ volvió!'); }
-  else abrir();
-}
-function aviso(texto) {
+export function aviso(texto) {
   document.getElementById('chat-aviso')?.remove();
   const a = document.createElement('div');
   a.id = 'chat-aviso'; a.setAttribute('role', 'status'); a.textContent = texto;
@@ -58,14 +50,12 @@ function aviso(texto) {
 export function quitarChat() {
   document.getElementById('chat-lanzador')?.remove();
   document.getElementById('chat-aviso')?.remove();
-  const logo = document.querySelector('.barra .marca');
-  if (logo) { logo.classList.remove('llama-iru'); logo.onclick = null; logo.removeAttribute('title'); }
   document.getElementById('chat-panel')?.remove();
   estado = null;
 }
 
-// Abre a Irũ desde afuera (tarjeta de acceso del inicio).
-export function abrirIru() { if (estado && document.getElementById('chat-panel')) abrir(); }
+// Abre a Irũ desde su tarjeta del inicio. Si estaba escondido, vuelve a quedar a mano en las demás pantallas.
+export function abrirIru() { if (estado && document.getElementById('chat-panel')) { guardarOculto(false); abrir(); } }
 
 async function abrir() {
   const panel = document.getElementById('chat-panel');
@@ -241,7 +231,7 @@ const NODOS = {
         return `<p><b>${h(p)}</b> (hasta ahora)</p><ul class="chat-lista"><li>Carpeta: <b>${prom(car)}</b> <small>(${car.length} tarea${car.length === 1 ? '' : 's'})</small></li>
           <li>Trabajo: <b>${prom(tr)}</b> <small>(${tr.length} nota${tr.length === 1 ? '' : 's'})</small></li></ul>`;
       }).join('') + (pub.length ? `<p>Notas que publicó el profe:</p><ul class="chat-lista">${pub.map((n) => `<li>${h(n.periodo)}: <b>${h(n.promedio)}</b></li>`).join('')}</ul>` : '<p><small>La nota del cuatrimestre aparece cuando el profe la publica (suma también Examen).</small></p>'),
-      opciones: [irA('📊 Ver el detalle en Mi progreso', '#mi-progreso')],
+      opciones: [irA('📊 Ver el detalle en Mis notas', '#mi-progreso')],
     };
   },
 
@@ -327,7 +317,7 @@ const NODOS = {
       <li><b>Carpeta:</b> promedio de las notas de las tareas de carpeta que el profe visa. Si no pudiste mandar fotos, el profe puede ponerte la nota mirando tu carpeta.</li>
       <li><b>Trabajo:</b> promedio de tus autoevaluaciones y prácticas integradoras (vale tu mejor intento) y de los trabajos que el profe califica en clase, como una exposición o un TP en papel.</li>
       <li><b>Examen:</b> la prueba escrita en la escuela.</li></ul><p>Aprobás con <b>7</b>.</p>`,
-      opciones: [opcion('📊 ¿Qué nota tengo?', 'notas'), irA('📊 Ver Mi progreso', '#mi-progreso')] };
+      opciones: [opcion('📊 ¿Qué nota tengo?', 'notas'), irA('📊 Ver Mis notas', '#mi-progreso')] };
   },
   async h_presentacion() {
     return { texto: `<ol class="chat-pasos"><li>Entrá a la clase (en <b>Mis clases</b>, dentro de su cuatrimestre).</li>
@@ -337,7 +327,7 @@ const NODOS = {
       opciones: [aMisClases(), opcion('🔎 Buscar la clase', 'buscar')] };
   },
   async h_esconder() {
-    return { texto: '<p>Tocá la <b>✕</b> chiquita que tengo arriba a la izquierda del botón y me voy a tomar un mate 🧉.</p><p>Para llamarme de nuevo, tocá el <b>logo de la EFA</b> arriba de todo.</p>',
+    return { texto: '<p>Tocá la <b>✕</b> chiquita que tengo arriba a la izquierda del botón y me voy a tomar un mate 🧉.</p><p>Para llamarme de nuevo, tocá mi <b>tarjeta en el inicio</b>. Al inicio volvés con el logo de la EFA, arriba de todo.</p>',
       opciones: [{ txt: '🙈 Esconderme ahora', fn: esconder }] };
   },
   async h_instalar() {
@@ -346,7 +336,7 @@ const NODOS = {
       opciones: document.getElementById('btn-instalar')?.hidden === false ? [{ txt: '📲 Instalar ahora', fn: () => { cerrar(); document.getElementById('btn-instalar').click(); } }] : [] };
   },
   async h_clave() {
-    return { texto: '<p>Tu usuario es tu <b>número de legajo</b>.</p><p>Para cambiar la clave tocá <b>Cambiar mi clave</b> (abajo en el inicio).</p><p>Si te olvidaste la clave, pedile al profe que te la reinicie: te da una nueva en un papelito.</p>',
+    return { texto: '<p>Tu usuario es tu <b>número de legajo</b>.</p><p>Para cambiar la clave entrá a <b>Mis datos</b> y tocá <b>Cambiar mi clave</b>.</p><p>Si te olvidaste la clave, pedile al profe que te la reinicie: te da una nueva en un papelito.</p>',
       opciones: [{ txt: '🔑 Cambiar mi clave ahora', fn: () => { cerrar(); estado.acciones.irAInicio('#cambiar', () => document.getElementById('cambiar')?.click()); } }] };
   },
 
@@ -360,7 +350,7 @@ const NODOS = {
       ...(estado.acciones.esAdmin ? [irA('📅 Calendario de encuentros', '#calendario')] : []), opcion('🙈 Esconder a Irũ', 'h_esconder')] };
   },
   async d_material() { return { texto: '<p>Entrá al curso → la clase → elegí el tipo (Apunte, Presentación, Guía docente) <b>antes</b> de elegir el archivo y tocá <b>Subir archivo</b>. Acepta PDF, imagen o HTML: subí el apunte en PDF, no en Word.</p><p>Las presentaciones HTML se ven adentro del aula, con sus juegos. La guía docente no la ven los alumnos.</p>', opciones: aCursos('clases', '📚 Clases') }; },
-  async d_publicar() { return { texto: '<p>En la clase: <b>Publicar ahora</b>, o elegí un encuentro y tocá <b>Programar</b> (se abre sola ese día a las 6:00). Las fechas de encuentro se cargan en el calendario del inicio; ahí también marcás con <b>Examen</b> el encuentro de la prueba. En cada tarea podés poner que venza el próximo encuentro.</p><p>Para volver a cargar una clase, abajo de todo está <b>Eliminar esta clase</b>. Si los alumnos ya trabajaron en ella, solo se puede con el <b>modo prueba</b> prendido.</p>', opciones: [...aCursos('clases', '📚 Clases'), ...(estado.acciones.esAdmin ? [irA('📅 Calendario de encuentros', '#calendario')] : [])] }; },
+  async d_publicar() { return { texto: '<p>En la clase: <b>Publicar ahora</b>, o elegí un encuentro y tocá <b>Programar</b> (se abre sola ese día a las 6:00). Las fechas de encuentro se cargan en <b>Calendario</b>, en el inicio; ahí también marcás con <b>Examen</b> el encuentro de la prueba. En cada tarea podés poner que venza el próximo encuentro.</p><p>Para volver a cargar una clase, abajo de todo está <b>Eliminar esta clase</b>. Si los alumnos ya trabajaron en ella, solo se puede con el <b>modo prueba</b> prendido.</p>', opciones: [...aCursos('clases', '📚 Clases'), ...(estado.acciones.esAdmin ? [irA('📅 Calendario de encuentros', '#calendario')] : [])] }; },
   async d_visar() { return { texto: '<p>En la clase, cada tarea muestra quién entregó. Tocá al alumno → mirá las fotos → poné la nota (1 a 10) y <b>Visar ✓</b>, o <b>Pedir que rehaga</b> con un comentario. La nota va a la Carpeta del alumno.</p>', opciones: aCursos('clases', '✅ Clases para visar') }; },
   async d_notas() { return { texto: `<p>Pestaña <b>Notas</b> del curso → elegí el cuatrimestre → tocá al alumno:</p><ul class="chat-lista">
       <li><b>Carpeta:</b> se arma sola con las notas de las tareas visadas. Si cargás <b>Carpeta a mano</b>, reemplaza a la automática; vaciala para volver a la automática.</li>

@@ -298,13 +298,13 @@ const ICONOS = {
 };
 export const COLORES = { verde: '#2e7d32', azul: '#1f6fb5', naranja: '#e5761b', pasto: '#5c9e2c', marino: '#1d4f8f' };
 
-// Tarjetas de acceso: [{ ir: '#selector' | accion: 'nombre', icono, color, titulo, bajada }]
+// Tarjetas de acceso: [{ abrir: 'pantalla' | accion: 'nombre', icono, color, titulo, bajada }]
 export function tarjetasAcceso(lista) {
-  return `<ul class="accesos2">${lista.map((a) => `<li><button type="button" ${a.ir ? `data-ir="${a.ir}"` : `data-accion="${a.accion}"`}>
+  return `<ul class="accesos2">${lista.map((a) => `<li><button type="button" ${a.abrir ? `data-abrir="${a.abrir}"` : `data-accion="${a.accion}"`}>
       <span class="ic${a.img ? ' ic-foto' : ''}" style="--c: ${COLORES[a.color] ?? a.color}">${a.img
         ? `<img src="${import.meta.env.BASE_URL}${a.img}" alt="" width="60" height="60">`
         : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[a.icono]}</svg>`}</span>
-      <strong>${a.titulo}</strong>${a.bajada ? `<small>${a.bajada}</small>` : ''}
+      <strong>${a.titulo}</strong>${a.bajada ? `<small${a.id ? ` id="${a.id}"` : ''}>${a.bajada}</small>` : ''}
       <em class="chip alerta" data-cuenta="${a.cuenta ?? ''}" hidden></em>
     </button></li>`).join('')}</ul>`;
 }

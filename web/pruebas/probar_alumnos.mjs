@@ -1,5 +1,6 @@
 // Pestaña Alumnos (admin): corregir, baja/reactivar, eliminar uno y varios, viñetas al dar de alta. Modo demo.
 // Uso: npx vite build --mode demo && node pruebas/probar_alumnos.mjs
+import { ir } from './ir.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 const srv = spawn('python3', ['-m', 'http.server', '4187', '-d', 'dist-demo'], { stdio: 'ignore' });
@@ -13,7 +14,7 @@ const fila = (t) => p.locator('.alumnos li', { hasText: t });
 try {
   await p.goto('http://localhost:4187/');
   await p.waitForSelector('#f-ingreso'); await p.fill('#usuario', 'docente@demo'); await p.fill('#clave', 'Docente2027'); await p.click('text=Entrar');
-  await p.waitForSelector('.curso'); await p.locator('.curso').first().click();
+  await ir(p, 'materias'); await p.locator('.curso').first().click();
   await p.waitForSelector('#tab-alumnos'); await p.click('#tab-alumnos'); await p.waitForSelector('#alta');
   // alta con viñetas
   await p.click('#alta'); await p.fill('#texto', '• Aguirre, Ulises Exequiel\n1. Benítez, Florencia\n- Cardozo, Luciana Ailen');

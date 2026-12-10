@@ -1,5 +1,6 @@
 // Flujo completo de la Etapa 2a en el MODO DEMOSTRACIÓN (sin base): alumno entrega con foto, docente corrige y publica.
 // Uso: npx vite build --mode demo && node pruebas/probar_demo_2a.mjs
+import { ir } from './ir.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -19,17 +20,19 @@ try {
   // Alumna: primer ingreso y clases
   await entrar('203001', 'Inicial23');
   await p.waitForSelector('#f-clave'); await p.fill('#nueva', 'Mandarina27'); await p.fill('#repetida', 'Mandarina27'); await p.click('text=Guardar clave');
-  await p.waitForSelector('#mis-clases .cuatri');
+  await ir(p, 'clases'); await p.waitForSelector('#mis-clases .cuatri');
   ok((await p.locator('#mis-clases .cuatri').count()) === 2 && await p.isHidden('#mis-clases .curso'), 'alumna: dos botones de cuatrimestre, con las clases adentro (cerrados)');
   await p.click('#mis-clases .cuatri[data-periodo="2"] summary');
   ok(await p.isVisible('#mis-clases >> text=Todavía no hay clases publicadas de este cuatrimestre'), 'alumna: el 2.° cuatrimestre todavía está vacío');
   await p.click('#mis-clases .cuatri[data-periodo="1"] summary');
   ok((await p.locator('#mis-clases .curso:visible').count()) === 1, 'alumna: al abrir el 1.er cuatrimestre ve solo la clase publicada');
+  ok(await p.isVisible('#mis-clases >> text=Pendiente'), 'alumna: la tarea figura Pendiente');
+  await ir(p, 'datos');
   ok(await p.isVisible('.mi-foto .avatar.ini'), 'alumna: sin foto muestra sus iniciales');
   await p.setInputFiles('.mi-foto input[type=file]', FOTO);
   await p.waitForSelector('.mi-foto img.avatar');
   ok(await p.isVisible('text=Quitar'), 'alumna: sube su foto de perfil');
-  ok(await p.isVisible('#mis-clases >> text=Pendiente'), 'alumna: la tarea figura Pendiente');
+  await ir(p, 'clases');
   await p.screenshot({ path: CAPTURAS + '11_alumna_clases.png', fullPage: true });
   await p.click('#mis-clases .curso');
   await p.waitForSelector('text=Tarea para la carpeta');
@@ -50,7 +53,7 @@ try {
   // Docente
   await entrar('docente@demo', 'Docente2027');
   await p.waitForSelector('text=Hola, Sebastián');
-  await p.click('.curso >> nth=0');
+  await ir(p, 'materias'); await p.click('.curso >> nth=0');
   await p.waitForSelector('text=Clase 1 · Oferta y demanda de la mandarina');
   ok(await p.isVisible('text=1 para corregir'), 'docente: ve que hay 1 entrega para corregir');
   ok(await p.isVisible('text=Borrador'), 'docente: ve la clase 2 en borrador');
@@ -80,7 +83,7 @@ try {
   await p.click('#btn-salir');
   // Alumna ve la devolución y la clase nueva
   await entrar('203001', 'Mandarina27');
-  await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri[data-periodo="1"] summary');
+  await ir(p, 'clases'); await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri[data-periodo="1"] summary');
   await p.waitForSelector('#mis-clases .curso >> nth=1');
   ok((await p.locator('#mis-clases .curso').count()) === 2, 'alumna: ve la clase recién publicada');
   await p.click('text=Clase 1 · Oferta y demanda de la mandarina');
@@ -104,12 +107,13 @@ try {
   await p.waitForSelector('.practica .marcador');
   ok(await p.isVisible('text=1 de 3 intentos usados'), 'alumna: cuenta los intentos');
   await p.click('text=Volver a mis clases');
-  await p.waitForSelector('#mi-progreso .progreso');
+  await p.waitForSelector('#mis-clases .cuatri'); ok(await p.isVisible('#mis-clases'), 'alumna: "Volver" la deja en Mis clases');
+  await ir(p, 'notas'); await p.waitForSelector('#mi-progreso .progreso');
   ok(await p.isVisible('text=Tus notas aparecen acá cuando el profe las publique'), 'alumna: sin notas publicadas no ve notas');
   await p.click('#btn-salir');
   // Docente: notas
   await entrar('docente@demo', 'Docente2027');
-  await p.click('.curso >> nth=0');
+  await ir(p, 'materias'); await p.click('.curso >> nth=0');
   await p.click('#tab-notas');
   await p.waitForSelector('.planilla summary');
   await p.fill('#nuevo-trabajo input', 'TP de campo'); await p.click('#nuevo-trabajo button');
@@ -132,7 +136,7 @@ try {
   ok(true, 'docente: abre el resumen anual');
   await p.click('#btn-salir');
   await entrar('203001', 'Mandarina27');
-  await p.waitForSelector('.mis-notas');
+  await ir(p, 'notas'); await p.waitForSelector('.mis-notas');
   ok((await p.textContent('.mis-notas tbody')).includes('9'), 'alumna: ve su nota publicada en Mi progreso');
   await p.screenshot({ path: CAPTURAS + '22_mi_progreso.png', fullPage: true });
 } catch (e) { ok(false, 'excepción: ' + e.message.split('\n').slice(0, 3).join(' | ')); await p.screenshot({ path: CAPTURAS + 'error.png', fullPage: true }).catch(() => {}); }

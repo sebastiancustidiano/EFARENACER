@@ -4,7 +4,7 @@ import { activarOjos } from './ingreso.js';
 // obligatorio = primer ingreso (no se puede saltear)
 export function pantallaCambiarClave(raiz, { legajo, obligatorio }, alTerminar) {
   raiz.innerHTML = `
-    <section class="tarjeta">
+    <section class="tarjeta angosta">
       <h1>${obligatorio ? 'Elegí tu clave' : 'Cambiar clave'}</h1>
       ${obligatorio ? '<p class="aviso">Es tu primer ingreso: cambiá la clave que te dio el profe por una tuya.</p>' : ''}
       <form id="f-clave" novalidate>

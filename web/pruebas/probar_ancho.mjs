@@ -1,5 +1,6 @@
 // Recorre las pantallas en anchos de celular y reporta lo que se sale del costado.
 // Uso: npx vite build --mode demo && node pruebas/probar_ancho.mjs [ancho]
+import { ir } from './ir.mjs';
 import { chromium, devices } from 'playwright';
 import { spawn } from 'node:child_process';
 const ANCHOS = process.argv[2] ? [Number(process.argv[2])] : [360, 390];
@@ -32,21 +33,23 @@ for (const ancho of ANCHOS) {
   await p.goto('http://localhost:4185/');
   await revisar(p, 'ingreso', ancho);
   await entrar('202801', 'Mandioca28');
-  await p.waitForSelector('#mis-clases .cuatri'); await p.waitForSelector('#mi-progreso .progreso'); await p.click('#mis-clases .cuatri summary >> nth=0'); 
-  await revisar(p, 'alumno inicio', ancho);
+  await ir(p, 'clases'); await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); 
+  await revisar(p, 'alumno mis clases', ancho);
+  for (const v of ['encuentros', 'consultas', 'notas', 'datos']) { await ir(p, v); await revisar(p, `alumno ${v}`, ancho); }
+  await p.click('#btn-inicio'); await p.waitForSelector('.accesos2'); await revisar(p, 'alumno inicio', ancho); await ir(p, 'clases');
   await p.click('#mis-clases .curso >> nth=0'); await p.waitForSelector('.tarea');
   await revisar(p, 'alumno clase', ancho);
   await p.click('.duda summary'); await p.waitForSelector('.nueva-consulta');
   await revisar(p, 'alumno consulta desde clase', ancho);
-  await p.click('#volver'); await p.waitForSelector('#consultas');
-  await p.click('#btn-salir');
+  await p.click('#volver'); await p.waitForSelector('#mis-clases .cuatri');
+  await p.waitForTimeout(1500); await p.click('#btn-salir');
   await entrar('docente@demo', 'Docente2027');
-  await p.click('#desp-calendario .desplegable-btn'); await p.waitForSelector('#cuerpo-calendario.abierto');
+  await ir(p, 'calendario');
   await p.waitForSelector('#calendario .encuentros li');
-  await revisar(p, 'docente inicio + calendario', ancho);
+  await revisar(p, 'docente calendario', ancho);
   await p.click('#calendario [data-mover]'); await revisar(p, 'docente cambiar fecha encuentro', ancho);
   await p.locator('#calendario [data-cancelar]').click({ force: true });
-  await p.click('.curso >> nth=0'); await p.waitForSelector('#tab-consultas');
+  await ir(p, 'materias'); await p.click('.curso >> nth=0'); await p.waitForSelector('#tab-consultas');
   await p.waitForSelector('.lista .curso');
   await revisar(p, 'docente clases', ancho);
   await p.click('text=Clase 1 · Oferta y demanda de la mandarina'); await p.waitForSelector('.tarea');

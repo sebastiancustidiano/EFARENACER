@@ -1,5 +1,6 @@
 // 018: material de tipo Video (link de YouTube): el docente lo agrega y el alumno lo ve en el visor del aula. Modo demo.
 // Uso: npx vite build --mode demo && node pruebas/probar_video.mjs
+import { ir } from './ir.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 const srv = spawn('python3', ['-m', 'http.server', '4186', '-d', 'dist-demo'], { stdio: 'ignore' });
@@ -13,7 +14,7 @@ const entrar = async (u, c) => { await p.waitForSelector('#f-ingreso'); await p.
 try {
   await p.goto('http://localhost:4186/');
   await entrar('docente@demo', 'Docente2027');
-  await p.waitForSelector('.curso'); await p.click('.curso >> nth=0');
+  await ir(p, 'materias'); await p.click('.curso >> nth=0');
   await p.click('text=Clase 1 · Oferta y demanda de la mandarina');
   await p.waitForSelector('#tipo');
   ok(await p.isHidden('#form-video'), 'docente: el formulario de video arranca oculto');
@@ -43,7 +44,7 @@ try {
   // Alumna
   await entrar('203001', 'Inicial23');
   await p.waitForSelector('#f-clave'); await p.fill('#nueva', 'Mandarina27'); await p.fill('#repetida', 'Mandarina27'); await p.click('text=Guardar clave');
-  await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
+  await ir(p, 'clases'); await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
   await p.waitForSelector('.botones-mat');
   ok(await p.isVisible('.botones-mat a.mat-video'), 'alumna: ve el botón Video');
   await p.screenshot({ path: '/tmp/material_alumna.png' });

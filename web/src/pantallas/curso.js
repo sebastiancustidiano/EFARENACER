@@ -1,6 +1,5 @@
 import { alumnosDelCurso, altaAlumnos, resetearClave, clasesDelDictado, urlsFirmadas, limpiarFotosBajas, corregirAlumno, bajaAlumno, eliminarAlumnos } from '../sesion.js';
 import { h, parsearLista, fechaCorta, avatar } from '../util.js';
-import { pantallaClaseDocente } from './clase-docente.js';
 import { pantallaNotas } from './notas.js';
 import { pantallaLibro } from './libro.js';
 import { panelConsultas, pendientesDocente } from './consultas.js';
@@ -20,7 +19,7 @@ function papelitos(creados, curso) {
     </div>`).join('')}</div>`;
 }
 
-export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVolver) {
+export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin, pestania, alCambiarPestania, alAbrirClase }, alVolver) {
   const encabezado = `<h1>${h(curso.nombre)}</h1><p class="materia">${h(materia)}</p>`;
   const pestanias = (activa) => `<div class="pestanias" role="tablist">
       <button role="tab" id="tab-clases" aria-selected="${activa === 'clases'}">Clases</button>
@@ -32,6 +31,7 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
   // Cada pestaña toma un turno; si el docente cambia de pestaña mientras algo carga, la carga vieja no pisa la nueva.
   let turno = 0;
   const activarPestanias = () => {
+    raiz.querySelectorAll('.pestanias [id^="tab-"]').forEach((t) => t.addEventListener('click', () => alCambiarPestania(t.id.slice(4))));
     raiz.querySelector('#tab-clases')?.addEventListener('click', clases);
     raiz.querySelector('#tab-alumnos')?.addEventListener('click', () => lista());
     raiz.querySelector('#tab-notas')?.addEventListener('click', notas);
@@ -76,9 +76,10 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
   async function clases() {
     const mio = ++turno;
     raiz.innerHTML = `<section class="tarjeta">${encabezado}${pestanias('clases')}<p class="espera">Cargando clases…</p></section>`;
+    const cargando = raiz.firstElementChild;
     activarPestanias();
     const r = await clasesDelDictado(dictadoId);
-    if (mio !== turno) return;
+    if (mio !== turno || !cargando.isConnected) return; // cambió de pestaña o se fue al inicio
     const cl = r.clases ?? [];
     raiz.innerHTML = `
       <section class="tarjeta">
@@ -98,16 +99,17 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
     activarPestanias();
     raiz.querySelector('#volver').addEventListener('click', alVolver);
     raiz.querySelectorAll('.curso').forEach((b) => b.addEventListener('click', () =>
-      pantallaClaseDocente(raiz, { claseId: cl[b.dataset.i].id, curso }, clases)));
+      alAbrirClase(cl[b.dataset.i].id)));
   }
 
   async function lista(modo = '', aviso = '') {
     const mio = ++turno;
     raiz.innerHTML = `<section class="tarjeta">${titulo}${pestanias('alumnos')}<p class="espera">Cargando alumnos…</p></section>`;
+    const cargando = raiz.firstElementChild;
     const r = await alumnosDelCurso(curso.id);
     const filas = r.lista ?? [];
     const fotos = await urlsFirmadas('perfiles', filas.map((a) => a.foto_ruta).filter(Boolean));
-    if (mio !== turno) return;
+    if (mio !== turno || !cargando.isConnected) return; // cambió de pestaña o se fue al inicio
     if (esAdmin) limpiarFotosBajas();
     const borrar = modo === 'borrar';
     raiz.innerHTML = `
@@ -296,7 +298,7 @@ export function pantallaCurso(raiz, { dictadoId, curso, materia, esAdmin }, alVo
     raiz.querySelector('#listo').addEventListener('click', () => lista());
   }
 
-  clases();
+  ({ alumnos: () => lista(), notas, libro, consultas }[pestania] ?? clases)();
 }
 
 // Estado de la clase para el docente: publicada, programada (abre sola) o borrador.

@@ -1,6 +1,7 @@
 // 016 + 1/12: el material PDF se abre en el visor del aula (con botón Descargar nativo), sin abrir pestañas. Modo demo.
 // Necesita dist-demo/prueba.pdf (se genera solo si falta).
 // Uso: npx vite build --mode demo && node pruebas/probar_descarga.mjs
+import { ir } from './ir.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
@@ -18,7 +19,7 @@ try {
   await p.goto('http://localhost:4185/');
   await entrar('203001', 'Inicial23');
   await p.waitForSelector('#f-clave'); await p.fill('#nueva', 'Mandarina27'); await p.fill('#repetida', 'Mandarina27'); await p.click('text=Guardar clave');
-  await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
+  await ir(p, 'clases'); await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
   await p.waitForSelector('[data-archivo]');
   for (const vez of [1, 2]) {
     await p.click('[data-archivo]'); await p.waitForSelector('.visor-pdf canvas', { timeout: 20000 });
@@ -35,7 +36,7 @@ try {
   await p.click('#btn-salir');
   // Docente: material y fotos
   await entrar('docente@demo', 'Docente2027');
-  await p.waitForSelector('text=Hola, Sebastián'); await p.click('.curso >> nth=0');
+  await p.waitForSelector('text=Hola, Sebastián'); await ir(p, 'materias'); await p.click('.curso >> nth=0');
   await p.click('text=Clase 1 · Oferta y demanda de la mandarina');
   await p.waitForSelector('[data-archivo]');
   for (const [i, nombre] of [[0, 'Apunte'], [1, 'Guia'], [0, 'Apunte']]) {

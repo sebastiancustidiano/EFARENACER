@@ -1,5 +1,6 @@
 // 011: presentación HTML en el visor aislado, tarea con nota al visar y "Mis notas de trabajo" del alumno. Modo demo.
 // Uso: npx vite build --mode demo && node pruebas/probar_nota_y_html.mjs
+import { ir } from './ir.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 const FOTO = new URL('./foto_carpeta_prueba.jpg', import.meta.url).pathname;
@@ -14,9 +15,9 @@ try {
   await p.goto('http://localhost:4184/');
   await entrar('203001', 'Inicial23');
   await p.waitForSelector('#f-clave'); await p.fill('#nueva', 'Mandarina27'); await p.fill('#repetida', 'Mandarina27'); await p.click('text=Guardar clave');
-  await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
+  await ir(p, 'clases'); await p.waitForSelector('#mis-clases .cuatri'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
   await p.waitForSelector('text=Tarea para la carpeta');
-  ok(await p.isVisible('text=interactiva'), 'alumna: la presentación figura como interactiva');
+  ok(await p.isVisible('.botones-mat a.mat-presentacion'), 'alumna: ve el botón de la presentación');
   ok(await p.isVisible('text=lleva nota'), 'alumna: la tarea avisa que lleva nota');
   // Visor HTML
   await p.click('[data-html]');
@@ -37,7 +38,7 @@ try {
   await p.click('#btn-salir');
   // Docente: visar exige nota
   await entrar('docente@demo', 'Docente2027');
-  await p.waitForSelector('.curso'); await p.click('.curso >> nth=0');
+  await ir(p, 'materias'); await p.click('.curso >> nth=0');
   await p.click('text=Clase 1 · Oferta y demanda de la mandarina');
   await p.waitForSelector('.fila-entrega');
   ok(await p.isVisible('text=Lleva nota'), 'docente: la tarea avisa que lleva nota');
@@ -55,13 +56,13 @@ try {
   await p.click('#btn-salir');
   // Alumna: ve la nota en la tarea y en Mis notas de trabajo
   await entrar('203001', 'Mandarina27');
-  await p.waitForSelector('#mi-progreso .resumen-notas');
+  await ir(p, 'notas'); await p.waitForSelector('#mi-progreso .resumen-notas');
   ok((await p.locator('.bloque-nota .titulo-nota b').first().textContent()) === '8,5', 'alumna: en Mi progreso ve su Carpeta (8,5) armada con la tarea');
   ok(await p.isHidden('.resumen-notas .mis-trabajos'), 'alumna: el detalle arranca cerrado (resumen)');
   await p.click('.resumen-notas .detalle-notas summary');
   ok(await p.isVisible('.resumen-notas .mis-trabajos >> text=Clase 1'), 'alumna: al desplegar ve cada nota con su clase');
   await p.screenshot({ path: '/tmp/mis_trabajos.png', fullPage: true });
-  await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
+  await ir(p, 'clases'); await p.click('#mis-clases .cuatri summary >> nth=0'); await p.click('#mis-clases .curso');
   await p.waitForSelector('.nota-trabajo');
   ok((await p.locator('.nota-trabajo').textContent()).includes('8,5'), 'alumna: ve la nota en la devolución');
 } catch (e) { ok(false, 'excepción: ' + e.message.split('\n')[0]); }

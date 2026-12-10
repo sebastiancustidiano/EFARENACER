@@ -1,5 +1,6 @@
 // Prueba de pantallas con Playwright y Supabase SIMULADO (no toca la base real).
 // Uso: npm run build && node pruebas/probar_pantallas.mjs   → debe terminar en "TODO OK" y "Errores de pagina: ninguno".
+import { ir } from './ir.mjs';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -168,18 +169,19 @@ try {
 
   // 6. Inicio del alumno
   await page.waitForSelector('text=Hola, Ana');
-  ok(await page.isVisible('text=203001'), 'alumno: inicio muestra su legajo');
   ok(await page.isVisible('text=4.° año 2027'), 'alumno: inicio muestra su curso');
   ok(await page.isVisible('text=Economía'), 'alumno: inicio muestra su materia');
   ok(await page.isVisible('#btn-salir'), 'alumno: con sesión se ve "Salir"');
   await page.screenshot({ path: CAPTURAS + '5_inicio_alumno.png' });
 
   // 7. Cambiar clave voluntario (se puede volver)
+  await ir(page, 'datos');
+  ok(await page.isVisible('text=203001'), 'alumno: Mis datos muestra su legajo');
   await page.click('text=Cambiar mi clave');
   await page.waitForSelector('#f-clave');
   ok(await page.isVisible('#cancelar'), 'alumno: cambio voluntario tiene "Volver"');
   await page.click('#cancelar');
-  await page.waitForSelector('text=Hola, Ana');
+  await page.waitForSelector('#cambiar');
 
   // 8. Salir borra la sesión del celular
   await page.click('#btn-salir');
@@ -193,7 +195,7 @@ try {
   await page.waitForSelector('#f-ingreso');
   await page.fill('#usuario', 'SebastianCustidiano@gmail.com '); await page.fill('#clave', 'ClaveDocente1'); await page.click('text=Entrar');
   await page.waitForSelector('text=Hola, Sebastián');
-  ok((await page.locator('.lista li').count()) === 4, 'docente: ve sus 4 materias');
+  ok((await page.locator('.lista.materias li').count()) === 4, 'docente: ve sus 4 materias');
   ok(await page.isHidden('text=Es tu primer ingreso'), 'docente: no se le pide cambio de clave');
   await page.screenshot({ path: CAPTURAS + '6_inicio_docente.png', fullPage: true });
 
@@ -203,7 +205,7 @@ try {
   ok(true, 'docente: al recargar sigue logueado');
 
   // 11. Curso: lista de alumnos
-  await page.click('.curso >> nth=0');
+  await ir(page, 'materias'); await page.click('.curso >> nth=0');
   await page.waitForSelector('#tab-alumnos');
   ok(await page.waitForSelector('text=Todavía no hay clases cargadas').then(() => true, () => false), 'curso: abre en la pestaña Clases');
   await page.click('#tab-alumnos');
@@ -262,7 +264,7 @@ try {
   await page.waitForSelector('#f-ingreso');
   await page.fill('#usuario', 'otro@docente.ar'); await page.fill('#clave', 'ClaveDocente2'); await page.click('text=Entrar');
   await page.waitForSelector('text=Hola, Otra');
-  await page.click('.curso >> nth=0');
+  await ir(page, 'materias'); await page.click('.curso >> nth=0');
   await page.waitForSelector('#tab-alumnos');
   ok(await page.waitForSelector('text=Todavía no hay clases cargadas').then(() => true, () => false), 'curso: abre en la pestaña Clases');
   await page.click('#tab-alumnos');
